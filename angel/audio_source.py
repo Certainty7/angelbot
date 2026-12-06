@@ -238,7 +238,7 @@ async def resolve(query: str, *, timeout: float = DEFAULT_TIMEOUT) -> Dict[str, 
       continue
     except ResolveError as exc:
       msg = str(exc)
-      if _is_youtube_url(text) and "exit" in msg:
+      if is_url(text) and _is_youtube_url(text) and "exit" in msg:
         # The raw exit code sends the user hunting; name the two required pieces.
         msg = "YouTube يحتاج cookies صالحة وDeno 2.9+ (YOUTUBE_COOKIES_FILE ثم أعد المحاولة)"
       errors.append(f"{label}: {msg}")

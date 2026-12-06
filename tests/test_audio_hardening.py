@@ -162,11 +162,15 @@ class TestYouTubeFallback(unittest.IsolatedAsyncioTestCase):
         try:
             with self.assertRaises(audio_source.ResolveError) as ctx:
                 await audio_source.resolve("https://soundcloud.com/artist/youtube.com-tribute", timeout=1.0)
+            # A search phrase that only looks like a scheme-less YouTube link is not a URL either.
+            with self.assertRaises(audio_source.ResolveError) as phrase:
+                await audio_source.resolve("//youtube.com/foo", timeout=1.0)
         finally:
             audio_source._run_ytdlp = saved
             audio_source._is_safe_public_http_url = saved_precheck
         self.assertIn("yt-dlp exit 1", str(ctx.exception))
         self.assertNotIn("cookies", str(ctx.exception))
+        self.assertNotIn("cookies", str(phrase.exception))
 
 
 if __name__ == "__main__":

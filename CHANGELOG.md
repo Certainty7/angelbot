@@ -4,7 +4,9 @@
 
 ### Security
 
-- Replaced the remaining substring URL checks (Instagram app-store filter and endpoint origin, the YouTube error hint, and two test fixtures) with parsed-hostname checks, recorded as ADR 0006. GitHub code scanning (CodeQL) is enabled for every push and pull request.
+- Instagram media links that only mention `play.google.com` or `apps.apple.com` in their path or query are no longer dropped as app-store links.
+- A non-YouTube URL whose path mentions `youtube.com` now reports its real error instead of the YouTube cookie hint.
+- URL decisions now compare parsed hostnames, never substrings ([ADR 0006](docs/adr/0006-hostname-checks-not-substrings.md)).
 
 ## 1.1.0 - 2026-12-06
 
