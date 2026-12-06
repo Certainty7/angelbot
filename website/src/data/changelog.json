@@ -60,8 +60,8 @@
           },
           "items": [
             {
-              "en": "Replaced the hand-drawn SVG figures with Mermaid architecture and message-pipeline diagrams in English, real screenshots of the website, and trimmed output from actual deploy-gate and recall-probe runs.",
-              "ar": "استبدال الرسوم اليدوية بصيغة SVG بمخططات Mermaid إنجليزية للبنية ومسار الرسالة، ولقطات حقيقية من الموقع، ومقتطفات من مخرجات تشغيل فعلي لبوابة الفحص وفحص الاستدعاء."
+              "en": "Replaced the hand-drawn SVG figures with Mermaid architecture and message-pipeline diagrams in English, real screenshots of the website, and trimmed output from an actual deploy-gate run.",
+              "ar": "استبدال الرسوم اليدوية بصيغة SVG بمخططات Mermaid إنجليزية للبنية ومسار الرسالة، ولقطات حقيقية من الموقع، ومقتطفًا من مخرجات تشغيل فعلي لبوابة الفحص."
             },
             {
               "en": "Fixed the hero logo on the Arabic home page, which sat off-centre because a logical inset was combined with a physical translate under right-to-left layout.",

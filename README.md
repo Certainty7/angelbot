@@ -312,20 +312,9 @@ journalctl -u angelbot -n 30 --no-pager
 | `tools/selftest.py` | Offline startup gate covering imports, schema, FTS triggers, memory, archive scope, command census, and filters. |
 | `pytest -q` | Full unit and regression suite covering security, caches, media, database, deployment, and documentation sync. |
 | `tools/security_probe.py` | Verifies authorization and confirmation boundaries against prompt-injection attempts. |
-| `tools/recall_probe.py` | Runs representative Arabic recall queries on a temporary database. |
+| `tools/recall_probe.py` | Checks the keyword-recall helpers in `angel/memory.py` against a temporary database. |
 | `tools/gate_checks.py` | Static AST and runtime checks imported by the startup gate. |
 | `npx playwright test` (in `website/`) | End-to-end browser tests across pages, commands, layout, themes, and privacy. |
-
-The recall probe stores ten synthetic facts in a temporary SQLite copy and asks for each one with a paraphrased Arabic question. Real output, trimmed:
-
-```text
-$ python tools/recall_probe.py
-[HIT ] city    'مدينة الشمال'                 q='وين ساكن الحين؟'          n=8
-[HIT ] job     'مهندس أنظمة'                  q='وش شغلك بالضبط؟'          n=8
-[HIT ] pet     'قطة اسمها رملة'               q='عندك حيوان في البيت؟'     n=8
-…
-recall: 10/10 = 100%
-```
 
 ## Quality gates
 
