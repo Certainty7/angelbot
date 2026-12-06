@@ -22,6 +22,8 @@
 
 لا يُنفَّذ أي إجراء إشرافي غير قابل للتراجع (مثل مسح الرسائل أو الحظر أو مسح الإنذارات) بمجرد أمر أو اقتراح من النموذج؛ بل يُوضع في الانتظار لمدة 60 ثانية حتى يكتب الشخص نفسه `تأكيد` في القناة ذاتها، مع إعادة فحص الصلاحيات والتسلسل الرتبي لحظة التنفيذ. أما الأوامر القابلة للتراجع مثل الكتم المؤقت والطرد فتُنفَّذ مباشرة بعد التحقق من الصلاحيات.
 
+<p align="center"><a href="https://angel.aetherisnode.cloud/en/"><img src="docs/screenshots/website-home.png" alt="الصفحة الرئيسية لموقع أنجل" width="880"></a></p>
+
 ## المزايا
 
 - **محادثة عربية أولًا.** يرد أنجل بالعربية افتراضيًا مع دعم ضبط اللهجة أو الفصحى لكل سيرفر، وبشخصية قابلة للتخصيص.
@@ -48,13 +50,63 @@
 
 ## البنية
 
-![نظرة على البنية](docs/screenshots/architecture.svg)
+```mermaid
+flowchart LR
+  subgraph inbound["Inbound"]
+    bot["bot.py<br/>gateway events"]
+    cogs["cogs/<br/>slash commands"]
+  end
+  subgraph decision["Decision"]
+    router["angel/router/<br/>natural-language router"]
+    client["angel/client.py<br/>conversation"]
+    brain["angel/brain.py<br/>model chain"]
+    authz["angel/authz.py<br/>permission + hierarchy"]
+  end
+  subgraph state["State"]
+    queue["angel/work_queue.py<br/>bounded writes"]
+    db[("angel/db/<br/>SQLite WAL + FTS5")]
+    media["angel/media_pipeline/<br/>social link resolvers"]
+  end
+  subgraph outbound["Outbound"]
+    confirm["angel/confirmations.py<br/>confirmation gate"]
+    filter["angel/output_filter.py<br/>outgoing filter"]
+    net["angel/net.py<br/>SSRF-safe HTTP"]
+  end
+  bot --> router
+  bot --> client
+  bot --> queue --> db
+  bot --> media --> net
+  cogs --> authz
+  router --> authz
+  router --> confirm --> authz
+  client --> db
+  client --> brain --> net
+  client --> filter
+```
 
 تدخل أحداث ديسكورد عبر `bot.py` إلى `angel/client.py` وحزمة `angel/router/` خلف الواجهة `angel/nl_router.py`، وتشترك الأوامر النصية وأوامر السلاش في نفس طبقات التفويض والتسلسل الرتبي وبوابة التأكيد في `angel/authz.py` و`angel/confirmations.py`.
 
-![مسار الرسالة](docs/screenshots/message-pipeline.svg)
+### مسار الرسالة
 
-<p align="center"><sub>مسار الرسالة داخل البوت: أرشفة للرسائل المقروءة، وتمرير الردود عبر سلسلة النماذج ثم مرشّح الأمان.</sub></p>
+```mermaid
+flowchart TD
+  msg(["Discord message"]) --> silent{"Channel silenced<br/>by the owner?"}
+  silent -- yes --> stop(["No reply"])
+  silent -- no --> archive[("Archive write<br/>work_queue → angel/db/<br/>skipped after /data delete")]
+  archive --> trig{"Custom phrase<br/>trigger?"}
+  trig -- yes --> act["Run bound action<br/>angel/router/triggers.py"]
+  trig -- no --> links{"Social link?"}
+  links -- yes --> media["Resolve and attach media<br/>angel/media_pipeline/"]
+  links -- no --> addressed{"Addressed to Angel?"}
+  addressed -- no --> stop
+  addressed -- yes --> nl{"Natural-language command?<br/>angel/router/commands.py"}
+  nl -- "reversible, e.g. timeout" --> run["Execute after permission<br/>and hierarchy check"]
+  nl -- "irreversible, e.g. ban, purge" --> gate{"Same member confirms<br/>in channel within 60 s?"}
+  gate -- yes --> run
+  gate -- no --> drop(["Expired, nothing runs"])
+  nl -- no --> chat["Recall archive + pinned notes<br/>model chain angel/brain.py"]
+  chat --> out["Outgoing filter<br/>angel/output_filter.py"] --> reply(["Reply"])
+```
 
 تُحفظ البيانات الدائمة كلها في ملف SQLite واحد بوضع WAL عبر حزمة `angel/db/` المقسّمة (`schema` و`archive` و`memory` و`community`) خلف `angel/database.py`، وتنتظم مستخرجات الوسائط في `angel/media_pipeline/` خلف `angel/media.py`. توثَّق المصطلحات الموحدة في [`GLOSSARY.md`](GLOSSARY.md)، وسجلات القرارات المعمارية تحت [`docs/adr/`](docs/adr/)، وتفاصيل الجداول والاحتفاظ بالبيانات في [`docs/DATA_MODEL.md`](docs/DATA_MODEL.md).
 
@@ -70,7 +122,7 @@
 | `deploy/` | وحدات `systemd` ومؤقتات النسخ الاحتياطي وتحديث الشخصية. |
 | `docs/` | مرجع الأوامر ونموذج البيانات وسجلات القرارات `docs/adr/` وأدلة التشغيل. |
 | `GLOSSARY.md` | مسرد المصطلحات المشترك بين الشيفرة والقاعدة والوثائق. |
-| `Makefile` | أوامر أتمتة موحدة للفحص والتدقيق والتوليد (`make check` و`lint` و`test` و`diagrams`). |
+| `Makefile` | أوامر أتمتة موحدة للفحص والتدقيق والتوليد (`make check` و`lint` و`test` و`website-data`). |
 | `website/` | موقع Astro الثابت المنشور على Cloudflare Pages. |
 
 ## البدء السريع
@@ -211,8 +263,20 @@ powershell -ExecutionPolicy Bypass -File scripts/run_windows.ps1
 
 ينشئ السكربت بيئة `.venv` ويثبّت الاعتماديات وينسخ `.env.example` عند التشغيل الأول ويفحص قاعدة البيانات ثم يشغّل البوت. ويُثبَّت FFmpeg بالأمر `winget install Gyan.FFmpeg`.
 
-<p align="center"><img src="docs/screenshots/deploy-gate.svg" alt="مخرجات بوابة الفحص" width="820"></p>
-<p align="center"><sub>بوابة الفحص المحلية: 50 فحصًا قبل إقلاع الخدمة.</sub></p>
+تجري بوابة الفحص 50 فحصًا محليًا قبل إقلاع الخدمة. مقتطف من مخرجات تشغيل فعلي:
+
+```text
+$ python tools/selftest.py
+[PASS] imports          19 modules
+[PASS] commands         67 commands
+[PASS] memory           upsert/recall/prune ok
+[PASS] romance-gate     romantic actions refused offline
+[PASS] archive-scope    ticket/other-guild rows never reach a member's recall
+[PASS] forget-memory    clear + forget remove profile facts and member file
+[PASS] exec-confirm     BAN queued for تأكيد; confirmed path executes
+…
+50/50 checks passed
+```
 
 ### المؤقتات والنسخ الاحتياطي
 
@@ -255,9 +319,16 @@ journalctl -u angelbot -n 30 --no-pager
 | `tools/gate_checks.py` | الفحوص الثابتة المستوردة في بوابة التشغيل، بما فيها منع `shell=True`. |
 | `npx playwright test` (في `website/`) | اختبارات المتصفح الشاملة لصفحات الموقع والأوامر والتجاوب والثيمات والخصوصية. |
 
-![فحص الاستدعاء](docs/screenshots/recall-probe.svg)
+يخزّن فحص الاستدعاء عشر حقائق تجريبية في نسخة SQLite مؤقتة، ثم يسأل عن كل منها بصياغة مختلفة. مقتطف من مخرجات تشغيل فعلي:
 
-<p align="center"><sub>فحص الاستدعاء: عشر حقائق تجريبية وعشر صياغات أسئلة مختلفة تُمسح بعد انتهاء التشغيل.</sub></p>
+```text
+$ python tools/recall_probe.py
+[HIT ] city    'مدينة الشمال'                 q='وين ساكن الحين؟'          n=8
+[HIT ] job     'مهندس أنظمة'                  q='وش شغلك بالضبط؟'          n=8
+[HIT ] pet     'قطة اسمها رملة'               q='عندك حيوان في البيت؟'     n=8
+…
+recall: 10/10 = 100%
+```
 
 ## بوابات الجودة
 

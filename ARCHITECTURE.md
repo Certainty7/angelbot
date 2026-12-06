@@ -48,7 +48,6 @@ angelbot/
 │   ├── security_probe.py   # authorization/injection probe
 │   ├── recall_probe.py     # Arabic recall probe on a temp DB copy
 │   ├── metrics.py          # runtime/journal metrics snapshot
-│   ├── design/             # SVG figure generators for docs/screenshots/
 │   └── website-data-generator/  # AST-based JSON generator for website/src/data/
 ├── deploy/angelbot.service # systemd unit (ExecStartPre runs selftest)
 ├── docs/                   # command reference, data model, ADRs (docs/adr/), decisions, operations

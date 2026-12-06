@@ -395,7 +395,9 @@ html[lang="en"] .hero__lede {
   inline-size: clamp(96px, 29%, 150px);
   block-size: auto;
   inset-block-start: 50%;
-  inset-inline-start: 50%;
+  /* Physical `left`, not `inset-inline-start`: `translate` is physical, so a logical
+     start offset pushes the mark a full width off-centre in right-to-left pages. */
+  left: 50%;
   translate: -50% -50%;
   animation: mark-in var(--dur-reveal) var(--ease-out) 240ms both;
 }

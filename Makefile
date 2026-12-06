@@ -2,7 +2,7 @@ PYTHON ?= python3
 VENV_PY := $(if $(wildcard /tmp/angelbot-venv/bin/python),/tmp/angelbot-venv/bin/python,$(PYTHON))
 OWNER_ID ?= 42
 
-.PHONY: help lint compile test gate probes secrets website-data diagrams check
+.PHONY: help lint compile test gate probes secrets website-data check
 
 help:
 	@echo "AngelBot development targets:"
@@ -14,7 +14,6 @@ help:
 	@echo "  make probes        Run offline security and Arabic recall probes"
 	@echo "  make secrets       Scan working tree and git history for secret patterns"
 	@echo "  make website-data  Verify website command JSON matches cog definitions"
-	@echo "  make diagrams      Regenerate static SVG architecture and pipeline figures"
 
 lint:
 	$(VENV_PY) -m ruff check bot.py angel cogs tools tests
@@ -37,9 +36,5 @@ secrets:
 
 website-data:
 	$(VENV_PY) tools/website-data-generator/generate.py --check
-
-diagrams:
-	$(VENV_PY) tools/design/gen_architecture.py
-	$(VENV_PY) tools/design/gen_pipeline.py
 
 check: lint compile secrets gate probes website-data test
