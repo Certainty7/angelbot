@@ -6,9 +6,9 @@
 
 [**الموقع**](https://angel.aetherisnode.cloud/) · [English](README.md)
 
-[![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)](https://www.python.org/) [![discord.py](https://img.shields.io/badge/discord.py-2.7.1-5865F2?logo=discord&logoColor=white)](https://discordpy.readthedocs.io/) [![SQLite](https://img.shields.io/badge/SQLite-FTS5-003B57?logo=sqlite&logoColor=white)](https://www.sqlite.org/fts5.html) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE) [![Release](https://img.shields.io/badge/release-v1.0.0-D4AF37)](https://github.com/Certainty7/angelbot/releases/tag/v1.0.0) [![CI](https://github.com/Certainty7/angelbot/actions/workflows/checks.yml/badge.svg?branch=master)](https://github.com/Certainty7/angelbot/actions/workflows/checks.yml)
+[![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)](https://www.python.org/) [![discord.py](https://img.shields.io/badge/discord.py-2.7.1-5865F2?logo=discord&logoColor=white)](https://discordpy.readthedocs.io/) [![SQLite](https://img.shields.io/badge/SQLite-FTS5-003B57?logo=sqlite&logoColor=white)](https://www.sqlite.org/fts5.html) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE) [![Release](https://img.shields.io/badge/release-v1.1.0-E9A9B6)](https://github.com/Certainty7/angelbot/releases/tag/v1.1.0) [![CI](https://github.com/Certainty7/angelbot/actions/workflows/checks.yml/badge.svg?branch=master)](https://github.com/Certainty7/angelbot/actions/workflows/checks.yml)
 
-[نظرة عامة](#نظرة-عامة) · [المزايا](#المزايا) · [البنية](#البنية) · [البدء السريع](#البدء-السريع) · [الإعدادات](#الإعدادات) · [الأوامر](#الأوامر) · [النشر](#النشر) · [الاختبار](#الاختبار) · [الأمان](#الأمان) · [المساهمة](#المساهمة)
+[نظرة عامة](#نظرة-عامة) · [المزايا](#المزايا) · [مقارنة سريعة](#مقارنة-سريعة) · [البنية](#البنية) · [البدء السريع](#البدء-السريع) · [الإعدادات](#الإعدادات) · [الأوامر](#الأوامر) · [النشر](#النشر) · [الاختبار](#الاختبار) · [الأمان](#الأمان) · [المساهمة](#المساهمة)
 
 </div>
 
@@ -32,31 +32,45 @@
 - **أدوات مجتمع متكاملة.** نقاط الخبرة والمستويات والسمعة والسحوبات والتذاكر والاستطلاعات وحالة الغياب وكشف الرسائل المحذوفة والمعدّلة والردود التلقائية والرسائل المثبتة والرتبة التلقائية.
 - **موسيقى اختيارية.** أوامر `/play` و`/skip` و`/queue` و`/playlist` مع فحص تشفير الصوت DAVE، والبحث عبر SoundCloud أولًا مع دعم اختياري ليوتيوب.
 - **استقلالية محكومة.** رسائل يبادر بها البوت ضمن ساعات هدوء مضبوطة وحدود ساعية ويومية وحد أدنى لعدد المتحدثين.
-- **جاهزية تشغيلية.** وحدات systemd مقوّاة، وبوابة فحص محلية قبل الإقلاع، وأداة قياسات، وسكربت نسخ احتياطي مفحوص السلامة.
+- **جاهزية تشغيلية.** وحدات systemd مقوّاة، وفحص صحة لقاعدة البيانات في Docker Compose، وأوامر `Makefile` موحّدة، وبوابة فحص محلية قبل الإقلاع، وأداة قياسات، وسكربت نسخ احتياطي مفحوص السلامة.
+
+## مقارنة سريعة
+
+الفروق الرئيسية بين AngelBot وأُطر البوتات المعيارية والخدمات السحابية العامة:
+
+| المعيار | AngelBot | Red-DiscordBot | بوتات سحابية (ProBot / YAGPDB) |
+|---|---|---|---|
+| **التشغيل والتخزين** | عملية بايثون واحدة + SQLite WAL وFTS5 | وحدات cogs ذاتية الاستضافة (JSON أو قواعد متعددة) | خدمة سحابية متعددة المستأجرين |
+| **العربية والاستدعاء** | توجيه لغوي عربي مدمج + بحث مقيّد بصلاحية القناة | إضافات مجتمعية خارجية | أوامر ولوحات تحكم تقليدية |
+| **بوابة التأكيد** | تأكيد داخل القناة خلال 60 ثانية مع تجميد الهدف وإعادة فحص الرتب | تأكيد لكل وحدة أو تنفيذ مباشر | تنفيذ فوري أو عبر نوافذ/تفاعلات |
+| **الذاكرة والخصوصية** | حقائق صريحة بأمر `/memory` ومحو إلزامي عبر SQL بأمر `/data delete` | تخزين محلي تتحكم به الإضافات | محفوظة لدى مزوّد الخدمة |
+| **البصمة التشغيلية** | دون وسيط خارجي؛ `systemd` أو حاوِز قراءة فقط | بيئة بايثون ذاتية الصيانة | صيانة مدارة كليًا عن بُعد |
 
 ## البنية
 
 ![نظرة على البنية](docs/screenshots/architecture.svg)
 
-تدخل أحداث ديسكورد عبر `bot.py` إلى `angel/client.py` والموجّه اللغوي `angel/nl_router.py`، وتشترك الأوامر النصية وأوامر السلاش في نفس طبقات التفويض والتسلسل الرتبي وبوابة التأكيد في `angel/authz.py` و`angel/confirmations.py`.
+تدخل أحداث ديسكورد عبر `bot.py` إلى `angel/client.py` وحزمة `angel/router/` خلف الواجهة `angel/nl_router.py`، وتشترك الأوامر النصية وأوامر السلاش في نفس طبقات التفويض والتسلسل الرتبي وبوابة التأكيد في `angel/authz.py` و`angel/confirmations.py`.
 
 ![مسار الرسالة](docs/screenshots/message-pipeline.svg)
 
 <p align="center"><sub>مسار الرسالة داخل البوت: أرشفة للرسائل المقروءة، وتمرير الردود عبر سلسلة النماذج ثم مرشّح الأمان.</sub></p>
 
-تُحفظ البيانات الدائمة كلها في ملف SQLite واحد بوضع WAL عبر حزمة `angel/db/` المقسّمة بوضوح (`schema` و`archive` و`memory` و`community`) خلف الواجهة `angel/database.py`. راجع [`docs/DATA_MODEL.md`](docs/DATA_MODEL.md) لتفاصيل الجداول والاحتفاظ بالبيانات.
+تُحفظ البيانات الدائمة كلها في ملف SQLite واحد بوضع WAL عبر حزمة `angel/db/` المقسّمة (`schema` و`archive` و`memory` و`community`) خلف `angel/database.py`، وتنتظم مستخرجات الوسائط في `angel/media_pipeline/` خلف `angel/media.py`. توثَّق المصطلحات الموحدة في [`GLOSSARY.md`](GLOSSARY.md)، وسجلات القرارات المعمارية تحت [`docs/adr/`](docs/adr/)، وتفاصيل الجداول والاحتفاظ بالبيانات في [`docs/DATA_MODEL.md`](docs/DATA_MODEL.md).
 
 ### خريطة المستودع
 
 | المسار | المحتوى |
 |---|---|
 | `bot.py` | نقطة التشغيل وربط الأحداث وأدوات صيانة قاعدة البيانات (`--checkpoint-db` و`--verify-db` و`--cleanup`). |
-| `angel/` | النواة البرمجية: التوجيه، وحزمة `db/`، وعميل Gemini، ومستخرجات الوسائط، ومحرك الصوت، والشبكة الآمنة، والتأكيدات. |
+| `angel/` | النواة البرمجية: `router/` و`db/` و`media_pipeline/` وعميل Gemini ومحرك الصوت والشبكة الآمنة والتأكيدات. |
 | `cogs/` | أوامر السلاش وقوائم السياق مصنّفة حسب الوظيفة. |
 | `tests/` | اختبارات الوحدة والتكامل بالإضافة إلى اختبارات المتصفح تحت `tests/website/`. |
 | `tools/` | بوابة الفحص الذاتي (`selftest.py`)، ومجسات الأمان والاستدعاء، ومولّدات الأشكال وبيانات الموقع. |
 | `deploy/` | وحدات `systemd` ومؤقتات النسخ الاحتياطي وتحديث الشخصية. |
-| `docs/` | مرجع الأوامر ونموذج البيانات والقرارات المعمارية وأدلة التشغيل. |
+| `docs/` | مرجع الأوامر ونموذج البيانات وسجلات القرارات `docs/adr/` وأدلة التشغيل. |
+| `GLOSSARY.md` | مسرد المصطلحات المشترك بين الشيفرة والقاعدة والوثائق. |
+| `Makefile` | أوامر أتمتة موحدة للفحص والتدقيق والتوليد (`make check` و`lint` و`test` و`diagrams`). |
 | `website/` | موقع Astro الثابت المنشور على Cloudflare Pages. |
 
 ## البدء السريع
@@ -247,7 +261,7 @@ journalctl -u angelbot -n 30 --no-pager
 
 ## بوابات الجودة
 
-تعمل `tools/selftest.py` عند كل بدء خدمة، وتعمل الفحوص كلها تلقائيًا في `.github/workflows/checks.yml` عند كل دفع أو طلب دمج:
+تعمل `tools/selftest.py` عند كل بدء خدمة، ويمكن تشغيل الحزمة كاملةً عبر `make check`. وتعمل الفحوص كلها تلقائيًا في `.github/workflows/checks.yml` عند كل دفع أو طلب دمج:
 
 | البوابة | الأمر | ما تمنعه |
 |---|---|---|
@@ -282,17 +296,18 @@ journalctl -u angelbot -n 30 --no-pager
 ## الوثائق
 
 - فهرس الوثائق الكامل: [docs/README.md](docs/README.md).
+- مسرد المصطلحات المشترك: [GLOSSARY.md](GLOSSARY.md).
 - خريطة الحزم والبوابات: [ARCHITECTURE.md](ARCHITECTURE.md).
 - مكونات النظام والموقع وحدود الثقة: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 - مرجع الأوامر والصلاحيات: [docs/COMMANDS.md](docs/COMMANDS.md).
 - نموذج البيانات والجداول: [docs/DATA_MODEL.md](docs/DATA_MODEL.md).
 - إدارة الذاكرة والخصوصية: [docs/MEMORY.md](docs/MEMORY.md).
-- القرارات التصميمية والمعمارية: [docs/DECISIONS.md](docs/DECISIONS.md).
+- القرارات التصميمية والمعمارية: [docs/DECISIONS.md](docs/DECISIONS.md) وسجلات [docs/adr/](docs/adr/).
 - سلوك استخراج الوسائط حسب المنصة: [docs/GALLERY.md](docs/GALLERY.md).
 
 ## الحالة
 
-يعمل AngelBot بالإصدار **v1.0.0** على Python 3.12 مع موقع توثيق مبني بـ Astro، والترحيب مفتوح بالبلاغات وطلبات التحسين.
+يعمل AngelBot بالإصدار **v1.1.0** على Python 3.12 مع موقع توثيق مبني بـ Astro، والترحيب مفتوح بالبلاغات وطلبات التحسين.
 
 ## المساهمة
 

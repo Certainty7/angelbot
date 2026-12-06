@@ -7,6 +7,8 @@ static website pipeline, and trust boundaries, see [docs/ARCHITECTURE.md](docs/A
 ```
 angelbot/
 ├── bot.py                  # entry point: quota/db/brain singletons, AngelDiscordBot, events, CLI utils
+├── Makefile                # unified check, lint, compile, probe, diagram, and test targets
+├── GLOSSARY.md             # ubiquitous domain vocabulary across code and documentation
 ├── angel/
 │   ├── db/                 # modular SQLite layer (helpers, schema, archive, memory, community)
 │   ├── database.py         # backward-compatible facade re-exporting BotDatabase & query helpers
@@ -14,11 +16,13 @@ angelbot/
 │   ├── net.py              # shared aiohttp session, SSRF-safe resolver, bounded stream reader
 │   ├── registry.py         # install(bot) once, get_bot() everywhere else
 │   ├── client.py           # AngelDiscordBot: caches, conversation pipeline, background tasks
-│   ├── nl_router.py        # natural-language router ("انجل اطردي فلان"), client as first arg
+│   ├── router/             # modular natural-language router (guards, targets, exec_actions, triggers, commands)
+│   ├── nl_router.py        # facade re-exporting router symbols & 4 explicit-bot entry points
 │   ├── persona.py          # persona, style modes, prompt builder, filters
 │   ├── quota.py            # Gemini quota/latency tracker
 │   ├── cost.py             # USD spend breaker + local-day accounting
-│   ├── media.py            # TikTok / Instagram / X / Reddit resolvers, storage cleaner
+│   ├── media_pipeline/     # platform extractors (instagram, tiktok, x_twitter, maintenance, common)
+│   ├── media.py            # facade re-exporting media resolvers, helpers, and cleanup tasks
 │   ├── audio_source.py     # yt-dlp resolve + smart ranking (SoundCloud, YouTube)
 │   ├── voice_engine.py     # queue/playback (MusicEngine, GuildQueue), DAVE state
 │   ├── images.py           # image & GIF fetch, watermark crop, tag sanitizer
@@ -47,7 +51,7 @@ angelbot/
 │   ├── design/             # SVG figure generators for docs/screenshots/
 │   └── website-data-generator/  # AST-based JSON generator for website/src/data/
 ├── deploy/angelbot.service # systemd unit (ExecStartPre runs selftest)
-├── docs/                   # command reference, data model, decisions, operations
+├── docs/                   # command reference, data model, ADRs (docs/adr/), decisions, operations
 ├── tests/                  # pytest unit/regression suite + website Playwright suite
 └── backups/, chat_history.db*  # git-ignored
 ```

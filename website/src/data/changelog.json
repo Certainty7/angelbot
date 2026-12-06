@@ -6,6 +6,76 @@
   ],
   "releases": [
     {
+      "version": "1.1.0",
+      "date": "2026-12-06",
+      "summary": {
+        "en": "Modular architecture decomposition, developer tooling, Rose Night documentation visuals, and dependency updates.",
+        "ar": "تحديث معماري شامل لتقسيم الوحدات المحورية، وتحسين أدوات التطوير، وتوحيد الرسوم التوضيحية بهوية Rose Night، مع ترقية الاعتماديات."
+      },
+      "sections": [
+        {
+          "title": {
+            "en": "Architecture and modularity",
+            "ar": "المعمارية وتقسيم الوحدات"
+          },
+          "items": [
+            {
+              "en": "Decomposed the natural-language command router into focused sub-modules for intent guards, frozen confirmation targets, action execution, custom triggers, and command stage handlers while preserving the top-level facade and monkeypatch seams.",
+              "ar": "تفكيك موجّه الأوامر اللغوية إلى وحدات متخصصة لمرشّحات النية، وتجميد أهداف التأكيد، وتنفيذ الأفعال، والمشغّلات المخصصة، ومعالجات المراحل مع الحفاظ الكامل على واجهة التوافق الحالية."
+            },
+            {
+              "en": "Split the monolithic media extractor module into dedicated platform sub-modules (Instagram, TikTok, X/Twitter, shared pipeline helpers, and storage maintenance) behind the existing facade interface.",
+              "ar": "تقسيم وحدة معالجة الوسائط إلى وحدات منصات مستقلة لكل من إنستغرام وتيك توك ومنصة X والمساعدات المشتركة وصيانة التخزين خلف الواجهة القياسية."
+            },
+            {
+              "en": "Added the ubiquitous domain glossary and five architectural decision records covering SQLite WAL storage, confirmation-gate design, layered client injection, SSRF-safe media pipelines, and the public-API music stack.",
+              "ar": "إضافة مسرد المصطلحات المشترك وخمسة سجلات للقرارات المعمارية لتوثيق قاعدة SQLite بوضع WAL، وبوابة التأكيد، وحقن العميل الطبقِي، وأمان الوسائط، ومسار الصوتيات."
+            }
+          ]
+        },
+        {
+          "title": {
+            "en": "Developer workflow and operations",
+            "ar": "سير عمل التطوير والتشغيل"
+          },
+          "items": [
+            {
+              "en": "Added a unified task Makefile (`check`, `lint`, `compile`, `test`, `gate`, `probes`, `secrets`, `website-data`, `diagrams`) alongside a root configuration file for consistent editor formatting.",
+              "ar": "إضافة ملف أتمتة موحد لجميع أوامر التحقق والتدقيق والاختبارات وتوليد الرسوم إلى جانب إعدادات التنسيق الموحدة للمحررات."
+            },
+            {
+              "en": "Added a read-only SQLite quick-check healthcheck to the Compose deployment definition while preserving read-only root filesystem isolation.",
+              "ar": "تزويد حاوية التشغيل بفحص دوري لحالة قاعدة البيانات بوضع القراءة فقط مع الإبقاء على عزل نظام الملفات الجذري للقراءة فقط."
+            },
+            {
+              "en": "Resolved static lint findings across runtime modules and regression tests so repository-wide linting passes cleanly.",
+              "ar": "معالجة جميع تنبيهات التدقيق الساكن في الوحدات البرمجية ومجموعة الاختبارات لتحقيق اجتياز صفري للأخطاء."
+            }
+          ]
+        },
+        {
+          "title": {
+            "en": "Documentation and visual polish",
+            "ar": "التوثيق والهوية البصرية"
+          },
+          "items": [
+            {
+              "en": "Redesigned all static documentation architecture, pipeline, deploy-gate, and Arabic recall probe diagrams in Angel's Rose Night color palette with balanced RTL alignment and zero sensitive path leakage.",
+              "ar": "إعادة تصميم جميع الرسوم التوضيحية المعمارية ومسار الرسائل ومخرجات الفحص الذاتي والاستدعاء بهوية Rose Night مع محاذاة عربية سليمة وحجب أي مسارات تشغيل محلية."
+            },
+            {
+              "en": "Added facade compatibility tests and documented the developer workflow, domain glossary, ADRs, and multi-bot comparison matrix in English and Arabic documentation.",
+              "ar": "إضافة اختبارات للتوافق الخلفي وتحديث الأدلة ثنائية اللغة بمسرد المصطلحات وسجلات القرارات وجدول المقارنة بين المشاريع المشابهة."
+            },
+            {
+              "en": "Updated repository workflow and website build dependencies via reviewed Dependabot upgrades (`actions/setup-node`, `davey`, `astro`, and `@playwright/test`).",
+              "ar": "تحديث اعتماديات البناء والاختبار والصوت عبر ترقيات مفحوصة للحزم الأساسية وموقع التوثيق."
+            }
+          ]
+        }
+      ]
+    },
+    {
       "version": "1.0.0",
       "date": "2026-12-06",
       "summary": {

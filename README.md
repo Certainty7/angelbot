@@ -6,9 +6,9 @@
 
 [**Website**](https://angel.aetherisnode.cloud/en/) · [العربية](README.ar.md)
 
-[![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)](https://www.python.org/) [![discord.py](https://img.shields.io/badge/discord.py-2.7.1-5865F2?logo=discord&logoColor=white)](https://discordpy.readthedocs.io/) [![SQLite](https://img.shields.io/badge/SQLite-FTS5-003B57?logo=sqlite&logoColor=white)](https://www.sqlite.org/fts5.html) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE) [![Release](https://img.shields.io/badge/release-v1.0.0-D4AF37)](https://github.com/Certainty7/angelbot/releases/tag/v1.0.0) [![CI](https://github.com/Certainty7/angelbot/actions/workflows/checks.yml/badge.svg?branch=master)](https://github.com/Certainty7/angelbot/actions/workflows/checks.yml)
+[![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)](https://www.python.org/) [![discord.py](https://img.shields.io/badge/discord.py-2.7.1-5865F2?logo=discord&logoColor=white)](https://discordpy.readthedocs.io/) [![SQLite](https://img.shields.io/badge/SQLite-FTS5-003B57?logo=sqlite&logoColor=white)](https://www.sqlite.org/fts5.html) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE) [![Release](https://img.shields.io/badge/release-v1.1.0-E9A9B6)](https://github.com/Certainty7/angelbot/releases/tag/v1.1.0) [![CI](https://github.com/Certainty7/angelbot/actions/workflows/checks.yml/badge.svg?branch=master)](https://github.com/Certainty7/angelbot/actions/workflows/checks.yml)
 
-[Overview](#overview) · [Features](#features) · [Architecture](#architecture) · [Quick start](#quick-start) · [Configuration](#configuration) · [Commands](#commands) · [Deployment](#deployment) · [Testing](#testing) · [Security](#security) · [Contributing](#contributing)
+[Overview](#overview) · [Features](#features) · [Comparison](#comparison) · [Architecture](#architecture) · [Quick start](#quick-start) · [Configuration](#configuration) · [Commands](#commands) · [Deployment](#deployment) · [Testing](#testing) · [Security](#security) · [Contributing](#contributing)
 
 </div>
 
@@ -32,31 +32,45 @@ Irreversible moderation actions (message purge, ban, warning erasure) never exec
 - **Community utilities.** XP and rank cards, reputation, giveaways, tickets, polls, AFK tracking, snipe/editsnipe, auto-replies, sticky messages, and autorole.
 - **Music.** `/play`, `/skip`, `/queue`, and `/playlist` over Discord voice with DAVE encryption awareness, SoundCloud search first, and optional YouTube support.
 - **Optional autonomy.** Rate-limited self-started messages respecting quiet hours, hourly/daily caps, minimum active speaker counts, and per-channel cooldowns.
-- **Operational tooling.** Hardened systemd units, an offline startup gate, a metrics snapshot utility, and an integrity-checked SQLite backup script.
+- **Operational tooling.** Hardened systemd units, read-only Docker Compose healthchecks, unified `Makefile` checks, an offline startup gate, a metrics snapshot utility, and an integrity-checked SQLite backup script.
+
+## Comparison
+
+How AngelBot differs from general modular frameworks and hosted multi-purpose bots:
+
+| Capability | AngelBot | Red-DiscordBot | Hosted bots (ProBot / YAGPDB) |
+|---|---|---|---|
+| **Runtime & storage** | Single Python process, WAL SQLite + FTS5 | Self-hosted modular cogs (JSON / drivers) | Managed multi-tenant cloud SaaS |
+| **Arabic NL & recall** | Built-in Arabic/dialect routing + channel-scoped search | Community third-party cogs | Prefix/slash/dashboard driven |
+| **Moderation gate** | 60s in-channel confirmation, frozen target IDs, permission re-check | Per-cog prompts or immediate run | Instant or UI modal confirm |
+| **Member memory & privacy** | Explicit `/memory` pins only, SQL-enforced `/data delete` | Local storage, per-cog settings | Hosted on vendor infrastructure |
+| **Infrastructure footprint** | Zero Redis/queue broker; `systemd` + read-only Docker Compose | Self-hosted Python runtime | Managed externally |
 
 ## Architecture
 
 ![Architecture overview](docs/screenshots/architecture.svg)
 
-Gateway events enter through `bot.py`, pass to `angel/client.py`, and route through `angel/nl_router.py`. Natural-language requests and slash commands share the same permission, hierarchy, and confirmation primitives in `angel/authz.py` and `angel/confirmations.py`.
+Gateway events enter through `bot.py`, pass to `angel/client.py`, and route through the `angel/router/` package behind `angel/nl_router.py`. Natural-language requests and slash commands share the same permission, hierarchy, and confirmation primitives in `angel/authz.py` and `angel/confirmations.py`.
 
 ![Message pipeline](docs/screenshots/message-pipeline.svg)
 
 <p align="center"><sub>Message flow inside Angel: readable guild messages are archived, and generated replies pass through the model chain and outgoing safety filter.</sub></p>
 
-All durable state lives in one WAL-mode SQLite file managed through the modular `angel/db/` package (`schema`, `archive`, `memory`, `community`) behind `angel/database.py`. The schema and retention rules are listed in [`docs/DATA_MODEL.md`](docs/DATA_MODEL.md).
+All durable state lives in one WAL-mode SQLite file managed through the modular `angel/db/` package (`schema`, `archive`, `memory`, `community`) behind `angel/database.py`, while social-link resolvers live in `angel/media_pipeline/` behind `angel/media.py`. Domain terms are standardized in [`GLOSSARY.md`](GLOSSARY.md), architectural records live under [`docs/adr/`](docs/adr/), and schemas/retention rules are listed in [`docs/DATA_MODEL.md`](docs/DATA_MODEL.md).
 
 ### Repository layout
 
 | Path | Contents |
 |---|---|
 | `bot.py` | Entry point, event bindings, and database CLI utilities (`--checkpoint-db`, `--verify-db`, `--cleanup`). |
-| `angel/` | Core runtime: routing, `db/` storage package, Gemini client, media extractors, voice engine, SSRF-safe HTTP, confirmations. |
+| `angel/` | Core runtime: `router/`, `db/`, `media_pipeline/`, Gemini client, voice engine, SSRF-safe HTTP, confirmations. |
 | `cogs/` | Discord slash commands and context menus grouped by domain. |
 | `tests/` | `pytest` unit/regression suite and `tests/website/` Playwright tests. |
 | `tools/` | Offline startup gate (`selftest.py`), security/recall probes, SVG figure generators, and website catalogue generator. |
 | `deploy/` | Hardened systemd units and backup/persona timers. |
-| `docs/` | Command reference, data model, architectural notes, and operations guides. |
+| `docs/` | Command reference, data model, ADRs (`docs/adr/`), design decisions, and operations guides. |
+| `GLOSSARY.md` | Shared domain vocabulary across code, database, and documentation. |
+| `Makefile` | Unified automation targets (`make check`, `lint`, `test`, `gate`, `probes`, `diagrams`). |
 | `website/` | Static Astro website published on Cloudflare Pages. |
 
 ## Quick start
@@ -249,7 +263,7 @@ journalctl -u angelbot -n 30 --no-pager
 
 ## Quality gates
 
-`tools/selftest.py` runs on every service start. All checks below also run on every push and pull request in `.github/workflows/checks.yml`:
+`tools/selftest.py` runs on every service start, or locally via `make check`. All checks below also run on every push and pull request in `.github/workflows/checks.yml`:
 
 | Gate | Command | What it guards |
 |---|---|---|
@@ -284,17 +298,18 @@ See [`KNOWN_ISSUES.md`](KNOWN_ISSUES.md) for details:
 ## Documentation
 
 - [docs/README.md](docs/README.md): complete documentation index.
+- [GLOSSARY.md](GLOSSARY.md): ubiquitous domain vocabulary used across modules and docs.
 - [ARCHITECTURE.md](ARCHITECTURE.md): Python package layout, command registration, and offline gates.
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): system components, static site pipeline, and trust boundaries.
 - [docs/COMMANDS.md](docs/COMMANDS.md): command parameters and permission gates.
 - [docs/DATA_MODEL.md](docs/DATA_MODEL.md): SQLite schema, retention, and `/data delete` coverage.
 - [docs/MEMORY.md](docs/MEMORY.md): stored member data and erasure rules.
-- [docs/DECISIONS.md](docs/DECISIONS.md): architectural choices and tradeoffs.
+- [docs/DECISIONS.md](docs/DECISIONS.md) & [docs/adr/](docs/adr/): architectural decision records and tradeoffs.
 - [docs/GALLERY.md](docs/GALLERY.md): social-media extraction behavior per platform.
 
 ## Status
 
-AngelBot **v1.0.0** runs on Python 3.12 with an Astro static documentation site. Bug reports and pull requests are welcome.
+AngelBot **v1.1.0** runs on Python 3.12 with an Astro static documentation site. Bug reports and pull requests are welcome.
 
 ## Contributing
 

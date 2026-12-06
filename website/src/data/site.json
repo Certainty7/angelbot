@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "license": "MIT",
   "license_url": "https://github.com/Certainty7/angelbot/blob/master/LICENSE",
   "repository": "https://github.com/Certainty7/angelbot",
@@ -8,11 +8,11 @@
   "default_branch": "master",
   "media_platforms": 4,
   "latest_release": {
-    "version": "1.0.0",
+    "version": "1.1.0",
     "date": "2026-12-06",
     "summary": {
-      "en": "Initial public release of AngelBot for Python 3.12 with its companion bilingual Astro documentation site.",
-      "ar": "الإصدار العام الأول من مشروع AngelBot لبيئة Python 3.12 مع موقع التوثيق الثابت ثنائي اللغة المبني بـ Astro."
+      "en": "Modular architecture decomposition, developer tooling, Rose Night documentation visuals, and dependency updates.",
+      "ar": "تحديث معماري شامل لتقسيم الوحدات المحورية، وتحسين أدوات التطوير، وتوحيد الرسوم التوضيحية بهوية Rose Night، مع ترقية الاعتماديات."
     }
   }
 }
