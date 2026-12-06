@@ -1,6 +1,12 @@
 # Decisions
 
-Architectural choices behind AngelBot and the tradeoffs accepted for a single-host deployment.
+Architectural choices behind AngelBot and the tradeoffs accepted for a single-host deployment. Individual Architecture Decision Records live in [`docs/adr/`](adr/):
+
+- [ADR 0001](adr/0001-single-sqlite-wal-database.md) — Single SQLite WAL database behind domain mixins.
+- [ADR 0002](adr/0002-typed-confirmation-gate.md) — Typed in-channel confirmation gate for irreversible actions.
+- [ADR 0003](adr/0003-explicit-memory-no-profiling.md) — Explicit member memory without passive profiling.
+- [ADR 0004](adr/0004-static-site-ast-catalog.md) — Static website driven by build-time AST catalog generation.
+- [ADR 0005](adr/0005-public-api-music-stack.md) — Lazy public-API music stack with DAVE E2EE gate.
 
 ## Modular SQLite package behind a single facade
 

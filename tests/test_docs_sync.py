@@ -93,6 +93,7 @@ class OperationsDocumentationTest(unittest.TestCase):
         "README.md",
         "README.ar.md",
         "ARCHITECTURE.md",
+        "GLOSSARY.md",
         "SECURITY.md",
         "CONTRIBUTING.md",
         "CODE_OF_CONDUCT.md",
