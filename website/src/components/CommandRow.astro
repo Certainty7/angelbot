@@ -29,11 +29,12 @@ interface Props {
 
 const { command, lang, showPermissions = true } = Astro.props;
 
-// The editorial Arabic copy ends with «، للمالكة فقط» for these ten commands, and the badge below
+// The editorial Arabic copy of every owner-only command ends with «، للمالك فقط», and the badge below
 // says the same thing. Strip the sentence, keep the badge: one statement, not two.
+// tests/website/test_command_catalog.py keeps the copy and this pattern in step.
 const description =
   lang === 'ar'
-    ? command.description_ar.replace(/[،,]\s*للمالكة فقط\s*$/u, '')
+    ? command.description_ar.replace(/[،,]\s*للمالك فقط\s*$/u, '')
     : command.description_en;
 ---
 

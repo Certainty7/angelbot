@@ -114,6 +114,17 @@ class CatalogueTest(unittest.TestCase):
         actual = {c["name"] for c in self.catalogue["commands"] if c["owner_only"]}
         self.assertEqual(actual, OWNER_ONLY)
 
+    def test_owner_only_copy_ends_with_the_suffix_the_badge_replaces(self):
+        """`CommandRow.astro` strips «، للمالك فقط» and shows the owner badge instead.
+
+        If an owner-only description ends otherwise, the page states the audience twice or wrongly
+        (`/cleanup` once said "moderators only"); if another command ends with it, the copy lies.
+        """
+        suffix = re.compile(r"[،,]\s*للمالك فقط\s*$")
+        for command in self.catalogue["commands"]:
+            with self.subTest(command=command["name"]):
+                self.assertEqual(bool(suffix.search(command["description_ar"])), command["name"] in OWNER_ONLY)
+
     def test_invite_mask_is_recomputed_not_copied(self):
         names = self.invite["permission_names"]
         self.assertEqual(len(names), len(set(names)), "duplicate permission entries")

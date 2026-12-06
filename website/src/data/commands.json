@@ -1341,7 +1341,7 @@
       "category": "media_tools",
       "category_en": "Media Tools",
       "category_ar": "أدوات الوسائط",
-      "description_ar": "تنظيف الملفات المؤقتة التي يخزنها البوت، للمشرفين فقط",
+      "description_ar": "تنظيف الملفات المؤقتة التي يخزنها البوت، للمالك فقط",
       "description_discord": "تنظيف تخزين البوت من الملفات المؤقتة والقمامة وضغط قاعدة البيانات",
       "config_scope": "guild",
       "caller_gate": [

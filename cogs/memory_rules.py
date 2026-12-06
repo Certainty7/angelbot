@@ -336,7 +336,7 @@ class MemoryRules(commands.Cog):
   @app_commands.describe(value="قيمة بين 0.15 و0.85")
   async def mood_cmd(self, interaction: discord.Interaction, value: app_commands.Range[float, 0.15, 0.85]):
     if not is_mistress(interaction.user):
-      await interaction.response.send_message("هذا الأمر للمالكة فقط.", ephemeral=True)
+      await interaction.response.send_message("هذا الأمر للمالك فقط.", ephemeral=True)
       return
     self.bot.mood = float(value)
     await self.bot.db.set_state_value("mood", self.bot.mood)

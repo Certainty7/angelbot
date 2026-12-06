@@ -12,7 +12,7 @@ help:
 	@echo "  make compile       Byte-compile all Python modules"
 	@echo "  make test          Run pytest unit and integration suite"
 	@echo "  make gate          Run offline startup self-test (49 checks)"
-	@echo "  make probes        Run offline security and Arabic recall probes"
+	@echo "  make probes        Run the offline security probe"
 	@echo "  make secrets       Scan working tree and git history for secret patterns"
 	@echo "  make website-data  Verify website command JSON matches cog definitions"
 

@@ -596,7 +596,7 @@ async def _handle_channel_summary_and_system(bot, message, author, guild, mistre
         )
     ):
         if not mistress:
-            await safe_reply_proxy(message, "🚫 أمر تحديث نظام السيرفر مخصص للمالكة فقط.")
+            await safe_reply_proxy(message, "🚫 أمر تحديث نظام السيرفر مخصص للمالك فقط.")
             return True
         await safe_reply_proxy(
             message,
@@ -633,7 +633,7 @@ async def _handle_channel_summary_and_system(bot, message, author, guild, mistre
         )
     ) or cmd_lower in ("تنظيف", "نظفي", "cleanup"):
         if not mistress:
-            await safe_reply_proxy(message, "🚫 أمر تنظيف تخزين السيرفر مخصص للمالكة فقط.")
+            await safe_reply_proxy(message, "🚫 أمر تنظيف تخزين السيرفر مخصص للمالك فقط.")
             return True
         async with message.channel.typing():
             stats = await perform_storage_cleanup(deep=True)

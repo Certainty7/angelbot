@@ -127,7 +127,10 @@ test.describe('owner tools section', () => {
     // No permission chips here: `administrator` in those rows gates the caller, not the bot.
     await expect(group.locator('.badge--perm')).toHaveCount(0);
     await expect(group.locator('.badge--owner')).toHaveCount(ownerCount);
-    await expect(group.locator('.cmd__desc').first()).not.toContainText('للمالكة فقط');
+    // The badge carries "owner only"; no description repeats it in either wording.
+    for (const description of await group.locator('.cmd__desc').allTextContents()) {
+      expect(description).not.toMatch(/للمالكة? فقط/);
+    }
   });
 
   test('searching an owner command opens the group so the hit is visible', async ({ page }) => {

@@ -26,9 +26,10 @@ Where Angel sits among Discord bots that server owners actually choose between. 
 - **ProBot** is a hosted, closed-source bot. Its Arabic site describes it as
   "البوت العربي الأول في ديسكورد" and lists welcome images, logs, social commands and moderation
   ([probot.io/ar](https://probot.io/ar)).
-- **Open-source Arabic bots.** A GitHub search for Discord bots with "arabic" in the name,
-  description or topics, sorted by stars, returns small single-purpose projects; the largest had
-  17 stars on 2026-12-06.
+- **Open-source Arabic bots.** The GitHub repository search
+  [`discord bot arabic in:name,description,topics`, sorted by stars](https://github.com/search?q=discord+bot+arabic+in%3Aname%2Cdescription%2Ctopics&type=repositories&s=stars&o=desc)
+  returned 77 repositories on 2026-12-06, mostly small single-purpose projects; the largest
+  had 17 stars.
 
 ## What follows from it (inference)
 

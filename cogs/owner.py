@@ -84,7 +84,7 @@ class Owner(commands.Cog):
     if mode == "add":
       if not can_create_action_trigger(interaction.user, interaction.guild, action_type):
         await interaction.response.send_message(
-            "🚫 إنشاء اختصار إداري متاح للمالكة أو مسؤول (Administrator) يملك الإجراء نفسه.",
+            "🚫 إنشاء اختصار إداري متاح للمالك أو لمسؤول (Administrator) يملك الإجراء نفسه.",
             ephemeral=True,
         )
         return

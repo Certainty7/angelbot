@@ -79,7 +79,7 @@ class MediaTools(commands.Cog):
   async def cleanup_cmd(self, interaction: discord.Interaction):
     # This deletes GLOBAL storage, so a server admin is not allowed to trigger it.
     if not is_mistress(interaction.user):
-      await interaction.response.send_message("🚫 أمر التنظيف الشامل مخصص للمالكة فقط.", ephemeral=True)
+      await interaction.response.send_message("🚫 أمر التنظيف الشامل مخصص للمالك فقط.", ephemeral=True)
       return
     await interaction.response.defer(ephemeral=True, thinking=True)
     stats = await perform_storage_cleanup(deep=True)
