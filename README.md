@@ -118,7 +118,7 @@ All durable state lives in one WAL-mode SQLite file managed through the modular 
 | `angel/` | Core runtime: `router/`, `db/`, `media_pipeline/`, Gemini client, voice engine, SSRF-safe HTTP, confirmations. |
 | `cogs/` | Discord slash commands and context menus grouped by domain. |
 | `tests/` | `pytest` unit/regression suite and `tests/website/` Playwright tests. |
-| `tools/` | Offline startup gate (`selftest.py`), security/recall probes, SVG figure generators, and website catalogue generator. |
+| `tools/` | Offline startup gate (`selftest.py`), security/recall probes, and website catalogue generator. |
 | `deploy/` | Hardened systemd units and backup/persona timers. |
 | `docs/` | Command reference, data model, ADRs (`docs/adr/`), design decisions, and operations guides. |
 | `GLOSSARY.md` | Shared domain vocabulary across code, database, and documentation. |
@@ -344,7 +344,7 @@ recall: 10/10 = 100%
 | Test suite | `python -m pytest -q` | Behavioural regressions across bot, media, database, and ops |
 | Secret scan | `python scripts/scan_secrets.py` | Secret patterns across the working tree and git history |
 | Release consistency | `pytest tests/test_release_consistency.py` | Version agreement across code, changelog, READMEs, and site data |
-| Docs assets | `pytest tests/test_docs_assets.py` | Valid SVGs and accurate module references |
+| Docs assets | `pytest tests/test_docs_assets.py` | Diagrams name only existing modules; every screenshot exists and is used |
 
 ## Security
 
