@@ -13,8 +13,14 @@ Modular architecture decomposition, developer tooling, Mermaid diagrams with rea
 ### Developer workflow and operations
 
 - Added a unified task Makefile (`check`, `lint`, `compile`, `test`, `gate`, `probes`, `secrets`, `website-data`) alongside a root configuration file for consistent editor formatting.
-- Added a read-only SQLite quick-check healthcheck to the Compose deployment definition while preserving read-only root filesystem isolation.
 - Resolved static lint findings across runtime modules and regression tests so repository-wide linting passes cleanly.
+
+### Fixes and cleanup
+
+- Removed the unused keyword-recall path (`angel.memory.recall`, its intent and keyword helpers, the profile-fact search and prune queries, and `tools/recall_probe.py`). No runtime code read it; the conversation prompt uses the scoped archive and pinned notes only.
+- The offline self-test now checks pinned notes (append, 15-note cap, forget) instead of the removed helpers, and runs 49 checks.
+- A confirmed slowmode change whose channel was deleted in the meantime now reports as blocked instead of failed.
+- Command catalogue: Arabic labels for the setup and catch-up category, translated role descriptions, neutral owner wording, and an "Owner-only commands" section name that no longer collides with the owner category. `capture_census.py` re-captures the runtime command census the catalogue is tested against.
 
 ### Documentation and visual polish
 

@@ -34,7 +34,7 @@ Irreversible moderation actions (message purge, ban, warning erasure) never exec
 - **Community utilities.** XP and rank cards, reputation, giveaways, tickets, polls, AFK tracking, snipe/editsnipe, auto-replies, sticky messages, and autorole.
 - **Music.** `/play`, `/skip`, `/queue`, and `/playlist` over Discord voice with DAVE encryption awareness, SoundCloud search first, and optional YouTube support.
 - **Optional autonomy.** Rate-limited self-started messages respecting quiet hours, hourly/daily caps, minimum active speaker counts, and per-channel cooldowns.
-- **Operational tooling.** Hardened systemd units, read-only Docker Compose healthchecks, unified `Makefile` checks, an offline startup gate, a metrics snapshot utility, and an integrity-checked SQLite backup script.
+- **Operational tooling.** Hardened systemd units, a read-only Docker image with an SQLite integrity healthcheck, unified `Makefile` checks, an offline startup gate, a metrics snapshot utility, and an integrity-checked SQLite backup script.
 
 ## Comparison
 
@@ -111,7 +111,7 @@ All durable state lives in one WAL-mode SQLite file managed through the modular 
 | `angel/` | Core runtime: `router/`, `db/`, `media_pipeline/`, Gemini client, voice engine, SSRF-safe HTTP, confirmations. |
 | `cogs/` | Discord slash commands and context menus grouped by domain. |
 | `tests/` | `pytest` unit/regression suite and `tests/website/` Playwright tests. |
-| `tools/` | Offline startup gate (`selftest.py`), security/recall probes, and website catalogue generator. |
+| `tools/` | Offline startup gate (`selftest.py`), the security probe, and website catalogue generator. |
 | `deploy/` | Hardened systemd units and backup/persona timers. |
 | `docs/` | Command reference, data model, ADRs (`docs/adr/`), design decisions, and operations guides. |
 | `GLOSSARY.md` | Shared domain vocabulary across code, database, and documentation. |
@@ -156,7 +156,7 @@ Set at least `DISCORD_TOKEN`, `ANGEL_OWNER_ID`, and `GEMINI_API_KEY`. The bot re
 python tools/selftest.py
 ```
 
-The offline self-test verifies imports, schema initialization, FTS5 triggers, memory/archive isolation, command counts, and outgoing filters without touching Discord or Gemini, and finishes with `50/50 checks passed`.
+The offline self-test verifies imports, schema initialization, FTS5 triggers, memory/archive isolation, command counts, and outgoing filters without touching Discord or Gemini, and finishes with `49/49 checks passed`.
 
 ### Run
 
@@ -260,19 +260,19 @@ powershell -ExecutionPolicy Bypass -File scripts/run_windows.ps1
 
 Creates `.venv`, installs pinned dependencies, initializes `.env` from `.env.example` on first run, checkpoints SQLite, and starts the bot. Install FFmpeg with `winget install Gyan.FFmpeg`.
 
-The deploy gate runs 50 offline checks before the service starts. Real output, trimmed:
+The deploy gate runs 49 offline checks before the service starts. Real output, trimmed:
 
 ```text
 $ python tools/selftest.py
 [PASS] imports          19 modules
 [PASS] commands         67 commands
-[PASS] memory           upsert/recall/prune ok
+[PASS] memory           pin/cap/forget ok
 [PASS] romance-gate     romantic actions refused offline
 [PASS] archive-scope    ticket/other-guild rows never reach a member's recall
 [PASS] forget-memory    clear + forget remove profile facts and member file
 [PASS] exec-confirm     BAN queued for تأكيد; confirmed path executes
 …
-50/50 checks passed
+49/49 checks passed
 ```
 
 ### Timers and backups
@@ -312,7 +312,6 @@ journalctl -u angelbot -n 30 --no-pager
 | `tools/selftest.py` | Offline startup gate covering imports, schema, FTS triggers, memory, archive scope, command census, and filters. |
 | `pytest -q` | Full unit and regression suite covering security, caches, media, database, deployment, and documentation sync. |
 | `tools/security_probe.py` | Verifies authorization and confirmation boundaries against prompt-injection attempts. |
-| `tools/recall_probe.py` | Checks the keyword-recall helpers in `angel/memory.py` against a temporary database. |
 | `tools/gate_checks.py` | Static AST and runtime checks imported by the startup gate. |
 | `npx playwright test` (in `website/`) | End-to-end browser tests across pages, commands, layout, themes, and privacy. |
 

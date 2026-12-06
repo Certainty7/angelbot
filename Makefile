@@ -1,5 +1,6 @@
 PYTHON ?= python3
-VENV_PY := $(if $(wildcard /tmp/angelbot-venv/bin/python),/tmp/angelbot-venv/bin/python,$(PYTHON))
+# Use the project virtualenv when it exists (README: `python3.12 -m venv venv`), else $(PYTHON).
+VENV_PY ?= $(firstword $(wildcard venv/bin/python .venv/bin/python) $(PYTHON))
 OWNER_ID ?= 42
 
 .PHONY: help lint compile test gate probes secrets website-data check
@@ -10,7 +11,7 @@ help:
 	@echo "  make lint          Run ruff across bot.py, angel/, cogs/, tools/, and tests/"
 	@echo "  make compile       Byte-compile all Python modules"
 	@echo "  make test          Run pytest unit and integration suite"
-	@echo "  make gate          Run offline startup self-test (50 checks)"
+	@echo "  make gate          Run offline startup self-test (49 checks)"
 	@echo "  make probes        Run offline security and Arabic recall probes"
 	@echo "  make secrets       Scan working tree and git history for secret patterns"
 	@echo "  make website-data  Verify website command JSON matches cog definitions"
@@ -29,7 +30,6 @@ gate:
 
 probes:
 	PYTHONPATH=. ANGEL_OWNER_ID=$(OWNER_ID) $(VENV_PY) tools/security_probe.py
-	PYTHONPATH=. ANGEL_OWNER_ID=$(OWNER_ID) $(VENV_PY) tools/recall_probe.py
 
 secrets:
 	$(VENV_PY) scripts/scan_secrets.py
