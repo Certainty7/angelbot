@@ -17,7 +17,7 @@ test.describe('pages', () => {
       const canonical = await page.locator('link[rel="canonical"]').getAttribute('href');
       expect(canonical).toBe(`https://angel.aetherisnode.cloud${sitePage.path}`);
       expect(await page.locator('meta[property="og:image"]').getAttribute('content')).toBe(
-        'https://angel.aetherisnode.cloud/og-image.png',
+        `https://angel.aetherisnode.cloud/${sitePage.lang === 'ar' ? 'og-image.png' : 'og-image-en.png'}`,
       );
       expect(await page.locator('meta[name="twitter:card"]').getAttribute('content')).toBe('summary_large_image');
       expect(await page.locator('link[rel="manifest"]').getAttribute('href')).toBe('/site.webmanifest');
@@ -141,3 +141,36 @@ test.describe('reduced motion', () => {
     await expect(page.locator('.rows').first()).toBeVisible();
   });
 });
+
+for (const { path, lang, first, arabic } of [
+  { path: '/how-it-works/', lang: 'ar', first: 'حدث من Discord', arabic: true },
+  { path: '/en/how-it-works/', lang: 'en', first: 'Discord event', arabic: false },
+] as const) {
+  test(`the pipeline diagram reads in ${lang} and stays inside its canvas`, async ({ page }) => {
+    await open(page, path);
+    const diagram = page.locator('svg.pipeline');
+    await expect(diagram.locator('.stage__title').first()).toHaveText(first);
+
+    const layout = await diagram.evaluate((svg: SVGSVGElement) => {
+      const width = svg.viewBox.baseVal.width;
+      const toCanvas = (text: SVGTextElement) => {
+        const box = text.getBBox();
+        const matrix = svg.getScreenCTM()!.inverse().multiply(text.getScreenCTM()!);
+        const left = new DOMPoint(box.x, box.y).matrixTransform(matrix).x;
+        return { left, right: left + box.width };
+      };
+      const texts = [...svg.querySelectorAll<SVGTextElement>('text')];
+      const stages = [...svg.querySelectorAll<SVGTextElement>('.stage__num')].map(toCanvas);
+      return {
+        overflow: texts.filter((t) => { const b = toCanvas(t); return b.left < 0 || b.right > width; }).map((t) => t.textContent),
+        firstIsLeftOfLast: stages[0].left < stages[stages.length - 1].left,
+        copy: texts.map((t) => t.textContent ?? '').join(' '),
+      };
+    });
+
+    expect(layout.overflow).toEqual([]);
+    // Stage 1 sits where the page starts reading: the right edge in Arabic, the left edge in English.
+    expect(layout.firstIsLeftOfLast).toBe(!arabic);
+    expect(/[؀-ۿ]/.test(layout.copy)).toBe(arabic);
+  });
+}

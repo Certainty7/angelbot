@@ -25,6 +25,8 @@ outlines** with HarfBuzz, so they never depend on a font being loaded.
 | `icon-192.png`, `icon-512.png` | 3.2 / 9.6 KB | 192, 512 | `manifest.webmanifest` icons. |
 | `og-image.png` | 212 KB | 1200×630 | Social share card. |
 | `og-image.src.html` | 5.7 KB | — | Editable source of the card (fonts + CSS + the SVGs). |
+| `og-image-en.png` | 214 KB | 1200×630 | Social share card for English pages, left to right. |
+| `og-image.en.src.html` | 5.1 KB | — | Editable source of the English card; uses the fonts in `website/public/fonts`. |
 
 `_gen/` holds the generator (`build_brand.py`, `typo.py`). It is tooling, not an asset: it is never
 imported by the site.

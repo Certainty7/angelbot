@@ -25,6 +25,8 @@ Modular architecture decomposition, developer tooling, Mermaid diagrams with rea
 ### Documentation and visual polish
 
 - Replaced the hand-drawn SVG figures with Mermaid architecture and message-pipeline diagrams in English, real screenshots of the website, and trimmed output from an actual deploy-gate run.
+- The website pipeline diagram now follows the page language: English pages read left to right with English labels, and the Arabic footnote no longer runs off the edge of the canvas.
+- English pages share an English social card, rendered from an editable HTML source beside the Arabic one.
 - Fixed the hero logo on the Arabic home page, which sat off-centre because a logical inset was combined with a physical translate under right-to-left layout.
 - Added facade compatibility tests and documented the developer workflow, domain glossary, and ADRs in English and Arabic.
 - Replaced the comparison table with facts checked against each project's repository or site, and added `docs/LANDSCAPE.md` with the sources.

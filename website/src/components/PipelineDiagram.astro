@@ -1,100 +1,87 @@
 ---
 /** Angel — the message pipeline, as one original diagram.
  *  Inline SVG (not an <img>) so every stroke reads tokens and the diagram
- *  follows the theme. The README pipeline is a Mermaid block; keep the two stages in sync. */
+ *  follows the theme. The README pipeline is a Mermaid block; keep the two stages in sync.
+ *  The geometry is authored once, right to left; `x()` mirrors it for left-to-right pages,
+ *  so the Arabic and English diagrams cannot drift apart. */
 interface Props {
   class?: string;
-  /** The diagram ships Arabic copy by default; the English page passes `en` for its title/desc. */
   lang?: 'ar' | 'en';
+  /** Caption under the diagram; falls back to the built-in caption for `lang`. */
   label?: string;
 }
-const { class: className = '', lang = 'ar' } = Astro.props;
-const copy =
-  lang === 'ar'
-    ? {
-        title: 'مسار الرسالة في أنجل',
-        desc: 'خمس مراحل من اليمين إلى اليسار: حدث من ديسكورد، الموجّه اللغوي، الذاكرة والأرشيف، قرار مقترح، ثم بوابة التأكيد قبل التنفيذ. إن لم يُؤكَّد القرار لا يُنفَّذ شيء.',
-      }
-    : {
-        title: "Angel's message pipeline",
-        desc: 'Five stages right to left: a Discord event, the language router, memory and archive, a proposed decision, then the confirmation gate before execution. An unconfirmed decision executes nothing.',
-      };
+const { class: className = '', lang = 'ar', label } = Astro.props;
+const rtl = lang === 'ar';
+const dir = rtl ? 'rtl' : 'ltr';
+const WIDTH = 1200;
+const x = (v: number) => (rtl ? v : WIDTH - v);
+/** Arrowheads point in reading direction: left on RTL pages, right on LTR pages. */
+const head = (tip: number) => `M${x(tip)} 150 l${rtl ? 14 : -14} -7 v14 z`;
+
+const copy = rtl
+  ? {
+      title: 'مسار الرسالة في أنجل',
+      desc: 'خمس مراحل من اليمين إلى اليسار: حدث من ديسكورد، الموجّه اللغوي، الذاكرة والأرشيف، قرار مقترح، ثم بوابة التأكيد قبل التنفيذ. إن لم يُؤكَّد القرار لا يُنفَّذ شيء.',
+      stages: ['حدث من Discord', 'الموجّه اللغوي', 'الذاكرة والأرشيف', 'قرار مقترح', 'تنفيذ بعد التأكيد'],
+      gate: 'بوابة التأكيد',
+      noConfirm: 'بلا تأكيد: لا تنفيذ',
+      foot: 'النموذج يقترح، والبوابة تُقرّر — ولا إجراء إشرافي يُنفَّذ بلا تأكيد.',
+      caption: 'مسار الرسالة: من الحدث إلى التنفيذ، وبوابة تأكيد في المنتصف.',
+    }
+  : {
+      title: "Angel's message pipeline",
+      desc: 'Five stages from left to right: a Discord event, the language router, memory and archive, a proposed decision, then the confirmation gate before execution. An unconfirmed decision executes nothing.',
+      stages: ['Discord event', 'Language router', 'Memory & archive', 'Proposed decision', 'Confirmed execution'],
+      gate: 'Confirmation gate',
+      noConfirm: 'Not confirmed: nothing runs',
+      foot: 'The model proposes and the gate decides: no moderation action runs unconfirmed.',
+      caption: 'The message pipeline: from event to execution, with a confirmation gate in between.',
+    };
+const modules = ['on_message · interaction', 'intent router', 'archive + index', 'model stage', 'commands'];
+const stageX = [1080, 840, 600, 360, 120];
+const GATE = 240;
 ---
 
 <figure class:list={["pipeline-figure", className]}>
-<svg class="pipeline" viewBox="0 0 1200 360" role="img" aria-labelledby="pipeline-title pipeline-desc">
+<svg class:list={["pipeline", `pipeline--${lang}`]} viewBox={`0 0 ${WIDTH} 360`} role="img" aria-labelledby="pipeline-title pipeline-desc">
   <title id="pipeline-title">{copy.title}</title>
   <desc id="pipeline-desc">{copy.desc}</desc>
 
   <g class="pipeline__body">
-      <path class="link" d="M1022 150 H914"/>
-      <path class="link__head" d="M914 150 l14 -7 v14 z"/>
-      <path class="link" d="M782 150 H674"/>
-      <path class="link__head" d="M674 150 l14 -7 v14 z"/>
-      <path class="link" d="M542 150 H434"/>
-      <path class="link__head" d="M434 150 l14 -7 v14 z"/>
-      <path class="link" d="M302 150 H256.0"/>
-      <path class="link" d="M224.0 150 H194"/>
-      <path class="link__head" d="M182 150 l14 -7 v14 z"/>
-      <g class="gate" transform="translate(240.0 150)">
-        <path class="gate__mark" d="M0 -18 L15 0 L0 18 L-15 0 Z"/>
-        <text class="gate__label" y="46" text-anchor="middle" direction="rtl">بوابة التأكيد</text>
+      {stageX.slice(0, 3).map((sx, i) => (
+        <>
+          <path class="link" d={`M${x(sx - 58)} 150 H${x(stageX[i + 1] + 74)}`} />
+          <path class="link__head" d={head(stageX[i + 1] + 74)} />
+        </>
+      ))}
+      <path class="link" d={`M${x(302)} 150 H${x(GATE + 16)}`} />
+      <path class="link" d={`M${x(GATE - 16)} 150 H${x(194)}`} />
+      <path class="link__head" d={head(182)} />
+      <g class="gate" transform={`translate(${x(GATE)} 150)`}>
+        <path class="gate__mark" d="M0 -18 L15 0 L0 18 L-15 0 Z" />
+        <text class="gate__label" y="46" text-anchor="middle" direction={dir}>{copy.gate}</text>
       </g>
-      <path class="return" d="M240.0 172 V300 H360 V206"/>
-      <path class="return__head" d="M360 206 l-6 12 h12 z"/>
-      <text class="return__label" x="318.0" y="288" text-anchor="middle" direction="rtl">بلا تأكيد: لا تنفيذ</text>
-      <g class="stage" transform="translate(1080 150)">
-        <circle class="stage__ring" r="46"/>
-        <circle class="stage__disc" r="30"/>
-        <text class="stage__num" y="1" text-anchor="middle" dominant-baseline="middle">1</text>
-        <g transform="translate(0 80)">
-          <text class="stage__title" text-anchor="middle" direction="rtl">حدث من Discord</text>
-          <text class="stage__module" y="22" text-anchor="middle" direction="ltr">on_message · interaction</text>
+      {/* The unconfirmed path returns under stage 4, stopping below its labels instead of crossing them. */}
+      <path class="return" d={`M${x(GATE)} 172 V300 H${x(360)} V280`} />
+      <path class="return__head" d={`M${x(360)} 268 l-6 12 h12 z`} />
+      <text class="return__label" x={x(300)} y="320" text-anchor="middle" direction={dir}>{copy.noConfirm}</text>
+      {stageX.map((sx, i) => (
+        <g class="stage" transform={`translate(${x(sx)} 150)`}>
+          <circle class="stage__ring" r="46" />
+          <circle class="stage__disc" r="30" />
+          <text class="stage__num" y="1" text-anchor="middle" dominant-baseline="middle">{i + 1}</text>
+          <g transform="translate(0 80)">
+            <text class="stage__title" text-anchor="middle" direction={dir}>{copy.stages[i]}</text>
+            <text class="stage__module" y="22" text-anchor="middle" direction="ltr">{modules[i]}</text>
+          </g>
         </g>
-      </g>
-      <g class="stage" transform="translate(840 150)">
-        <circle class="stage__ring" r="46"/>
-        <circle class="stage__disc" r="30"/>
-        <text class="stage__num" y="1" text-anchor="middle" dominant-baseline="middle">2</text>
-        <g transform="translate(0 80)">
-          <text class="stage__title" text-anchor="middle" direction="rtl">الموجّه اللغوي</text>
-          <text class="stage__module" y="22" text-anchor="middle" direction="ltr">intent router</text>
-        </g>
-      </g>
-      <g class="stage" transform="translate(600 150)">
-        <circle class="stage__ring" r="46"/>
-        <circle class="stage__disc" r="30"/>
-        <text class="stage__num" y="1" text-anchor="middle" dominant-baseline="middle">3</text>
-        <g transform="translate(0 80)">
-          <text class="stage__title" text-anchor="middle" direction="rtl">الذاكرة والأرشيف</text>
-          <text class="stage__module" y="22" text-anchor="middle" direction="ltr">archive + index</text>
-        </g>
-      </g>
-      <g class="stage" transform="translate(360 150)">
-        <circle class="stage__ring" r="46"/>
-        <circle class="stage__disc" r="30"/>
-        <text class="stage__num" y="1" text-anchor="middle" dominant-baseline="middle">4</text>
-        <g transform="translate(0 80)">
-          <text class="stage__title" text-anchor="middle" direction="rtl">قرار مقترح</text>
-          <text class="stage__module" y="22" text-anchor="middle" direction="ltr">model stage</text>
-        </g>
-      </g>
-      <g class="stage" transform="translate(120 150)">
-        <circle class="stage__ring" r="46"/>
-        <circle class="stage__disc" r="30"/>
-        <text class="stage__num" y="1" text-anchor="middle" dominant-baseline="middle">5</text>
-        <g transform="translate(0 80)">
-          <text class="stage__title" text-anchor="middle" direction="rtl">تنفيذ بعد التأكيد</text>
-          <text class="stage__module" y="22" text-anchor="middle" direction="ltr">commands</text>
-        </g>
-      </g>
+      ))}
   </g>
 
-  <text class="pipeline__foot" x="1160" y="346" text-anchor="end" direction="rtl">
-    النموذج يقترح، والبوابة تُقرّر — ولا إجراء إشرافي يُنفَّذ بلا تأكيد.
-  </text>
+  {/* `start` follows `direction`: the right edge on RTL pages, the left edge on LTR pages. */}
+  <text class="pipeline__foot" x={x(1160)} y="346" text-anchor="start" direction={dir}>{copy.foot}</text>
 </svg>
-  <figcaption>مسار الرسالة: من الحدث إلى التنفيذ، وبوابة تأكيد في المنتصف.</figcaption>
+  <figcaption>{label ?? copy.caption}</figcaption>
 </figure>
 
 <style is:global>
@@ -125,12 +112,18 @@ const copy =
   .pipeline .return__label {
     font-family: var(--font-ar-text); font-size: 11.5px; fill: var(--text-muted);
   }
+  .pipeline .pipeline__foot {
+    font-family: var(--font-ar-text); font-size: 12px; fill: var(--text-muted);
+  }
+  /* English pages: Latin faces. Instrument Serif has no bold, so the stage titles use the
+     text face at semibold to keep the same weight contrast as the Arabic display face. */
+  .pipeline--en .stage__title { font-family: var(--font-lat-text); font-weight: 600; font-size: 17px; }
+  .pipeline--en .gate__label,
+  .pipeline--en .return__label,
+  .pipeline--en .pipeline__foot { font-family: var(--font-lat-text); }
   /* Below 640 px the diagram would be 6 px type; the ordered list is the
      accessible equivalent and carries the same five stages. */
   @media (max-width: 640px) {
     .pipeline { display: none; }
-  }
-  .pipeline .pipeline__foot {
-    font-family: var(--font-ar-text); font-size: 12px; fill: var(--text-muted);
   }
 </style>

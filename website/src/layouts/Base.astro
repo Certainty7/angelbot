@@ -37,7 +37,8 @@ const xDefaultPath = canonicalPath
   ? canonicalPath.replace(/^\/en\//, '/').replace(/\/$/, '') || '/'
   : slug ? `/${slug}/` : '/';
 const defaultHref = new URL(xDefaultPath, site.origin).href;
-const ogImage = new URL('/og-image.png', site.origin).href;
+// Each locale shares its own card; both are rendered from editable sources in src/assets/brand/.
+const ogImage = new URL(lang === 'ar' ? '/og-image.png' : '/og-image-en.png', site.origin).href;
 const ogAlt = lang === 'ar' ? 'بطاقة أنجل: علامة اللؤلؤة داخل فتحة دائرية' : 'Angel share card: the pearl mark inside a circular aperture';
 ---
 <!doctype html>
