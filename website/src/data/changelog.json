@@ -88,8 +88,12 @@
               "ar": "إصلاح موضع الشعار في الصفحة الرئيسية العربية، إذ كان منزاحًا عن المركز بسبب الجمع بين إزاحة منطقية وتحريك فيزيائي في الاتجاه من اليمين إلى اليسار."
             },
             {
-              "en": "Added facade compatibility tests and documented the developer workflow, domain glossary, ADRs, and multi-bot comparison matrix in English and Arabic documentation.",
-              "ar": "إضافة اختبارات للتوافق الخلفي وتحديث الأدلة ثنائية اللغة بمسرد المصطلحات وسجلات القرارات وجدول المقارنة بين المشاريع المشابهة."
+              "en": "Added facade compatibility tests and documented the developer workflow, domain glossary, and ADRs in English and Arabic.",
+              "ar": "إضافة اختبارات للتوافق الخلفي وتحديث الأدلة ثنائية اللغة بمسرد المصطلحات وسجلات القرارات."
+            },
+            {
+              "en": "Replaced the comparison table with facts checked against each project's repository or site, and added `docs/LANDSCAPE.md` with the sources.",
+              "ar": "استبدال جدول المقارنة بحقائق جرى التحقق منها في مستودع كل مشروع أو موقعه، وإضافة `docs/LANDSCAPE.md` بالمصادر."
             },
             {
               "en": "Updated repository workflow and website build dependencies via reviewed Dependabot upgrades (`actions/setup-node`, `davey`, `astro`, and `@playwright/test`).",

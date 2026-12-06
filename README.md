@@ -38,15 +38,18 @@ Irreversible moderation actions (message purge, ban, warning erasure) never exec
 
 ## Comparison
 
-How AngelBot differs from general modular frameworks and hosted multi-purpose bots:
+Verified on 2026-12-06 against each project's repository or site; sources and the reasoning behind
+Angel's positioning are in [docs/LANDSCAPE.md](docs/LANDSCAPE.md).
 
-| Capability | AngelBot | Red-DiscordBot | Hosted bots (ProBot / YAGPDB) |
-|---|---|---|---|
-| **Runtime & storage** | Single Python process, WAL SQLite + FTS5 | Self-hosted modular cogs (JSON / drivers) | Managed multi-tenant cloud SaaS |
-| **Arabic NL & recall** | Built-in Arabic/dialect routing + channel-scoped search | Community third-party cogs | Prefix/slash/dashboard driven |
-| **Moderation gate** | 60s in-channel confirmation, frozen target IDs, permission re-check | Per-cog prompts or immediate run | Instant or UI modal confirm |
-| **Member memory & privacy** | Explicit `/memory` pins only, SQL-enforced `/data delete` | Local storage, per-cog settings | Hosted on vendor infrastructure |
-| **Infrastructure footprint** | Zero Redis/queue broker; `systemd` + read-only Docker Compose | Self-hosted Python runtime | Managed externally |
+| | Angel | Red-DiscordBot | YAGPDB | ProBot |
+|---|---|---|---|---|
+| **Source** | MIT | GPL-3.0 | MIT | Closed source |
+| **Language** | Python 3.12 | Python | Go | Not published |
+| **How it runs** | One self-hosted process | Self-hosted plugin framework | Hosted, or self-hosted | Hosted only |
+| **Storage** | One SQLite file (WAL, FTS5) | JSON files or PostgreSQL | PostgreSQL and Redis | Not published |
+| **Arabic** | Arabic-first replies and natural-language commands | Not a project goal | Not a project goal | Arabic interface |
+
+What Angel adds on top: a typed in-channel confirmation before irreversible moderation, archive search limited to channels the caller can read, and member memory that exists only when the member pins it.
 
 ## Architecture
 
@@ -360,6 +363,7 @@ See [`KNOWN_ISSUES.md`](KNOWN_ISSUES.md) for details:
 - [docs/MEMORY.md](docs/MEMORY.md): stored member data and erasure rules.
 - [docs/DECISIONS.md](docs/DECISIONS.md) & [docs/adr/](docs/adr/): architectural decision records and tradeoffs.
 - [docs/GALLERY.md](docs/GALLERY.md): social-media extraction behavior per platform.
+- [docs/LANDSCAPE.md](docs/LANDSCAPE.md): comparison with other Discord bots, with sources.
 
 ## Status
 

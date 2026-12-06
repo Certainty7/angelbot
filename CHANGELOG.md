@@ -26,7 +26,8 @@ Modular architecture decomposition, developer tooling, Mermaid diagrams with rea
 
 - Replaced the hand-drawn SVG figures with Mermaid architecture and message-pipeline diagrams in English, real screenshots of the website, and trimmed output from an actual deploy-gate run.
 - Fixed the hero logo on the Arabic home page, which sat off-centre because a logical inset was combined with a physical translate under right-to-left layout.
-- Added facade compatibility tests and documented the developer workflow, domain glossary, ADRs, and multi-bot comparison matrix in English and Arabic documentation.
+- Added facade compatibility tests and documented the developer workflow, domain glossary, and ADRs in English and Arabic.
+- Replaced the comparison table with facts checked against each project's repository or site, and added `docs/LANDSCAPE.md` with the sources.
 - Updated repository workflow and website build dependencies via reviewed Dependabot upgrades (`actions/setup-node`, `davey`, `astro`, and `@playwright/test`).
 
 ## 1.0.0 - 2026-12-06
