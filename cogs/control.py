@@ -20,7 +20,7 @@ class Control(commands.Cog):
   def __init__(self, bot) -> None:
     self.bot = bot
 
-  @app_commands.command(name="silence", description="منع أنجل من الكلام في قناة أو السيرفر كله (للمالكة فقط)")
+  @app_commands.command(name="silence", description="منع أنجل من الكلام في قناة أو السيرفر كله (للمالك فقط)")
   @app_commands.guild_only()
   @app_commands.describe(mode="on = صامتة، off = تتكلم", channel="اتركها فارغة لكتم السيرفر كله")
   @app_commands.choices(mode=[
@@ -46,7 +46,7 @@ class Control(commands.Cog):
       await _safe_interaction_reply(interaction, f"🔊 رجعت أنجل تتكلم في {scope}.", ephemeral=True)
 
 
-  @app_commands.command(name="autonomy", description="تفعيل/إيقاف تفاعل أنجل التلقائي وبدء الأحاديث من نفسها (للمالكة)")
+  @app_commands.command(name="autonomy", description="تفعيل/إيقاف تفاعل أنجل التلقائي وبدء الأحاديث من نفسها (للمالك فقط)")
   @app_commands.guild_only()
   @app_commands.choices(mode=[
       app_commands.Choice(name="✅ تشغيل", value="on"),

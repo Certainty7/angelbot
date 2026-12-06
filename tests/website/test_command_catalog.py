@@ -12,6 +12,7 @@ Run: python3 tests/website/test_command_catalog.py
 import importlib.util
 import json
 import pathlib
+import re
 import subprocess
 import sys
 import unittest
@@ -86,6 +87,22 @@ class CatalogueTest(unittest.TestCase):
                 self.assertTrue((command["description_en"] or "").strip())
                 self.assertTrue(command["category_en"] and command["category_ar"])
         self.assertEqual(self.catalogue["missing_english_descriptions"], [])
+
+    def test_every_category_has_editorial_labels(self):
+        """An unlisted cog falls back to its module name, which then shows on the site as-is."""
+        for command in self.catalogue["commands"]:
+            with self.subTest(command=command["name"]):
+                self.assertIn(command["category"], self.gen.CATEGORIES)
+                self.assertNotIn("_", command["category_en"])
+                self.assertNotIn("_", command["category_ar"])
+
+    def test_arabic_descriptions_carry_no_english_words(self):
+        """Arabic copy may quote names and IDs, but a plain English word means a missed translation."""
+        allowed = {"ID", "User", "GIF", "TikTok", "Instagram", "SoundCloud", "YouTube", "Discord", "X"}
+        for command in self.catalogue["commands"]:
+            words = set(re.findall(r"[A-Za-z]+", command["description_ar"])) - allowed
+            with self.subTest(command=command["name"]):
+                self.assertEqual(words, set())
 
     def test_arabic_copy_comes_from_the_editorial_file(self):
         ar = json.loads(AR_SOURCE.read_text(encoding="utf-8"))

@@ -56,6 +56,7 @@ CATEGORIES = {
     "media_tools": ("media_tools", "Media Tools", "أدوات الوسائط"),
     "fun_gif": ("fun_gif", "Fun & GIFs", "المرح والصور المتحركة"),
     "xp_profile": ("xp_profile", "Profile & XP", "الملف والمستويات"),
+    "setup_and_catchup": ("setup_and_catchup", "Setup & Catch-up", "الإعداد والملخص"),
 }
 
 # Discord permission bit positions (https://discord.com/developers/docs/topics/permissions).

@@ -55,6 +55,12 @@ captured by importing every cog's `install()` against a stub command tree on the
 that is the object Discord receives, not an interpretation of the source. Any disagreement between
 the AST result and the runtime census fails the test.
 
+After changing a command's name, description, options or default permissions, re-capture it:
+
+```bash
+PYTHONPATH=. ANGEL_OWNER_ID=42 python tools/website-data-generator/capture_census.py
+```
+
 ## Invite and permissions
 
 `tools/website-data-generator/data/invite.json` lists every permission the bot itself needs, each

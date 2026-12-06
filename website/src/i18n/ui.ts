@@ -69,10 +69,10 @@ export const ui = {
   filterLabel: { ar: 'تصفية حسب الفئة', en: 'Filter by category' },
   all: { ar: 'الكل', en: 'All' },
   noResults: { ar: 'لا أمر يطابق هذا البحث.', en: 'No command matches this search.' },
-  ownerOnly: { ar: 'للمالكة فقط', en: 'Owner only' },
-  ownerSection: { ar: 'أدوات المالكة', en: 'Owner tools' },
+  ownerOnly: { ar: 'للمالك فقط', en: 'Owner only' },
+  ownerSection: { ar: 'أوامر المالك فقط', en: 'Owner-only commands' },
   ownerSectionNote: {
-    ar: 'أوامر مسجّلة كغيرها، لكن معالجها يرفض كل من ليس المالكة قبل أن ينفّذ أي شيء. لا تُعرض لها شرائح صلاحيات: القيمة الظاهرة في الشيفرة تحقّق من رتبة المستدعي، لا صلاحية يطلبها البوت.',
+    ar: 'أوامر مسجّلة كغيرها، لكن معالجها يرفض كل من ليس المالك قبل أن ينفّذ أي شيء. لا تُعرض لها شرائح صلاحيات: القيمة الظاهرة في الشيفرة تحقّق من رتبة المستدعي، لا صلاحية يطلبها البوت.',
     en: 'Registered like every other command, but the handler refuses anyone who is not the owner before it does any work. No permission chips are shown: the value in the source gates the invoking member, it is not something the bot requests.',
   },
   contextMenu: { ar: 'قائمة سياق', en: 'Context menu' },

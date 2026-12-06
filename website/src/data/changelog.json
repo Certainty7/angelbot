@@ -44,12 +44,32 @@
               "ar": "إضافة ملف أتمتة موحد لجميع أوامر التحقق والتدقيق والاختبارات إلى جانب إعدادات التنسيق الموحدة للمحررات."
             },
             {
-              "en": "Added a read-only SQLite quick-check healthcheck to the Compose deployment definition while preserving read-only root filesystem isolation.",
-              "ar": "تزويد حاوية التشغيل بفحص دوري لحالة قاعدة البيانات بوضع القراءة فقط مع الإبقاء على عزل نظام الملفات الجذري للقراءة فقط."
-            },
-            {
               "en": "Resolved static lint findings across runtime modules and regression tests so repository-wide linting passes cleanly.",
               "ar": "معالجة جميع تنبيهات التدقيق الساكن في الوحدات البرمجية ومجموعة الاختبارات لتحقيق اجتياز صفري للأخطاء."
+            }
+          ]
+        },
+        {
+          "title": {
+            "en": "Fixes and cleanup",
+            "ar": "الإصلاحات والتنظيف"
+          },
+          "items": [
+            {
+              "en": "Removed the unused keyword-recall path (`angel.memory.recall`, its intent and keyword helpers, the profile-fact search and prune queries, and `tools/recall_probe.py`). No runtime code read it; the conversation prompt uses the scoped archive and pinned notes only.",
+              "ar": "حذف مسار الاستدعاء بالكلمات المفتاحية غير المستخدم (`angel.memory.recall` ودوال النية والكلمات المفتاحية، واستعلامات البحث والتقليم في جدول الحقائق، والأداة `tools/recall_probe.py`)، إذ لم تكن أي شيفرة تشغيلية تقرؤه؛ فالموجّه يعتمد على الأرشيف المقيّد بالصلاحيات والملاحظات المثبتة فقط."
+            },
+            {
+              "en": "The offline self-test now checks pinned notes (append, 15-note cap, forget) instead of the removed helpers, and runs 49 checks.",
+              "ar": "أصبح فحص الذاكرة في بوابة الفحص المحلية يتحقق من الملاحظات المثبتة (الإضافة، والحد الأقصى البالغ 15 ملاحظة، والنسيان) بدل الدوال المحذوفة، وصار عدد الفحوص 49."
+            },
+            {
+              "en": "A confirmed slowmode change whose channel was deleted in the meantime now reports as blocked instead of failed.",
+              "ar": "أصبح تغيير الوضع البطيء المؤكَّد يُسجَّل محجوبًا بدل فاشل إذا حُذفت القناة قبل التنفيذ."
+            },
+            {
+              "en": "Command catalogue: Arabic labels for the setup and catch-up category, translated role descriptions, neutral owner wording, and an \"Owner-only commands\" section name that no longer collides with the owner category. `capture_census.py` re-captures the runtime command census the catalogue is tested against.",
+              "ar": "كتالوج الأوامر: تسميات عربية لفئة الإعداد والملخص، وترجمة كلمة الرتبة في الأوصاف، وصياغة محايدة للمالك، وتسمية «أوامر المالك فقط» لقسم الأوامر الخاصة حتى لا يلتبس بفئة أدوات المالك، مع أداة `capture_census.py` لإعادة التقاط سجل الأوامر الفعلي الذي يُختبر الكتالوج مقابله."
             }
           ]
         },

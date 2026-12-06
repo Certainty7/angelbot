@@ -37,7 +37,7 @@ class DialectSelect(discord.ui.Select):
         discord.SelectOption(label="شامي (Levantine)", value="levantine", default=(current == "levantine")),
         discord.SelectOption(label="English", value="en", default=(current == "en")),
     ]
-    super().__init__(placeholder="اختاري لهجة أنجل...", min_values=1, max_values=1, options=options)
+    super().__init__(placeholder="اختر لهجة أنجل...", min_values=1, max_values=1, options=options)
 
   async def callback(self, interaction: discord.Interaction) -> None:
     self.view.selected_dialect = self.values[0]  # type: ignore[attr-defined]
@@ -51,7 +51,7 @@ class GuardLevelSelect(discord.ui.Select):
         discord.SelectOption(label="مراقبة فقط (Dry-run)", value="dry_run", default=(current == "dry_run")),
         discord.SelectOption(label="نشط (Active)", value="active", default=(current == "active")),
     ]
-    super().__init__(placeholder="اختاري وضع الحماية...", min_values=1, max_values=1, options=options)
+    super().__init__(placeholder="اختر وضع الحماية...", min_values=1, max_values=1, options=options)
 
   async def callback(self, interaction: discord.Interaction) -> None:
     self.view.selected_guard = self.values[0]  # type: ignore[attr-defined]
@@ -147,7 +147,7 @@ class SetupAndCatchup(commands.Cog):
     )
     embed = discord.Embed(
         title="معالج إعداد AngelBot",
-        description="اختاري الإعدادات ثم اضغطي **حفظ الإعدادات**.",
+        description="اختر الإعدادات ثم اضغط **حفظ الإعدادات**.",
         color=discord.Color.blurple(),
     )
     await interaction.response.send_message(embed=embed, view=view, ephemeral=True)

@@ -120,7 +120,7 @@ test.describe('owner tools section', () => {
     const group = page.locator('[data-owner-group]');
     await expect(group).toHaveCount(1);
     await expect(group).not.toHaveAttribute('open', '');
-    await expect(group.locator('.owner-group__summary')).toContainText('أدوات المالكة');
+    await expect(group.locator('.owner-group__summary')).toContainText('أوامر المالك فقط');
     await expect(group.locator('[data-command]')).toHaveCount(ownerCount);
     // The rows exist in the DOM while closed: find-in-page and the browser's own search see them.
     await expect(group.locator('[data-command]').first()).toBeAttached();

@@ -446,7 +446,7 @@ export const pages: PageDef[] = [
           {
             title: { ar: 'الرسائل الخاصة معلَنة', en: 'Direct messages are disclosed' },
             body: {
-              ar: 'تُسجَّل الرسائل الخاصة لأجل المالكة: اسم المرسل والنص وروابط المرفقات ورد أنجل في جدول `dm_logs`، وتُحوَّل الرسالة إلى خاص المالكة. ينبغي إخبار الأعضاء بذلك قبل مراسلة البوت.',
+              ar: 'تُسجَّل الرسائل الخاصة لأجل المالك: اسم المرسل والنص وروابط المرفقات ورد أنجل في جدول `dm_logs`، وتُحوَّل الرسالة إلى خاص المالك. ينبغي إخبار الأعضاء بذلك قبل مراسلة البوت.',
               en: 'Direct messages are logged for the owner — sender name, text, attachment links and Angel’s reply in the `dm_logs` table — and forwarded to the owner’s DMs. Members should be told before messaging the bot.',
             },
           },

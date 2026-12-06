@@ -28,8 +28,8 @@ const publicCommands = commands.commands.filter((command) => !command.owner_only
 // registered commands repeats the drift this generator exists to prevent.
 const heading =
   lang === 'ar'
-    ? `${total} أمرًا في ${categoryCount} فئة — منها ${ownerCommands.length} لأدوات المالكة`
-    : `${total} commands in ${categoryCount} categories — including ${ownerCommands.length} owner tools`;
+    ? `${total} أمرًا في ${categoryCount} فئة — منها ${ownerCommands.length} أمرًا للمالك فقط`
+    : `${total} commands in ${categoryCount} categories — including ${ownerCommands.length} owner-only`;
 const meta =
   lang === 'ar'
     ? `${commands.totals.slash} أمر سلاش · ${commands.totals.context_menu} قوائم سياق`

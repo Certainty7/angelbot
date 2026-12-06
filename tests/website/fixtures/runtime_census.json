@@ -1,6 +1,6 @@
 {
-  "note": "Captured from the live tree by importing every cog's install() against a stub tree (no gateway, no DB) on 2026-11-14. Eager tree only: the music cog is loaded lazily. | 2026-11-15: /data added (member data access and erasure). | 2026-11-19: /setup and /catchup added (multi-tenant onboarding).",
-  "source_commit": "2bfddfa",
+  "note": "Captured by tools/website-data-generator/capture_census.py from the real command tree (no gateway, no database) on 2026-12-06. Eager tree only: the music cog is loaded lazily.",
+  "source_commit": "a79f9e2",
   "discord_py": "2.7.1",
   "global_commands": 67,
   "slash": 64,
@@ -79,7 +79,7 @@
     },
     {
       "name": "autonomy",
-      "description": "تفعيل/إيقاف تفاعل أنجل التلقائي وبدء الأحاديث من نفسها (للمالكة)",
+      "description": "تفعيل/إيقاف تفاعل أنجل التلقائي وبدء الأحاديث من نفسها (للمالك فقط)",
       "module": "cogs.control",
       "type": "Command",
       "default_permissions": [],
@@ -410,7 +410,7 @@
     },
     {
       "name": "mood",
-      "description": "تعديل مزاج أنجل الحالي (للمالكة فقط)",
+      "description": "تعديل مزاج أنجل الحالي (للمالك فقط)",
       "module": "cogs.memory_rules",
       "type": "Command",
       "default_permissions": [],
@@ -539,7 +539,7 @@
     },
     {
       "name": "silence",
-      "description": "منع أنجل من الكلام في قناة أو السيرفر كله (للمالكة فقط)",
+      "description": "منع أنجل من الكلام في قناة أو السيرفر كله (للمالك فقط)",
       "module": "cogs.control",
       "type": "Command",
       "default_permissions": [],
