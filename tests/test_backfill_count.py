@@ -5,7 +5,6 @@ or an opted-out member counted toward the hard cap. A capped run then stopped wh
 were still missing, and the summary overstated what the archive held.
 """
 
-import os
 import sqlite3
 import sys
 import unittest

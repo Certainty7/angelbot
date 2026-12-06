@@ -16,7 +16,7 @@ from unittest.mock import AsyncMock, MagicMock
 
 import discord
 
-from angel import config, nl_router
+from angel import nl_router
 from cogs.admin import Admin
 
 AUTHOR_ID = 5

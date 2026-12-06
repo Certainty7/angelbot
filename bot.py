@@ -6,9 +6,9 @@ Builds the client, registers the cogs and starts the gateway. The reusable parts
 
 # Bootstrap first: angel.config resolves ffmpeg and loads .env at import time.
 import angel.config  # noqa: F401
-from angel.config import DB_PATH, DISCORD_TOKEN, GEMINI_API_KEY, MISTRESS_INT_ID, SOVEREIGN_TOOLS_ENABLED, TEXT_VISION_MODELS, is_mistress, is_server_staff, logger, safe_reply
+from angel.config import DB_PATH, DISCORD_TOKEN, GEMINI_API_KEY, MISTRESS_INT_ID, TEXT_VISION_MODELS, is_mistress, is_server_staff, logger, safe_reply
 from angel.interactions import _safe_interaction_reply
-from angel.text import clean_social_url, plan_reply_delivery
+from angel.text import clean_social_url
 from angel.client import AngelDiscordBot
 from angel.net import close_shared_http_session, get_media_download_semaphore
 from angel.persona import normalize_arabic_text
@@ -49,25 +49,25 @@ bot = AngelDiscordBot(db=db_manager, ai=angel_brain, quota=quota_guard)
 # --- Client injection -----------------------------------------------------
 # One explicit registry replaces the per-module `bot = None` placeholders and the
 # dynamic `globals()` lookups: every package module asks angel.registry.get_bot().
-from angel import registry as _angel_registry
+from angel import registry as _angel_registry  # noqa: E402
 
 _angel_registry.install(bot)
 
 # Cogs register their commands at import time, so the tree is complete before on_ready syncs it
 # and tools/selftest.py can count it without a gateway connection.
-from cogs import admin as _cog_admin
-from cogs import ai_chat as _cog_ai_chat
-from cogs import flagship as _cog_flagship
-from cogs import fun_gif as _cog_fun_gif
-from cogs import media_tools as _cog_media_tools
-from cogs import memory_rules as _cog_memory_rules
-from cogs import owner as _cog_owner
-from cogs import productivity as _cog_productivity
-from cogs import community as _cog_community
-from cogs import context_menus as _cog_context_menus
-from cogs import control as _cog_control
-from cogs import setup_and_catchup as _cog_setup
-from cogs import xp_profile as _cog_xp_profile
+from cogs import admin as _cog_admin  # noqa: E402
+from cogs import ai_chat as _cog_ai_chat  # noqa: E402
+from cogs import flagship as _cog_flagship  # noqa: E402
+from cogs import fun_gif as _cog_fun_gif  # noqa: E402
+from cogs import media_tools as _cog_media_tools  # noqa: E402
+from cogs import memory_rules as _cog_memory_rules  # noqa: E402
+from cogs import owner as _cog_owner  # noqa: E402
+from cogs import productivity as _cog_productivity  # noqa: E402
+from cogs import community as _cog_community  # noqa: E402
+from cogs import context_menus as _cog_context_menus  # noqa: E402
+from cogs import control as _cog_control  # noqa: E402
+from cogs import setup_and_catchup as _cog_setup  # noqa: E402
+from cogs import xp_profile as _cog_xp_profile  # noqa: E402
 
 _cog_admin.install(bot)
 _cog_fun_gif.install(bot)

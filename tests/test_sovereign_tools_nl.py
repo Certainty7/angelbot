@@ -73,7 +73,6 @@ def _run(content, *, enabled, nickname="angel"):
     bot.last_social_target = {}
     bot.last_target_channel = {}
 
-    target_role = _Role(10, "VIP")
     member = MagicMock(spec=discord.Member)
     member.add_roles = mock.AsyncMock()
     dest = MagicMock()

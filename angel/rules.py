@@ -32,7 +32,7 @@ async def index_channel(client, db, guild_id: int, channel_id: int, limit: int =
             text = (msg.content or "").strip()
             if not text:
                 continue
-            lines = [m.group(1).strip() for m in (_NUMBERED.match(l) for l in text.splitlines()) if m]
+            lines = [m.group(1).strip() for m in (_NUMBERED.match(line) for line in text.splitlines()) if m]
             chunks = lines or [ln.strip() for ln in text.splitlines() if len(ln.strip()) > 12]
             for chunk in chunks:
                 if len(chunk) < 8:

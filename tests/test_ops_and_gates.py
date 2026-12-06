@@ -251,7 +251,7 @@ class HeadersFileTest(unittest.TestCase):
             stripped = line.strip()
             if stripped == "/*":
                 # The only legitimate `/*` is a rule, so the next non-empty line is a header.
-                following = next((l.strip() for l in lines[index + 1:] if l.strip()), "")
+                following = next((nxt.strip() for nxt in lines[index + 1:] if nxt.strip()), "")
                 self.assertRegex(following, r"^[A-Za-z-]+:", "`/*` is not followed by a header")
             self.assertFalse(stripped.startswith("*/"), f"invalid C comment: {line!r}")
             self.assertFalse(

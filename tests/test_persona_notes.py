@@ -1,9 +1,6 @@
 """Persona culture rendering and the provider response guard."""
 import asyncio
 import unittest
-from unittest.mock import MagicMock
-
-import aiohttp
 
 from angel import persona_notes
 from angel.brain import AIServiceError, AngelBrainService, _seconds_until_pacific_midnight

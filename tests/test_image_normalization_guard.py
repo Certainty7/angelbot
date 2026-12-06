@@ -8,7 +8,6 @@ WebP files at 18.4 MP each peaked at 281 MiB of allocations.
 from __future__ import annotations
 
 import asyncio
-import io
 import threading
 
 from angel import media

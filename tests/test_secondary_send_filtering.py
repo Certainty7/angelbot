@@ -14,8 +14,6 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 
-import discord
-
 from angel import autonomy
 
 

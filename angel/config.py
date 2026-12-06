@@ -75,8 +75,8 @@ def _ensure_dependencies():
 
 _ensure_dependencies()
 
-import discord
-from discord import app_commands
+import discord  # noqa: E402
+from discord import app_commands  # noqa: E402
 
 try:
   import yt_dlp

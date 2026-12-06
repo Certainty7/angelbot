@@ -269,7 +269,7 @@ class MemoryRules(commands.Cog):
     )
     rules_channel = getattr(interaction.guild, "rules_channel", None)
     try:
-      index = await self.bot.db.search_rules(interaction.guild.id, question, 1)
+      await self.bot.db.search_rules(interaction.guild.id, question, 1)
       # Separate "the corpus is empty" from "the question matched nothing": a populated
       # corpus with no match must answer normally, not trigger a rebuild that replaced
       # staff rules with whatever channel the caller is standing in.
