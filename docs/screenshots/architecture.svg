@@ -1,58 +1,81 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 596" width="1200" height="596" role="img">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 646" width="1200" height="646" role="img">
   <title>بنية أنجل</title>
   <desc>أربع طبقات من اليمين إلى اليسار: الوارد، ثم القرار، ثم الحالة، ثم الخارج. كل وحدة مكتوبة باسم ملفها.</desc>
-  <rect width="1200" height="596" fill="#0E1320"/>
-  <text x="1160" y="52" text-anchor="start" direction="rtl" fill="#E9E4D6" font-family="'Cairo', 'Noto Kufi Arabic', system-ui, sans-serif" font-size="30" font-weight="700">بنية أنجل</text>
-  <text x="1160" y="78" text-anchor="start" direction="rtl" fill="#8E8778" font-family="'Cairo', 'Noto Kufi Arabic', system-ui, sans-serif" font-size="14">عملية واحدة، وقاعدة واحدة، ولا وسيط رسائل بينهما</text>
-  <rect x="40" y="104" width="1120" height="96" rx="12" fill="#141A28" stroke="#2A3247"/>
-  <text x="1134" y="144" text-anchor="start" direction="rtl" fill="#E9E4D6" font-family="'Cairo', 'Noto Kufi Arabic', system-ui, sans-serif" font-size="18" font-weight="700">الوارد</text>
-  <text x="1134" y="168" text-anchor="end" direction="ltr" fill="#8E8778" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">inbound</text>
-  <rect x="730" y="123.0" width="210" height="58" rx="9" fill="#1B2333" stroke="#2A3247"/>
-  <text x="835.0" y="146.0" text-anchor="middle" direction="rtl" fill="#E9E4D6" font-family="'Cairo', 'Noto Kufi Arabic', system-ui, sans-serif" font-size="14">حدث ديسكورد</text>
-  <text x="835.0" y="167.0" text-anchor="middle" direction="ltr" fill="#D4AF37" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5">bot.py</text>
-  <rect x="506" y="123.0" width="210" height="58" rx="9" fill="#1B2333" stroke="#2A3247"/>
-  <text x="611.0" y="146.0" text-anchor="middle" direction="rtl" fill="#E9E4D6" font-family="'Cairo', 'Noto Kufi Arabic', system-ui, sans-serif" font-size="14">أوامر السلاش</text>
-  <text x="611.0" y="167.0" text-anchor="middle" direction="ltr" fill="#D4AF37" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5">cogs/*</text>
-  <rect x="282" y="123.0" width="210" height="58" rx="9" fill="#1B2333" stroke="#2A3247"/>
-  <text x="387.0" y="146.0" text-anchor="middle" direction="rtl" fill="#E9E4D6" font-family="'Cairo', 'Noto Kufi Arabic', system-ui, sans-serif" font-size="14">الصلاحيات</text>
-  <text x="387.0" y="167.0" text-anchor="middle" direction="ltr" fill="#D4AF37" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5">angel/authz.py</text>
-  <rect x="40" y="220" width="1120" height="96" rx="12" fill="#141A28" stroke="#2A3247"/>
-  <text x="1134" y="260" text-anchor="start" direction="rtl" fill="#E9E4D6" font-family="'Cairo', 'Noto Kufi Arabic', system-ui, sans-serif" font-size="18" font-weight="700">القرار</text>
-  <text x="1134" y="284" text-anchor="end" direction="ltr" fill="#8E8778" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">decision</text>
-  <rect x="730" y="239.0" width="210" height="58" rx="9" fill="#1B2333" stroke="#2A3247"/>
-  <text x="835.0" y="262.0" text-anchor="middle" direction="rtl" fill="#E9E4D6" font-family="'Cairo', 'Noto Kufi Arabic', system-ui, sans-serif" font-size="14">الموجّه اللغوي</text>
-  <text x="835.0" y="283.0" text-anchor="middle" direction="ltr" fill="#D4AF37" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5">angel/nl_router.py</text>
-  <rect x="506" y="239.0" width="210" height="58" rx="9" fill="#1B2333" stroke="#2A3247"/>
-  <text x="611.0" y="262.0" text-anchor="middle" direction="rtl" fill="#E9E4D6" font-family="'Cairo', 'Noto Kufi Arabic', system-ui, sans-serif" font-size="14">الطابور</text>
-  <text x="611.0" y="283.0" text-anchor="middle" direction="ltr" fill="#D4AF37" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5">angel/work_queue.py</text>
-  <rect x="282" y="239.0" width="210" height="58" rx="9" fill="#1B2333" stroke="#2A3247"/>
-  <text x="387.0" y="262.0" text-anchor="middle" direction="rtl" fill="#E9E4D6" font-family="'Cairo', 'Noto Kufi Arabic', system-ui, sans-serif" font-size="14">سلسلة النماذج</text>
-  <text x="387.0" y="283.0" text-anchor="middle" direction="ltr" fill="#D4AF37" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5">angel/brain.py</text>
-  <rect x="40" y="336" width="1120" height="96" rx="12" fill="#141A28" stroke="#2A3247"/>
-  <text x="1134" y="376" text-anchor="start" direction="rtl" fill="#E9E4D6" font-family="'Cairo', 'Noto Kufi Arabic', system-ui, sans-serif" font-size="18" font-weight="700">الحالة</text>
-  <text x="1134" y="400" text-anchor="end" direction="ltr" fill="#8E8778" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">state</text>
-  <rect x="730" y="355.0" width="210" height="58" rx="9" fill="#1B2333" stroke="#2A3247"/>
-  <text x="835.0" y="378.0" text-anchor="middle" direction="rtl" fill="#E9E4D6" font-family="'Cairo', 'Noto Kufi Arabic', system-ui, sans-serif" font-size="14">الذاكرة والأرشيف</text>
-  <text x="835.0" y="399.0" text-anchor="middle" direction="ltr" fill="#D4AF37" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5">angel/database.py</text>
-  <rect x="506" y="355.0" width="210" height="58" rx="9" fill="#1B2333" stroke="#2A3247"/>
-  <text x="611.0" y="378.0" text-anchor="middle" direction="rtl" fill="#E9E4D6" font-family="'Cairo', 'Noto Kufi Arabic', system-ui, sans-serif" font-size="14">الوسائط</text>
-  <text x="611.0" y="399.0" text-anchor="middle" direction="ltr" fill="#D4AF37" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5">angel/media.py</text>
-  <rect x="282" y="355.0" width="210" height="58" rx="9" fill="#1B2333" stroke="#2A3247"/>
-  <text x="387.0" y="378.0" text-anchor="middle" direction="rtl" fill="#E9E4D6" font-family="'Cairo', 'Noto Kufi Arabic', system-ui, sans-serif" font-size="14">الشبكة</text>
-  <text x="387.0" y="399.0" text-anchor="middle" direction="ltr" fill="#D4AF37" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5">angel/net.py</text>
-  <rect x="40" y="452" width="1120" height="96" rx="12" fill="#141A28" stroke="#2A3247"/>
-  <text x="1134" y="492" text-anchor="start" direction="rtl" fill="#E9E4D6" font-family="'Cairo', 'Noto Kufi Arabic', system-ui, sans-serif" font-size="18" font-weight="700">الخارج</text>
-  <text x="1134" y="516" text-anchor="end" direction="ltr" fill="#8E8778" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">outbound</text>
-  <rect x="730" y="471.0" width="210" height="58" rx="9" fill="#1B2333" stroke="#2A3247"/>
-  <text x="835.0" y="494.0" text-anchor="middle" direction="rtl" fill="#E9E4D6" font-family="'Cairo', 'Noto Kufi Arabic', system-ui, sans-serif" font-size="14">بوابة التأكيد</text>
-  <text x="835.0" y="515.0" text-anchor="middle" direction="ltr" fill="#D4AF37" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5">angel/confirmations.py</text>
-  <rect x="506" y="471.0" width="210" height="58" rx="9" fill="#1B2333" stroke="#2A3247"/>
-  <text x="611.0" y="494.0" text-anchor="middle" direction="rtl" fill="#E9E4D6" font-family="'Cairo', 'Noto Kufi Arabic', system-ui, sans-serif" font-size="14">واجهة ديسكورد</text>
-  <text x="611.0" y="515.0" text-anchor="middle" direction="ltr" fill="#D4AF37" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5">discord.py</text>
-  <path d="M66 200 V218" stroke="#D4AF37" stroke-width="1.4" opacity="0.65"/>
-  <path d="M61 214 l5 7 l5 -7 z" fill="#D4AF37" opacity="0.65"/>
-  <path d="M66 316 V334" stroke="#D4AF37" stroke-width="1.4" opacity="0.65"/>
-  <path d="M61 330 l5 7 l5 -7 z" fill="#D4AF37" opacity="0.65"/>
-  <path d="M66 432 V450" stroke="#D4AF37" stroke-width="1.4" opacity="0.65"/>
-  <path d="M61 446 l5 7 l5 -7 z" fill="#D4AF37" opacity="0.65"/>
+  <defs>
+    <radialGradient id="roseGlow" cx="88%" cy="8%" r="55%">
+      <stop offset="0%" stop-color="#E9A9B6" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#14100F" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1200" height="646" rx="18" fill="#14100F" stroke="#4A383C"/>
+  <rect width="1200" height="646" rx="18" fill="url(#roseGlow)"/>
+  <path d="M0 18a18 18 0 0 1 18-18h1164a18 18 0 0 1 18 18v84H0Z" fill="#1C1617"/>
+  <path d="M0 102 H1200" stroke="#4A383C" stroke-width="1"/>
+  <g transform="translate(40 27)">
+    <rect width="48" height="48" rx="12" fill="#2A2023" stroke="#4A383C"/>
+    <g transform="scale(0.5000)">
+      <path d="M 45.20 8.00 L 48.00 8.00 L 33.00 88.00 L 8.00 88.00 Z" fill="#F6EEEC"/>
+      <path d="M 50.80 8.00 L 48.00 8.00 L 63.00 88.00 L 88.00 88.00 Z" fill="#F6EEEC"/>
+      <circle cx="48" cy="50.00" r="6.00" fill="#E9A9B6"/>
+    </g>
+  </g>
+  <text x="104" y="48" text-anchor="start" direction="ltr" fill="#DCCCCA" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="600">angelbot · architecture</text>
+  <text x="104" y="68" text-anchor="start" direction="ltr" fill="#B7A2A1" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5">single process · WAL SQLite · typed confirmation gate</text>
+  <text x="1160" y="49" text-anchor="start" direction="rtl" fill="#F6EEEC" font-family="'Cairo', 'Noto Kufi Arabic', system-ui, sans-serif" font-size="28" font-weight="700">بنية أنجل</text>
+  <text x="1160" y="76" text-anchor="start" direction="rtl" fill="#B7A2A1" font-family="'Cairo', 'Noto Kufi Arabic', system-ui, sans-serif" font-size="13.5">عملية واحدة وقاعدة SQLite واحدة، دون وسيط طوابير خارجي</text>
+  <rect x="40" y="124" width="1120" height="104" rx="14" fill="#241C1E" stroke="#4A383C"/>
+  <rect x="1154" y="140" width="4" height="72" rx="2" fill="#E9A9B6" opacity="0.85"/>
+  <text x="1134" y="168" text-anchor="start" direction="rtl" fill="#F6EEEC" font-family="'Cairo', 'Noto Kufi Arabic', system-ui, sans-serif" font-size="20" font-weight="700">الوارد</text>
+  <text x="1134" y="192" text-anchor="end" direction="ltr" fill="#B7A2A1" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" letter-spacing="0.08em">INBOUND</text>
+  <rect x="694" y="144.0" width="248" height="64" rx="10" fill="#2A2023" stroke="#4A383C"/>
+  <text x="818.0" y="169.0" text-anchor="middle" direction="rtl" fill="#F6EEEC" font-family="'Cairo', 'Noto Kufi Arabic', system-ui, sans-serif" font-size="14" font-weight="600">نقطة التشغيل</text>
+  <text x="818.0" y="192.0" text-anchor="middle" direction="ltr" fill="#E9A9B6" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12">bot.py</text>
+  <rect x="430" y="144.0" width="248" height="64" rx="10" fill="#2A2023" stroke="#4A383C"/>
+  <text x="554.0" y="169.0" text-anchor="middle" direction="rtl" fill="#F6EEEC" font-family="'Cairo', 'Noto Kufi Arabic', system-ui, sans-serif" font-size="14" font-weight="600">أوامر السلاش</text>
+  <text x="554.0" y="192.0" text-anchor="middle" direction="ltr" fill="#E9A9B6" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12">cogs/*</text>
+  <rect x="166" y="144.0" width="248" height="64" rx="10" fill="#2A2023" stroke="#4A383C"/>
+  <text x="290.0" y="169.0" text-anchor="middle" direction="rtl" fill="#F6EEEC" font-family="'Cairo', 'Noto Kufi Arabic', system-ui, sans-serif" font-size="14" font-weight="600">تفويض الصلاحيات</text>
+  <text x="290.0" y="192.0" text-anchor="middle" direction="ltr" fill="#E9A9B6" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12">angel/authz.py</text>
+  <rect x="40" y="246" width="1120" height="104" rx="14" fill="#241C1E" stroke="#4A383C"/>
+  <rect x="1154" y="262" width="4" height="72" rx="2" fill="#E9A9B6" opacity="0.85"/>
+  <text x="1134" y="290" text-anchor="start" direction="rtl" fill="#F6EEEC" font-family="'Cairo', 'Noto Kufi Arabic', system-ui, sans-serif" font-size="20" font-weight="700">القرار</text>
+  <text x="1134" y="314" text-anchor="end" direction="ltr" fill="#B7A2A1" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" letter-spacing="0.08em">DECISION</text>
+  <rect x="694" y="266.0" width="248" height="64" rx="10" fill="#2A2023" stroke="#4A383C"/>
+  <text x="818.0" y="291.0" text-anchor="middle" direction="rtl" fill="#F6EEEC" font-family="'Cairo', 'Noto Kufi Arabic', system-ui, sans-serif" font-size="14" font-weight="600">الموجّه اللغوي</text>
+  <text x="818.0" y="314.0" text-anchor="middle" direction="ltr" fill="#E9A9B6" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12">angel/nl_router.py</text>
+  <rect x="430" y="266.0" width="248" height="64" rx="10" fill="#2A2023" stroke="#4A383C"/>
+  <text x="554.0" y="291.0" text-anchor="middle" direction="rtl" fill="#F6EEEC" font-family="'Cairo', 'Noto Kufi Arabic', system-ui, sans-serif" font-size="14" font-weight="600">الطابور</text>
+  <text x="554.0" y="314.0" text-anchor="middle" direction="ltr" fill="#E9A9B6" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12">angel/work_queue.py</text>
+  <rect x="166" y="266.0" width="248" height="64" rx="10" fill="#2A2023" stroke="#4A383C"/>
+  <text x="290.0" y="291.0" text-anchor="middle" direction="rtl" fill="#F6EEEC" font-family="'Cairo', 'Noto Kufi Arabic', system-ui, sans-serif" font-size="14" font-weight="600">سلسلة النماذج</text>
+  <text x="290.0" y="314.0" text-anchor="middle" direction="ltr" fill="#E9A9B6" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12">angel/brain.py</text>
+  <rect x="40" y="368" width="1120" height="104" rx="14" fill="#241C1E" stroke="#4A383C"/>
+  <rect x="1154" y="384" width="4" height="72" rx="2" fill="#E9A9B6" opacity="0.85"/>
+  <text x="1134" y="412" text-anchor="start" direction="rtl" fill="#F6EEEC" font-family="'Cairo', 'Noto Kufi Arabic', system-ui, sans-serif" font-size="20" font-weight="700">الحالة</text>
+  <text x="1134" y="436" text-anchor="end" direction="ltr" fill="#B7A2A1" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" letter-spacing="0.08em">STATE</text>
+  <rect x="694" y="388.0" width="248" height="64" rx="10" fill="#2A2023" stroke="#4A383C"/>
+  <text x="818.0" y="413.0" text-anchor="middle" direction="rtl" fill="#F6EEEC" font-family="'Cairo', 'Noto Kufi Arabic', system-ui, sans-serif" font-size="14" font-weight="600">الذاكرة والأرشيف</text>
+  <text x="818.0" y="436.0" text-anchor="middle" direction="ltr" fill="#E9A9B6" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12">angel/database.py</text>
+  <rect x="430" y="388.0" width="248" height="64" rx="10" fill="#2A2023" stroke="#4A383C"/>
+  <text x="554.0" y="413.0" text-anchor="middle" direction="rtl" fill="#F6EEEC" font-family="'Cairo', 'Noto Kufi Arabic', system-ui, sans-serif" font-size="14" font-weight="600">خط الوسائط</text>
+  <text x="554.0" y="436.0" text-anchor="middle" direction="ltr" fill="#E9A9B6" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12">angel/media.py</text>
+  <rect x="166" y="388.0" width="248" height="64" rx="10" fill="#2A2023" stroke="#4A383C"/>
+  <text x="290.0" y="413.0" text-anchor="middle" direction="rtl" fill="#F6EEEC" font-family="'Cairo', 'Noto Kufi Arabic', system-ui, sans-serif" font-size="14" font-weight="600">الشبكة الآمنة</text>
+  <text x="290.0" y="436.0" text-anchor="middle" direction="ltr" fill="#E9A9B6" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12">angel/net.py</text>
+  <rect x="40" y="490" width="1120" height="104" rx="14" fill="#241C1E" stroke="#4A383C"/>
+  <rect x="1154" y="506" width="4" height="72" rx="2" fill="#E9A9B6" opacity="0.85"/>
+  <text x="1134" y="534" text-anchor="start" direction="rtl" fill="#F6EEEC" font-family="'Cairo', 'Noto Kufi Arabic', system-ui, sans-serif" font-size="20" font-weight="700">الخارج</text>
+  <text x="1134" y="558" text-anchor="end" direction="ltr" fill="#B7A2A1" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" letter-spacing="0.08em">OUTBOUND</text>
+  <rect x="694" y="510.0" width="248" height="64" rx="10" fill="#2A2023" stroke="#4A383C"/>
+  <text x="818.0" y="535.0" text-anchor="middle" direction="rtl" fill="#F6EEEC" font-family="'Cairo', 'Noto Kufi Arabic', system-ui, sans-serif" font-size="14" font-weight="600">بوابة التأكيد</text>
+  <text x="818.0" y="558.0" text-anchor="middle" direction="ltr" fill="#E9A9B6" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12">angel/confirmations.py</text>
+  <rect x="430" y="510.0" width="248" height="64" rx="10" fill="#2A2023" stroke="#4A383C"/>
+  <text x="554.0" y="535.0" text-anchor="middle" direction="rtl" fill="#F6EEEC" font-family="'Cairo', 'Noto Kufi Arabic', system-ui, sans-serif" font-size="14" font-weight="600">واجهة ديسكورد</text>
+  <text x="554.0" y="558.0" text-anchor="middle" direction="ltr" fill="#E9A9B6" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12">discord.py</text>
+  <circle cx="102" cy="237.0" r="9" fill="#33262A" stroke="#4A383C"/>
+  <path d="M98.5 235.0 l3.5 5 l3.5 -5" fill="none" stroke="#E9A9B6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="102" cy="359.0" r="9" fill="#33262A" stroke="#4A383C"/>
+  <path d="M98.5 357.0 l3.5 5 l3.5 -5" fill="none" stroke="#E9A9B6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="102" cy="481.0" r="9" fill="#33262A" stroke="#4A383C"/>
+  <path d="M98.5 479.0 l3.5 5 l3.5 -5" fill="none" stroke="#E9A9B6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
