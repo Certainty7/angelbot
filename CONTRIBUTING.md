@@ -51,5 +51,9 @@ docs: clarify backup restore steps
 Open an issue with the triggering command or input, expected behavior, actual behavior, and
 relevant log lines with tokens and private IDs removed.
 
+New issues start as `needs-triage`. Triage either reproduces the report and writes down the
+acceptance check, then labels it `ready`; or asks for what is missing and labels it `needs-info`; or
+closes it as `duplicate`, `invalid` or `wontfix` with a reason. Work starts only on `ready` issues.
+
 Report security vulnerabilities privately as described in [SECURITY.md](SECURITY.md) rather than
 in public issues. Also follow [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).

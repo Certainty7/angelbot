@@ -1,7 +1,7 @@
 name: Bug Report / الإبلاغ عن خطأ
 description: أبلغ عن خطأ برمجي أو سلوك غير متوقع في AngelBot
 title: "[Bug]: "
-labels: ["bug"]
+labels: ["bug", "needs-triage"]
 body:
   - type: textarea
     id: what-happened
