@@ -114,6 +114,16 @@ class ContainerAssetsTest(unittest.TestCase):
         self.assertIn("tmpfs:", compose)
         self.assertIn("pids_limit:", compose)
 
+    def test_compose_inherits_the_image_healthcheck(self):
+        """A compose `healthcheck:` replaces the Dockerfile one, which compares quick_check to `ok`.
+
+        An override that only opens the database reports a corrupt file as healthy.
+        """
+        self.assertNotIn("healthcheck:", _read("docker-compose.yml"))
+        dockerfile = _read("Dockerfile")
+        self.assertIn("HEALTHCHECK", dockerfile)
+        self.assertIn('[ "$out" = "ok" ] || exit 1', dockerfile)
+
 
 class WindowsLauncherTest(unittest.TestCase):
     """dependencies are reconciled on every run and the console is UTF-8."""
