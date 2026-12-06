@@ -12,7 +12,7 @@ to a static site that has no authentication, no forms, and no state.
 |---|---|---|
 | Discord bot token | `angelbot/.env` on the bot host, never in git | full control of the bot identity |
 | Message archive (`chat_history.db`) | bot host, gitignored | member messages, names, ids |
-| Pinned memory (`user_preferences.pinned_facts`, `angel/memory.py`) | member-written, host only | only what the member typed into `/memory pin` |
+| Pinned memory (`user_preferences.pinned_facts`, `angel/db/memory.py`) | member-written, host only | only what the member typed into `/memory pin` |
 | AI provider keys | host `.env` | cost and abuse |
 | Git push rights | scoped token outside git | can rewrite the product |
 | Hosting account | token held outside git | DNS and hosting control |

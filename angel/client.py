@@ -20,7 +20,6 @@ from discord import app_commands
 from discord.ext import commands, tasks
 
 from angel import archive, autonomy, evolution, guard, persona_notes, sendqueue
-from angel import memory  # noqa: F401 (retained for test monkeypatching parity)
 from angel.work_queue import BoundedWorkQueue
 from angel.brain import AIServiceError, AngelBrainService
 from angel.config import (
@@ -129,7 +128,7 @@ class AngelDiscordBot(commands.Bot):
     self.angel_last_spoke: Dict[int, float] = BoundedDict(5000)
     self.guild_dialects: Dict[int, str] = BoundedDict(5000)
     self.social_fixer_cache: Dict[int, bool] = BoundedDict(5000)
-    # Merged from the Malak build: evolving mood/settings, listening mode, send queue
+    # evolving mood/settings, listening mode, send queue
     self.mood: float = 0.55
     self.settings: Dict[str, float] = {"verbosity": 0.4, "emoji_rate": 0.05, "typo_rate": 0.01, "curiosity": 0.55}
     self.listening: bool = False

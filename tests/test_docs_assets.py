@@ -67,5 +67,5 @@ def test_every_shipped_screenshot_is_a_png_and_is_used():
 
 def test_quoted_gate_output_is_a_passing_run():
     text = (ROOT / "README.md").read_text(encoding="utf-8")
-    assert "50/50 checks passed" in text
+    assert "49/49 checks passed" in text
     assert "[FAIL]" not in text

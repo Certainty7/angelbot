@@ -111,8 +111,8 @@ def _commands():
 
 @check("memory")
 def _memory():
+    """Pinned notes are the only durable member memory: they append, cap at 15, and forget."""
     db_mod = importlib.import_module("angel.database")
-    mem = importlib.import_module("angel.memory")
 
     async def run():
         path = os.path.join(tempfile.gettempdir(), "angel_selftest_mem.db")
@@ -124,23 +124,21 @@ def _memory():
         db = db_mod.BotDatabase(path)
         await db.initialize()
         uid = 424242
-        await db.upsert_profile_fact(uid, "العمل", "مهندس شبكات", 0.9)
-        await db.upsert_profile_fact(uid, "المدينة", "مسقط", 0.8)
-        await db.upsert_profile_fact(uid, "العمل", "مهندس شبكات أول", 0.95)
-        facts = await db.get_profile_facts(uid)
-        assert len(facts) == 2, facts
-        hit = await db.search_profile_facts(uid, ["مسقط"])
-        assert hit and "مسقط" in hit[0]["fact_value"], hit
-        lines = mem.format_facts(facts)
-        assert any("العمل" in line for line in lines), lines
-        for i in range(50):
-            await db.upsert_profile_fact(uid, f"k{i}", f"v{i}", 0.5)
-        await db.prune_profile_facts(uid, 10)
-        assert len(await db.get_profile_facts(uid, 100)) <= 10
+        await db.pin_user_fact(uid, "أعمل مهندس شبكات")
+        await db.pin_user_fact(uid, "أسكن في مسقط")
+        notes = (await db.get_user_prefs(uid))["pinned_facts"].splitlines()
+        assert notes == ["• أعمل مهندس شبكات", "• أسكن في مسقط"], notes
+        for i in range(20):
+            await db.pin_user_fact(uid, f"ملاحظة {i}")
+        notes = (await db.get_user_prefs(uid))["pinned_facts"].splitlines()
+        assert len(notes) == 15 and notes[-1] == "• ملاحظة 19", notes
+        await db.forget_user_keyword(uid, "ملاحظة 19")
+        notes = (await db.get_user_prefs(uid))["pinned_facts"]
+        assert "ملاحظة 19" not in notes, notes
         await db.close()
 
     asyncio.run(run())
-    return "upsert/recall/prune ok"
+    return "pin/cap/forget ok"
 
 
 @check("romance-gate")
@@ -210,7 +208,7 @@ def _ffmpeg():
 
 
 
-# ---------------- merged from the Malak build ----------------
+# ---------------- database search ----------------
 def _fresh_db(tag: str):
     from angel.database import BotDatabase
     path = os.path.join(tempfile.gettempdir(), f"angel_selftest_{tag}.db")
@@ -222,23 +220,19 @@ def _fresh_db(tag: str):
     return BotDatabase(path)
 
 
-@check("memory-fts5")
-def _memory_fts5():
+@check("rules-search")
+def _rules_search():
+    """`/rules` answers from the indexed rules; a paraphrased plural must still find the rule."""
     import asyncio
 
     async def run():
-        db = _fresh_db("fts")
+        db = _fresh_db("rules")
         await db.initialize()
-        await db.upsert_profile_fact(7, "السكن", "مسقط", 0.9)
-        await db.upsert_profile_fact(7, "العمل", "مهندس برمجيات", 0.8)
-        hits = await db.search_profile_facts(7, ["مسقط"])
-        assert hits and any("مسقط" in str(h.get("fact_value")) for h in hits), hits
-        # Arabic morphology fallback (plural vs singular)
         await db.upsert_rule(9, "قاعدة 1", "يمنع نشر الروابط الدعائية في القنوات العامة")
         rules = await db.search_rules(9, "هل مسموح أنشر رابط دعائي؟")
         assert rules, "rules fuzzy fallback failed"
         await db.close()
-        return f"{len(hits)} fact hit, {len(rules)} rule hit"
+        return f"{len(rules)} rule hit for a paraphrased question"
 
     return asyncio.run(run())
 
@@ -645,7 +639,7 @@ def _gallery():
             cases.append(json.load(fh))
 
     async def run_all():
-        # one loop for every case: media._TIKWM_LOCK binds to the first running loop
+        # one loop for every case: angel.media_pipeline.tiktok._TIKWM_LOCK binds to the first running loop
         angel_log = logging.getLogger("Angel")
         angel_log.addHandler(capture)
         try:
@@ -738,21 +732,6 @@ def _social_url_cleanup():
     # a query that carries meaning must survive
     assert clean("https://www.youtube.com/watch?v=dQw4w9WgXcQ") == "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
     return "4 tracking params stripped, meaningful query kept"
-
-
-@check("memory-intent")
-def _memory_intent():
-    """A question must find the fact by intent, not by literal word overlap."""
-    from angel.memory import intent_keys
-
-    assert "city" in intent_keys("وين ساكن الحين؟"), intent_keys("وين ساكن الحين؟")
-    assert "job" in intent_keys("وش شغلك بالضبط؟")
-    assert "pet" in intent_keys("عندك حيوان في البيت؟")
-    assert "family" in intent_keys("عندك إخوة؟")
-    # the hamza/taa-marbuta variants must collapse, or half the questions miss
-    assert "study" in intent_keys("وش درست في الجامعه؟")
-    assert intent_keys("شكرا لك") == []
-    return "6 intent routes, unrelated text routes nowhere"
 
 
 @check("caption-hygiene")

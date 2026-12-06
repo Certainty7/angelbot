@@ -16,7 +16,6 @@ python -m compileall -q bot.py angel cogs tools tests
 python scripts/scan_secrets.py
 python tools/selftest.py
 python tools/security_probe.py
-python tools/recall_probe.py
 python tools/website-data-generator/generate.py --check
 pytest -q
 ```

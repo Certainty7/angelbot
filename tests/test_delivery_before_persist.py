@@ -187,8 +187,7 @@ class PreparationTest(unittest.TestCase):
         bot.user_locks = {}
 
         async def scenario():
-            with mock.patch("angel.client.archive.lookup", mock.AsyncMock(return_value=None)),\
-                 mock.patch("angel.client.memory.recall", mock.AsyncMock(return_value=[])):
+            with mock.patch("angel.client.archive.lookup", mock.AsyncMock(return_value=None)):
                 from angel.cache import WeakLockMap
                 bot.user_locks = WeakLockMap()
                 return await bot.handle_conversation(self._user(), "سؤال")

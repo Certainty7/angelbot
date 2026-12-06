@@ -64,9 +64,6 @@ jobs:
       - name: Adversarial security probe
         run: python tools/security_probe.py
 
-      - name: Arabic recall probe
-        run: python tools/recall_probe.py
-
   dependency-audit:
     # Weekly gate: a known high/critical CVE must fail the job. It never runs on a PR, so it
     # cannot freeze a hotfix.

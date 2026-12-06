@@ -28,7 +28,7 @@ angelbot/
 │   ├── images.py           # image & GIF fetch, watermark crop, tag sanitizer
 │   ├── brain.py            # Gemini client: replies, GIF pools, ambient chat
 │   ├── guard.py            # harem-only romance gate, silence map, refusal lines
-│   ├── memory.py           # per-user facts, recall, member index
+│   ├── memory.py           # member index upkeep (who spoke where, and when)
 │   ├── autonomy.py         # self-initiated conversations (rate-limited, quiet hours)
 │   ├── interactions.py     # _safe_interaction_reply / _defer shared by cogs
 │   ├── text.py             # split_message
@@ -43,10 +43,9 @@ angelbot/
 │                           # fun_gif 2, media_tools 2, xp_profile 2, setup_and_catchup 2 = 67 eager
 │   └── music.py            # 4 lazy commands loaded from setup_hook behind MUSIC_ENABLED
 ├── tools/
-│   ├── selftest.py         # offline gate (50 checks); run before commit/restart
+│   ├── selftest.py         # offline gate (49 checks); run before commit/restart
 │   ├── gate_checks.py      # static & behavioural checks imported by selftest
 │   ├── security_probe.py   # authorization/injection probe
-│   ├── recall_probe.py     # Arabic recall probe on a temp DB copy
 │   ├── metrics.py          # runtime/journal metrics snapshot
 │   └── website-data-generator/  # AST-based JSON generator for website/src/data/
 ├── deploy/angelbot.service # systemd unit (ExecStartPre runs selftest)
@@ -76,7 +75,7 @@ Dependencies flow one way (`bot.py` -> `cogs/` and `angel/`), never the reverse:
 
 ## Gates
 
-1. `python tools/selftest.py` must pass all offline checks (`50/50 checks passed`).
+1. `python tools/selftest.py` must pass all offline checks (`49/49 checks passed`).
 2. `deploy/angelbot.service` invokes `selftest.py` in `ExecStartPre`.
 3. `command-census` compares cog decorator counts against `len(bot.tree.get_commands())` to catch
    unregistered commands.

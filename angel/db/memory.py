@@ -7,7 +7,7 @@ from typing import Any, Dict, List, Optional, Tuple
 import aiosqlite
 
 from ..config import logger
-from .helpers import _fts_query, _fuzzy_best, _like_escape
+from .helpers import _like_escape
 
 
 class MemoryMixin:
@@ -395,77 +395,6 @@ class MemoryMixin:
       ) as cur:
         row = await cur.fetchone()
         return dict(row) if row else None
-
-  async def get_facts_by_keys(self, user_id: int, keys: List[str], limit: int = 12) -> List[Dict[str, Any]]:
-    """Exact fact_key recall: a question about "شغلك" must find the stored `job` fact."""
-    clean = [k for k in dict.fromkeys(keys) if k]
-    if not clean:
-      return []
-    placeholders = ",".join("?" for _ in clean)
-    async with self._connect() as db:
-      db.row_factory = aiosqlite.Row
-      async with db.execute(
-          f"SELECT fact_key, fact_value, confidence, updated_at FROM user_profile "
-          f"WHERE user_id = ? AND fact_key IN ({placeholders}) "
-          f"ORDER BY confidence DESC, updated_at DESC LIMIT ?",
-          (user_id, *clean, limit),
-      ) as cur:
-        return [dict(r) async for r in cur]
-
-  async def search_profile_facts(self, user_id: int, keywords: List[str], limit: int = 12) -> List[Dict[str, Any]]:
-    """FTS5 recall with LIKE and fuzzy fallbacks (Arabic morphology friendly)."""
-    if not keywords:
-      return await self.get_profile_facts(user_id, limit)
-    match = _fts_query(" ".join(keywords[:8]))
-    async with self._connect() as db:
-      db.row_factory = aiosqlite.Row
-      if match:
-        try:
-          async with db.execute(
-              """SELECT p.fact_key, p.fact_value, p.confidence
-                 FROM user_profile_fts JOIN user_profile p ON p.rowid = user_profile_fts.rowid
-                 WHERE user_profile_fts MATCH ? AND p.user_id = ? ORDER BY rank LIMIT ?""",
-              (match, user_id, limit),
-          ) as cur:
-            rows = [dict(r) async for r in cur]
-            if rows:
-              return rows
-        except Exception as exc:
-          logger.warning("profile FTS query failed: %s: %s", type(exc).__name__, exc)
-      clauses, params = [], [user_id]
-      for kw in keywords[:8]:
-        clauses.append("(fact_key LIKE ? ESCAPE '\\' OR fact_value LIKE ? ESCAPE '\\')")
-        params.extend([f"%{_like_escape(kw)}%", f"%{_like_escape(kw)}%"])
-      params.append(limit)
-      async with db.execute(
-          "SELECT fact_key, fact_value, confidence FROM user_profile WHERE user_id = ? AND ("
-          + " OR ".join(clauses) + ") ORDER BY confidence DESC LIMIT ?",
-          params,
-      ) as cur:
-        rows = [dict(r) async for r in cur]
-        if rows:
-          return rows
-      async with db.execute(
-          "SELECT fact_key, fact_value, confidence FROM user_profile WHERE user_id = ? ORDER BY confidence DESC LIMIT 80",
-          (user_id,),
-      ) as cur:
-        candidates = [dict(r) async for r in cur]
-      return _fuzzy_best(" ".join(keywords[:8]), candidates, "fact_value", limit) or _fuzzy_best(
-          " ".join(keywords[:8]), candidates, "fact_key", limit
-      )
-
-  async def prune_profile_facts(self, user_id: int, cap: int = 40):
-    async with self._connect() as db:
-      await db.execute(
-          """
-          DELETE FROM user_profile WHERE user_id = ? AND fact_key NOT IN (
-              SELECT fact_key FROM user_profile WHERE user_id = ?
-              ORDER BY confidence DESC, updated_at DESC LIMIT ?
-          )
-          """,
-          (user_id, user_id, cap),
-      )
-      await db.commit()
 
   async def touch_user_index(self, guild_id: int, user_id: int, display_name: str = "", topic: str = ""):
     async with self._connect() as db:

@@ -21,7 +21,7 @@ class ToolDbPathTest(unittest.TestCase):
         con.close()
         self._old = os.environ.get("ANGEL_DB_PATH")
         os.environ["ANGEL_DB_PATH"] = self.db
-        for name in ("tools.metrics", "tools.recall_probe"):
+        for name in ("tools.metrics",):
             sys.modules.pop(name, None)
 
     def tearDown(self):
@@ -29,16 +29,12 @@ class ToolDbPathTest(unittest.TestCase):
             os.environ.pop("ANGEL_DB_PATH", None)
         else:
             os.environ["ANGEL_DB_PATH"] = self._old
-        for name in ("tools.metrics", "tools.recall_probe"):
+        for name in ("tools.metrics",):
             sys.modules.pop(name, None)
 
     def test_metrics_reads_the_configured_database(self):
         module = importlib.import_module("tools.metrics")
         self.assertEqual(str(module.DB), self.db)
-
-    def test_recall_probe_copies_the_configured_database(self):
-        module = importlib.import_module("tools.recall_probe")
-        self.assertEqual(module.source_db_path(), self.db)
 
 
 if __name__ == "__main__":
