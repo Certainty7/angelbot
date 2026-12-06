@@ -17,4 +17,4 @@ Reference documentation, architectural notes, and operational guides for AngelBo
 - [WEBSITE_ARCHITECTURE.md](WEBSITE_ARCHITECTURE.md) — Static Astro website pipeline and AST command generator.
 - [WEBSITE_DEPLOYMENT.md](WEBSITE_DEPLOYMENT.md) — Public deployment overview for the static website.
 - [WEBSITE_SECURITY.md](WEBSITE_SECURITY.md) — Security headers and static-host guarantees.
-- [screenshots/](screenshots/) — Generated SVG architecture and pipeline diagrams used in the READMEs.
+- [screenshots/](screenshots/) — Screenshots of the live website used in the READMEs. Architecture and pipeline diagrams are Mermaid blocks inside the READMEs.

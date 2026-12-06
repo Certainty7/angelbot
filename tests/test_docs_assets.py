@@ -1,61 +1,71 @@
-"""Docs assets are generated, parseable, and actually referenced."""
+"""README figures: Mermaid diagrams that name real modules, and screenshots that exist."""
 
 from __future__ import annotations
 
 import pathlib
 import re
-import xml.etree.ElementTree as ET
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-SVGS = ROOT / "docs/screenshots"
-README_LINK = re.compile(r"docs/screenshots/([\w.-]+\.(?:svg|png))")
+SHOTS = ROOT / "docs/screenshots"
+READMES = ("README.md", "README.ar.md")
+IMAGE_LINK = re.compile(r"docs/screenshots/([\w.-]+)")
+MERMAID = re.compile(r"```mermaid\n(.*?)```", re.S)
+MODULE_TOKEN = re.compile(r"(?<![\w/])((?:[\w-]+/)+|(?:[\w-]+/)*[\w-]+\.py)(?=[\s<\"\]])")
+PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
 
 
-def test_every_shipped_svg_parses():
-    files = sorted(SVGS.glob("*.svg"))
-    assert files, "no SVG assets found"
-    for path in files:
-        # Local, generated, committed files: no external entities to resolve.
-        ET.parse(path)  # raises on malformed XML
+def _diagrams(name: str) -> list[str]:
+    return MERMAID.findall((ROOT / name).read_text(encoding="utf-8"))
 
 
-def test_the_figures_name_the_modules_they_claim():
-    architecture = (SVGS / "architecture.svg").read_text(encoding="utf-8")
-    for module in ("nl_router.py", "work_queue.py", "database.py", "media.py", "net.py", "confirmations.py"):
-        assert module in architecture, module
-    pipeline = (SVGS / "message-pipeline.svg").read_text(encoding="utf-8")
-    assert "nl_router.py" in pipeline and "database.py" in pipeline
-    assert "بوابة التأكيد" in pipeline
+def test_each_readme_ships_the_architecture_and_pipeline_diagrams():
+    for name in READMES:
+        blocks = _diagrams(name)
+        assert len(blocks) == 2, f"{name}: expected 2 Mermaid diagrams, found {len(blocks)}"
+        architecture, pipeline = blocks
+        for module in ("angel/router/", "angel/db/", "angel/confirmations.py", "angel/net.py"):
+            assert module in architecture, f"{name}: architecture diagram lost {module}"
+        assert "60 s" in pipeline and "angel/output_filter.py" in pipeline, name
 
 
-MODULE_TOKEN = re.compile(r"(?<![\w/])((?:[\w-]+/)*[\w-]+\.py|cogs/\*)")
-THIRD_PARTY = {"discord.py"}  # named as a dependency, not a repository path
+def test_both_readmes_draw_the_same_diagrams():
+    assert _diagrams("README.md") == _diagrams("README.ar.md")
 
 
-def test_the_architecture_figure_names_only_modules_that_exist():
-    """A figure is an index. An index that points at a deleted file is worse than no index.
-
-    `LANES` is hand-maintained, so the figure cannot notice a module that landed or left; a
-    reader can. This is that reader, automated: every path the figure prints must resolve.
-    """
-    svg = (SVGS / "architecture.svg").read_text(encoding="utf-8")
-    tokens = sorted(set(MODULE_TOKEN.findall(svg)))
-    assert tokens, "the architecture figure names no modules"
-    missing = [t for t in tokens if t not in THIRD_PARTY and not list(ROOT.glob(t))]
-    assert missing == [], f"architecture.svg advertises paths that do not exist: {missing}"
+def test_diagrams_are_written_in_english():
+    arabic = re.compile(r"[؀-ۿ]")
+    for block in _diagrams("README.md"):
+        assert not arabic.search(block), "diagram labels must stay in English"
 
 
-def test_the_gate_card_quotes_a_passing_run():
-    gate = (SVGS / "deploy-gate.svg").read_text(encoding="utf-8")
-    assert "checks passed" in gate
-    assert "[FAIL]" not in gate
+def test_diagrams_name_only_paths_that_exist():
+    """A diagram is an index. An index that points at a deleted file is worse than none."""
+    tokens = sorted({t for block in _diagrams("README.md") for t in MODULE_TOKEN.findall(block)})
+    assert tokens, "the diagrams name no modules"
+    missing = [t for t in tokens if not (ROOT / t).exists()]
+    assert missing == [], f"README diagrams name paths that do not exist: {missing}"
 
 
-def test_readmes_only_reference_files_that_exist():
-    for name in ("README.md", "README.ar.md"):
-        text = (ROOT / name).read_text(encoding="utf-8")
-        refs = set(README_LINK.findall(text))
+def test_readmes_only_reference_screenshots_that_exist():
+    for name in READMES:
+        refs = set(IMAGE_LINK.findall((ROOT / name).read_text(encoding="utf-8")))
         assert refs, f"{name} references no screenshot"
         for ref in refs:
-            assert (SVGS / ref).is_file(), f"{name} points at missing {ref}"
-            assert ref.endswith(".svg"), f"{name} still points at a stale raster {ref}"
+            path = SHOTS / ref
+            assert path.is_file(), f"{name} points at missing {ref}"
+            assert path.suffix == ".png", f"{name} points at a non-screenshot asset {ref}"
+
+
+def test_every_shipped_screenshot_is_a_png_and_is_used():
+    used = {ref for name in READMES for ref in IMAGE_LINK.findall((ROOT / name).read_text(encoding="utf-8"))}
+    files = sorted(SHOTS.iterdir())
+    assert files, "no screenshots found"
+    for path in files:
+        assert path.read_bytes()[:8] == PNG_MAGIC, f"{path.name} is not a PNG"
+        assert path.name in used, f"{path.name} is shipped but no README shows it"
+
+
+def test_quoted_gate_output_is_a_passing_run():
+    text = (ROOT / "README.md").read_text(encoding="utf-8")
+    assert "50/50 checks passed" in text
+    assert "[FAIL]" not in text

@@ -22,6 +22,8 @@ For AI replies, Angel uses a free-tier Gemini model chain (`gemini-3-flash-previ
 
 Irreversible moderation actions (message purge, ban, warning erasure) never execute on a single click or model suggestion. They queue for 60 seconds until the member who triggered them types `تأكيد` in the same channel, and permissions plus target hierarchy are re-checked before execution. Reversible single-target actions such as timeout or kick run immediately after permission and hierarchy checks.
 
+<p align="center"><a href="https://angel.aetherisnode.cloud/en/"><img src="docs/screenshots/website-home.png" alt="Angel website home page" width="880"></a></p>
+
 ## Features
 
 - **Arabic-first conversation.** Replies default to natural Arabic dialects or MSA per server, backed by configurable persona modes and explicit member notes.
@@ -48,13 +50,56 @@ How AngelBot differs from general modular frameworks and hosted multi-purpose bo
 
 ## Architecture
 
-![Architecture overview](docs/screenshots/architecture.svg)
+```mermaid
+flowchart LR
+  subgraph inbound["Inbound"]
+    direction TB
+    bot["bot.py<br/>gateway events"]
+    cogs["cogs/<br/>slash commands"]
+  end
+  subgraph decision["Decision"]
+    direction TB
+    router["angel/router/<br/>natural-language router"]
+    client["angel/client.py<br/>conversation"]
+    brain["angel/brain.py<br/>model chain"]
+  end
+  subgraph guards["Guards"]
+    direction TB
+    authz["angel/authz.py<br/>permission + hierarchy"]
+    confirm["angel/confirmations.py<br/>60 s confirmation gate"]
+    filter["angel/output_filter.py<br/>outgoing filter"]
+  end
+  subgraph state["State and I/O"]
+    direction TB
+    queue["angel/work_queue.py<br/>bounded writes"]
+    db[("angel/db/<br/>SQLite WAL + FTS5")]
+    media["angel/media_pipeline/<br/>social link resolvers"]
+    net["angel/net.py<br/>SSRF-safe HTTP"]
+  end
+  inbound --> decision
+  decision --> guards
+  inbound -- "archive writes" --> state
+  decision -- "recall, media, model calls" --> state
+```
 
 Gateway events enter through `bot.py`, pass to `angel/client.py`, and route through the `angel/router/` package behind `angel/nl_router.py`. Natural-language requests and slash commands share the same permission, hierarchy, and confirmation primitives in `angel/authz.py` and `angel/confirmations.py`.
 
-![Message pipeline](docs/screenshots/message-pipeline.svg)
+### Message pipeline
 
-<p align="center"><sub>Message flow inside Angel: readable guild messages are archived, and generated replies pass through the model chain and outgoing safety filter.</sub></p>
+```mermaid
+flowchart LR
+  msg(["Discord message"]) --> archive[("Archive<br/>angel/db/")]
+  archive --> route{"Route"}
+  route -- "phrase trigger" --> act["Bound action<br/>angel/router/triggers.py"]
+  route -- "social link" --> media["Fetch media<br/>angel/media_pipeline/"]
+  route -- "addressed to Angel" --> nl{"Command?<br/>angel/router/commands.py"}
+  nl -- "reversible" --> run["Execute after<br/>permission check"]
+  nl -- "irreversible" --> gate{"Confirmed in<br/>channel within 60 s?"}
+  gate -- "yes" --> run
+  gate -- "no" --> drop(["Expires, nothing runs"])
+  nl -- "conversation" --> chat["Recall + model chain<br/>angel/brain.py"]
+  chat --> out["Outgoing filter<br/>angel/output_filter.py"] --> reply(["Reply"])
+```
 
 All durable state lives in one WAL-mode SQLite file managed through the modular `angel/db/` package (`schema`, `archive`, `memory`, `community`) behind `angel/database.py`, while social-link resolvers live in `angel/media_pipeline/` behind `angel/media.py`. Domain terms are standardized in [`GLOSSARY.md`](GLOSSARY.md), architectural records live under [`docs/adr/`](docs/adr/), and schemas/retention rules are listed in [`docs/DATA_MODEL.md`](docs/DATA_MODEL.md).
 
@@ -66,11 +111,11 @@ All durable state lives in one WAL-mode SQLite file managed through the modular 
 | `angel/` | Core runtime: `router/`, `db/`, `media_pipeline/`, Gemini client, voice engine, SSRF-safe HTTP, confirmations. |
 | `cogs/` | Discord slash commands and context menus grouped by domain. |
 | `tests/` | `pytest` unit/regression suite and `tests/website/` Playwright tests. |
-| `tools/` | Offline startup gate (`selftest.py`), security/recall probes, SVG figure generators, and website catalogue generator. |
+| `tools/` | Offline startup gate (`selftest.py`), security/recall probes, and website catalogue generator. |
 | `deploy/` | Hardened systemd units and backup/persona timers. |
 | `docs/` | Command reference, data model, ADRs (`docs/adr/`), design decisions, and operations guides. |
 | `GLOSSARY.md` | Shared domain vocabulary across code, database, and documentation. |
-| `Makefile` | Unified automation targets (`make check`, `lint`, `test`, `gate`, `probes`, `diagrams`). |
+| `Makefile` | Unified automation targets (`make check`, `lint`, `test`, `gate`, `probes`, `website-data`). |
 | `website/` | Static Astro website published on Cloudflare Pages. |
 
 ## Quick start
@@ -161,7 +206,9 @@ Runtime configuration lives in `.env`. See [`.env.example`](.env.example) for th
 
 ## Commands
 
-Angel registers 71 commands total: 68 slash commands and 3 message context menus (67 registered eagerly at startup, plus 4 music commands loaded when `MUSIC_ENABLED` is active). See [docs/COMMANDS.md](docs/COMMANDS.md) for full parameters and permission gates.
+Angel registers 71 commands total: 68 slash commands and 3 message context menus (67 registered eagerly at startup, plus 4 music commands loaded when `MUSIC_ENABLED` is active). See [docs/COMMANDS.md](docs/COMMANDS.md) for full parameters and permission gates, or search them on the [website catalogue](https://angel.aetherisnode.cloud/en/commands/).
+
+<p align="center"><a href="https://angel.aetherisnode.cloud/en/commands/"><img src="docs/screenshots/website-commands.png" alt="Command catalogue on the Angel website" width="880"></a></p>
 
 | Group | Count | Examples |
 |---|---|---|
@@ -213,8 +260,20 @@ powershell -ExecutionPolicy Bypass -File scripts/run_windows.ps1
 
 Creates `.venv`, installs pinned dependencies, initializes `.env` from `.env.example` on first run, checkpoints SQLite, and starts the bot. Install FFmpeg with `winget install Gyan.FFmpeg`.
 
-<p align="center"><img src="docs/screenshots/deploy-gate.svg" alt="Deploy gate output" width="820"></p>
-<p align="center"><sub>Offline deploy gate: 50 checks verified before service startup.</sub></p>
+The deploy gate runs 50 offline checks before the service starts. Real output, trimmed:
+
+```text
+$ python tools/selftest.py
+[PASS] imports          19 modules
+[PASS] commands         67 commands
+[PASS] memory           upsert/recall/prune ok
+[PASS] romance-gate     romantic actions refused offline
+[PASS] archive-scope    ticket/other-guild rows never reach a member's recall
+[PASS] forget-memory    clear + forget remove profile facts and member file
+[PASS] exec-confirm     BAN queued for تأكيد; confirmed path executes
+…
+50/50 checks passed
+```
 
 ### Timers and backups
 
@@ -253,13 +312,9 @@ journalctl -u angelbot -n 30 --no-pager
 | `tools/selftest.py` | Offline startup gate covering imports, schema, FTS triggers, memory, archive scope, command census, and filters. |
 | `pytest -q` | Full unit and regression suite covering security, caches, media, database, deployment, and documentation sync. |
 | `tools/security_probe.py` | Verifies authorization and confirmation boundaries against prompt-injection attempts. |
-| `tools/recall_probe.py` | Runs representative Arabic recall queries on a temporary database. |
+| `tools/recall_probe.py` | Checks the keyword-recall helpers in `angel/memory.py` against a temporary database. |
 | `tools/gate_checks.py` | Static AST and runtime checks imported by the startup gate. |
 | `npx playwright test` (in `website/`) | End-to-end browser tests across pages, commands, layout, themes, and privacy. |
-
-![Recall probe](docs/screenshots/recall-probe.svg)
-
-<p align="center"><sub>Recall probe: ten synthetic facts queried by paraphrased Arabic questions against a temporary SQLite copy.</sub></p>
 
 ## Quality gates
 
@@ -271,7 +326,7 @@ journalctl -u angelbot -n 30 --no-pager
 | Test suite | `python -m pytest -q` | Behavioural regressions across bot, media, database, and ops |
 | Secret scan | `python scripts/scan_secrets.py` | Secret patterns across the working tree and git history |
 | Release consistency | `pytest tests/test_release_consistency.py` | Version agreement across code, changelog, READMEs, and site data |
-| Docs assets | `pytest tests/test_docs_assets.py` | Valid SVGs and accurate module references |
+| Docs assets | `pytest tests/test_docs_assets.py` | Diagrams name only existing modules; every screenshot exists and is used |
 
 ## Security
 

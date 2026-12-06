@@ -9,8 +9,8 @@
       "version": "1.1.0",
       "date": "2026-12-06",
       "summary": {
-        "en": "Modular architecture decomposition, developer tooling, Rose Night documentation visuals, and dependency updates.",
-        "ar": "تحديث معماري شامل لتقسيم الوحدات المحورية، وتحسين أدوات التطوير، وتوحيد الرسوم التوضيحية بهوية Rose Night، مع ترقية الاعتماديات."
+        "en": "Modular architecture decomposition, developer tooling, Mermaid diagrams with real screenshots, and dependency updates.",
+        "ar": "تحديث معماري شامل لتقسيم الوحدات المحورية، وتحسين أدوات التطوير، واعتماد مخططات Mermaid ولقطات حقيقية في الوثائق، مع ترقية الاعتماديات."
       },
       "sections": [
         {
@@ -40,8 +40,8 @@
           },
           "items": [
             {
-              "en": "Added a unified task Makefile (`check`, `lint`, `compile`, `test`, `gate`, `probes`, `secrets`, `website-data`, `diagrams`) alongside a root configuration file for consistent editor formatting.",
-              "ar": "إضافة ملف أتمتة موحد لجميع أوامر التحقق والتدقيق والاختبارات وتوليد الرسوم إلى جانب إعدادات التنسيق الموحدة للمحررات."
+              "en": "Added a unified task Makefile (`check`, `lint`, `compile`, `test`, `gate`, `probes`, `secrets`, `website-data`) alongside a root configuration file for consistent editor formatting.",
+              "ar": "إضافة ملف أتمتة موحد لجميع أوامر التحقق والتدقيق والاختبارات إلى جانب إعدادات التنسيق الموحدة للمحررات."
             },
             {
               "en": "Added a read-only SQLite quick-check healthcheck to the Compose deployment definition while preserving read-only root filesystem isolation.",
@@ -60,8 +60,12 @@
           },
           "items": [
             {
-              "en": "Redesigned all static documentation architecture, pipeline, deploy-gate, and Arabic recall probe diagrams in Angel's Rose Night color palette with balanced RTL alignment and zero sensitive path leakage.",
-              "ar": "إعادة تصميم جميع الرسوم التوضيحية المعمارية ومسار الرسائل ومخرجات الفحص الذاتي والاستدعاء بهوية Rose Night مع محاذاة عربية سليمة وحجب أي مسارات تشغيل محلية."
+              "en": "Replaced the hand-drawn SVG figures with Mermaid architecture and message-pipeline diagrams in English, real screenshots of the website, and trimmed output from an actual deploy-gate run.",
+              "ar": "استبدال الرسوم اليدوية بصيغة SVG بمخططات Mermaid إنجليزية للبنية ومسار الرسالة، ولقطات حقيقية من الموقع، ومقتطفًا من مخرجات تشغيل فعلي لبوابة الفحص."
+            },
+            {
+              "en": "Fixed the hero logo on the Arabic home page, which sat off-centre because a logical inset was combined with a physical translate under right-to-left layout.",
+              "ar": "إصلاح موضع الشعار في الصفحة الرئيسية العربية، إذ كان منزاحًا عن المركز بسبب الجمع بين إزاحة منطقية وتحريك فيزيائي في الاتجاه من اليمين إلى اليسار."
             },
             {
               "en": "Added facade compatibility tests and documented the developer workflow, domain glossary, ADRs, and multi-bot comparison matrix in English and Arabic documentation.",

@@ -2,7 +2,7 @@
 
 ## 1.1.0 - 2026-12-06
 
-Modular architecture decomposition, developer tooling, Rose Night documentation visuals, and dependency updates.
+Modular architecture decomposition, developer tooling, Mermaid diagrams with real screenshots, and dependency updates.
 
 ### Architecture and modularity
 
@@ -12,13 +12,14 @@ Modular architecture decomposition, developer tooling, Rose Night documentation 
 
 ### Developer workflow and operations
 
-- Added a unified task Makefile (`check`, `lint`, `compile`, `test`, `gate`, `probes`, `secrets`, `website-data`, `diagrams`) alongside a root configuration file for consistent editor formatting.
+- Added a unified task Makefile (`check`, `lint`, `compile`, `test`, `gate`, `probes`, `secrets`, `website-data`) alongside a root configuration file for consistent editor formatting.
 - Added a read-only SQLite quick-check healthcheck to the Compose deployment definition while preserving read-only root filesystem isolation.
 - Resolved static lint findings across runtime modules and regression tests so repository-wide linting passes cleanly.
 
 ### Documentation and visual polish
 
-- Redesigned all static documentation architecture, pipeline, deploy-gate, and Arabic recall probe diagrams in Angel's Rose Night color palette with balanced RTL alignment and zero sensitive path leakage.
+- Replaced the hand-drawn SVG figures with Mermaid architecture and message-pipeline diagrams in English, real screenshots of the website, and trimmed output from an actual deploy-gate run.
+- Fixed the hero logo on the Arabic home page, which sat off-centre because a logical inset was combined with a physical translate under right-to-left layout.
 - Added facade compatibility tests and documented the developer workflow, domain glossary, ADRs, and multi-bot comparison matrix in English and Arabic documentation.
 - Updated repository workflow and website build dependencies via reviewed Dependabot upgrades (`actions/setup-node`, `davey`, `astro`, and `@playwright/test`).
 

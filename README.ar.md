@@ -22,6 +22,8 @@
 
 لا يُنفَّذ أي إجراء إشرافي غير قابل للتراجع (مثل مسح الرسائل أو الحظر أو مسح الإنذارات) بمجرد أمر أو اقتراح من النموذج؛ بل يُوضع في الانتظار لمدة 60 ثانية حتى يكتب الشخص نفسه `تأكيد` في القناة ذاتها، مع إعادة فحص الصلاحيات والتسلسل الرتبي لحظة التنفيذ. أما الأوامر القابلة للتراجع مثل الكتم المؤقت والطرد فتُنفَّذ مباشرة بعد التحقق من الصلاحيات.
 
+<p align="center"><a href="https://angel.aetherisnode.cloud/en/"><img src="docs/screenshots/website-home.png" alt="الصفحة الرئيسية لموقع أنجل" width="880"></a></p>
+
 ## المزايا
 
 - **محادثة عربية أولًا.** يرد أنجل بالعربية افتراضيًا مع دعم ضبط اللهجة أو الفصحى لكل سيرفر، وبشخصية قابلة للتخصيص.
@@ -48,13 +50,56 @@
 
 ## البنية
 
-![نظرة على البنية](docs/screenshots/architecture.svg)
+```mermaid
+flowchart LR
+  subgraph inbound["Inbound"]
+    direction TB
+    bot["bot.py<br/>gateway events"]
+    cogs["cogs/<br/>slash commands"]
+  end
+  subgraph decision["Decision"]
+    direction TB
+    router["angel/router/<br/>natural-language router"]
+    client["angel/client.py<br/>conversation"]
+    brain["angel/brain.py<br/>model chain"]
+  end
+  subgraph guards["Guards"]
+    direction TB
+    authz["angel/authz.py<br/>permission + hierarchy"]
+    confirm["angel/confirmations.py<br/>60 s confirmation gate"]
+    filter["angel/output_filter.py<br/>outgoing filter"]
+  end
+  subgraph state["State and I/O"]
+    direction TB
+    queue["angel/work_queue.py<br/>bounded writes"]
+    db[("angel/db/<br/>SQLite WAL + FTS5")]
+    media["angel/media_pipeline/<br/>social link resolvers"]
+    net["angel/net.py<br/>SSRF-safe HTTP"]
+  end
+  inbound --> decision
+  decision --> guards
+  inbound -- "archive writes" --> state
+  decision -- "recall, media, model calls" --> state
+```
 
 تدخل أحداث ديسكورد عبر `bot.py` إلى `angel/client.py` وحزمة `angel/router/` خلف الواجهة `angel/nl_router.py`، وتشترك الأوامر النصية وأوامر السلاش في نفس طبقات التفويض والتسلسل الرتبي وبوابة التأكيد في `angel/authz.py` و`angel/confirmations.py`.
 
-![مسار الرسالة](docs/screenshots/message-pipeline.svg)
+### مسار الرسالة
 
-<p align="center"><sub>مسار الرسالة داخل البوت: أرشفة للرسائل المقروءة، وتمرير الردود عبر سلسلة النماذج ثم مرشّح الأمان.</sub></p>
+```mermaid
+flowchart LR
+  msg(["Discord message"]) --> archive[("Archive<br/>angel/db/")]
+  archive --> route{"Route"}
+  route -- "phrase trigger" --> act["Bound action<br/>angel/router/triggers.py"]
+  route -- "social link" --> media["Fetch media<br/>angel/media_pipeline/"]
+  route -- "addressed to Angel" --> nl{"Command?<br/>angel/router/commands.py"}
+  nl -- "reversible" --> run["Execute after<br/>permission check"]
+  nl -- "irreversible" --> gate{"Confirmed in<br/>channel within 60 s?"}
+  gate -- "yes" --> run
+  gate -- "no" --> drop(["Expires, nothing runs"])
+  nl -- "conversation" --> chat["Recall + model chain<br/>angel/brain.py"]
+  chat --> out["Outgoing filter<br/>angel/output_filter.py"] --> reply(["Reply"])
+```
 
 تُحفظ البيانات الدائمة كلها في ملف SQLite واحد بوضع WAL عبر حزمة `angel/db/` المقسّمة (`schema` و`archive` و`memory` و`community`) خلف `angel/database.py`، وتنتظم مستخرجات الوسائط في `angel/media_pipeline/` خلف `angel/media.py`. توثَّق المصطلحات الموحدة في [`GLOSSARY.md`](GLOSSARY.md)، وسجلات القرارات المعمارية تحت [`docs/adr/`](docs/adr/)، وتفاصيل الجداول والاحتفاظ بالبيانات في [`docs/DATA_MODEL.md`](docs/DATA_MODEL.md).
 
@@ -66,11 +111,11 @@
 | `angel/` | النواة البرمجية: `router/` و`db/` و`media_pipeline/` وعميل Gemini ومحرك الصوت والشبكة الآمنة والتأكيدات. |
 | `cogs/` | أوامر السلاش وقوائم السياق مصنّفة حسب الوظيفة. |
 | `tests/` | اختبارات الوحدة والتكامل بالإضافة إلى اختبارات المتصفح تحت `tests/website/`. |
-| `tools/` | بوابة الفحص الذاتي (`selftest.py`)، ومجسات الأمان والاستدعاء، ومولّدات الأشكال وبيانات الموقع. |
+| `tools/` | بوابة الفحص الذاتي (`selftest.py`)، ومجسات الأمان والاستدعاء، ومولّد بيانات الموقع. |
 | `deploy/` | وحدات `systemd` ومؤقتات النسخ الاحتياطي وتحديث الشخصية. |
 | `docs/` | مرجع الأوامر ونموذج البيانات وسجلات القرارات `docs/adr/` وأدلة التشغيل. |
 | `GLOSSARY.md` | مسرد المصطلحات المشترك بين الشيفرة والقاعدة والوثائق. |
-| `Makefile` | أوامر أتمتة موحدة للفحص والتدقيق والتوليد (`make check` و`lint` و`test` و`diagrams`). |
+| `Makefile` | أوامر أتمتة موحدة للفحص والتدقيق والتوليد (`make check` و`lint` و`test` و`website-data`). |
 | `website/` | موقع Astro الثابت المنشور على Cloudflare Pages. |
 
 ## البدء السريع
@@ -211,8 +256,20 @@ powershell -ExecutionPolicy Bypass -File scripts/run_windows.ps1
 
 ينشئ السكربت بيئة `.venv` ويثبّت الاعتماديات وينسخ `.env.example` عند التشغيل الأول ويفحص قاعدة البيانات ثم يشغّل البوت. ويُثبَّت FFmpeg بالأمر `winget install Gyan.FFmpeg`.
 
-<p align="center"><img src="docs/screenshots/deploy-gate.svg" alt="مخرجات بوابة الفحص" width="820"></p>
-<p align="center"><sub>بوابة الفحص المحلية: 50 فحصًا قبل إقلاع الخدمة.</sub></p>
+تجري بوابة الفحص 50 فحصًا محليًا قبل إقلاع الخدمة. مقتطف من مخرجات تشغيل فعلي:
+
+```text
+$ python tools/selftest.py
+[PASS] imports          19 modules
+[PASS] commands         67 commands
+[PASS] memory           upsert/recall/prune ok
+[PASS] romance-gate     romantic actions refused offline
+[PASS] archive-scope    ticket/other-guild rows never reach a member's recall
+[PASS] forget-memory    clear + forget remove profile facts and member file
+[PASS] exec-confirm     BAN queued for تأكيد; confirmed path executes
+…
+50/50 checks passed
+```
 
 ### المؤقتات والنسخ الاحتياطي
 
@@ -251,13 +308,9 @@ journalctl -u angelbot -n 30 --no-pager
 | `tools/selftest.py` | 50 فحصًا محليًا للاستيرادات والمخطط ومشغّلات FTS والذاكرة ونطاق الأرشيف وإحصاء الأوامر ومرشّح المخرجات. |
 | `pytest -q` | حزمة اختبارات الوحدة والانحدار للأمان والكاش والوسائط وقاعدة البيانات والنشر والوثائق. |
 | `tools/security_probe.py` | التحقق من صمود طبقات التفويض والتأكيد أمام محاولات الحقن. |
-| `tools/recall_probe.py` | اختبار استرجاع 10 حقائق عربية بصياغات مختلفة على قاعدة بيانات مؤقتة. |
+| `tools/recall_probe.py` | فحص دوال الاستدعاء بالكلمات المفتاحية في `angel/memory.py` على قاعدة بيانات مؤقتة. |
 | `tools/gate_checks.py` | الفحوص الثابتة المستوردة في بوابة التشغيل، بما فيها منع `shell=True`. |
 | `npx playwright test` (في `website/`) | اختبارات المتصفح الشاملة لصفحات الموقع والأوامر والتجاوب والثيمات والخصوصية. |
-
-![فحص الاستدعاء](docs/screenshots/recall-probe.svg)
-
-<p align="center"><sub>فحص الاستدعاء: عشر حقائق تجريبية وعشر صياغات أسئلة مختلفة تُمسح بعد انتهاء التشغيل.</sub></p>
 
 ## بوابات الجودة
 
@@ -269,7 +322,7 @@ journalctl -u angelbot -n 30 --no-pager
 | حزمة الاختبارات | `python -m pytest -q` | أي تراجع في سلوك البوت أو قاعدة البيانات أو النشر |
 | فحص الأسرار | `python scripts/scan_secrets.py` | تسريب أي مفاتيح أو رموز سرية في الملفات أو التاريخ |
 | اتساق الإصدار | `pytest tests/test_release_consistency.py` | اختلاف رقم الإصدار بين الكود وسجل التغييرات والموقع |
-| أصول الوثائق | `pytest tests/test_docs_assets.py` | انحراف الأشكال المولّدة عن المسارات الفعلية |
+| أصول الوثائق | `pytest tests/test_docs_assets.py` | أن تشير المخططات إلى وحدات موجودة فعلًا، وأن تكون كل لقطة مستخدمة |
 
 ## الأمان
 
