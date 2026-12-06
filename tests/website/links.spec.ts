@@ -8,6 +8,7 @@ import { expect, test } from '@playwright/test';
  * because no test followed links; the page looked perfect and the link was dead. Collect the hrefs
  * the browser actually sees, then ask the server for each one.
  */
+const SITE_ORIGIN = 'https://angel.aetherisnode.cloud';
 const pages = ['/', '/features/', '/commands/', '/permissions/', '/how-it-works/', '/security/', '/privacy/', '/faq/', '/changelog/', '/en/'];
 
 test('every internal link resolves', async ({ page, request }) => {
@@ -19,11 +20,11 @@ test('every internal link resolves', async ({ page, request }) => {
     );
     for (const href of hrefs) {
       if (!href || href.startsWith('#')) continue;
-      if (href.startsWith('http') && !href.startsWith('https://angel.aetherisnode.cloud')) continue;
       if (href.startsWith('mailto:') || href.startsWith('tel:')) continue;
-      const url = href.startsWith('https://angel.aetherisnode.cloud')
-        ? new URL(href).pathname + new URL(href).search
-        : href;
+      // Compare origins, not prefixes: `https://angel.aetherisnode.cloud.example` is external.
+      const absolute = /^https?:/.test(href) ? new URL(href) : null;
+      if (absolute && absolute.origin !== SITE_ORIGIN) continue;
+      const url = absolute ? absolute.pathname + absolute.search : href;
       seen.add(url);
     }
   }

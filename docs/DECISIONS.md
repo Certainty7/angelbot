@@ -7,6 +7,7 @@ Architectural choices behind AngelBot and the tradeoffs accepted for a single-ho
 - [ADR 0003](adr/0003-explicit-memory-no-profiling.md) — Explicit member memory without passive profiling.
 - [ADR 0004](adr/0004-static-site-ast-catalog.md) — Static website driven by build-time AST catalog generation.
 - [ADR 0005](adr/0005-public-api-music-stack.md) — Lazy public-API music stack with DAVE E2EE gate.
+- [ADR 0006](adr/0006-hostname-checks-not-substrings.md) — URL decisions use parsed hostnames, never substrings.
 
 ## Modular SQLite package behind a single facade
 

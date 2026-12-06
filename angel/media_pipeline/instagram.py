@@ -12,7 +12,14 @@ from typing import Any, Dict, List, Optional, Set, Tuple
 import aiohttp
 
 from ..config import _safe_gc_collect, logger
-from ..net import SharedByteBudget, get_shared_http_session, read_bounded_stream, safe_fetch_response, validate_ig_shortcode
+from ..net import (
+    SharedByteBudget,
+    get_shared_http_session,
+    is_allowed_hostname,
+    read_bounded_stream,
+    safe_fetch_response,
+    validate_ig_shortcode,
+)
 from .common import (
     MAX_JOB_BYTES,
     _dedupe_downloaded_slides,
@@ -98,6 +105,14 @@ def _decode_snapsave_eval(h: str, u: int, n: str, t: int, e: int) -> str:
   return urllib.parse.unquote(decoded_utf8)
 
 
+_APP_STORE_HOSTS = ("play.google.com", "apps.apple.com")
+
+
+def _is_app_store_link(href: str) -> bool:
+  """Download pages advertise their mobile apps; skip those links by host, not by substring."""
+  return is_allowed_hostname(href, _APP_STORE_HOSTS)
+
+
 async def _fetch_snapsave_instagram_slides(
     session: aiohttp.ClientSession, clean_ig_url: str, is_reel_url: bool
 ) -> List[Tuple[str, str]]:
@@ -112,7 +127,7 @@ async def _fetch_snapsave_instagram_slides(
       origin_host = (
           "https://snapsave.app"
           if is_snapsave_php
-          else ("https://snapsave.io" if "snapsave.io" in action_ep else "https://saveig.app")
+          else ("https://snapsave.io" if is_allowed_hostname(action_ep, ("snapsave.io",)) else "https://saveig.app")
       )
       headers = {
           "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
@@ -164,7 +179,7 @@ async def _fetch_snapsave_instagram_slides(
           for a_m in re.finditer(r'<a[^>]+href="([^"]+)"[^>]*>(.*?)</a>', chunk, re.IGNORECASE | re.DOTALL):
             href = _unescape_ig_url(a_m.group(1))
             inner = a_m.group(2).lower()
-            if not href.startswith("http") or "play.google.com" in href or "apps.apple.com" in href:
+            if not href.startswith("http") or _is_app_store_link(href):
               continue
             is_vid_link = ("video" in inner) or (".mp4" in href.lower()) or ("icon-dlvideo" in chunk and is_reel_url)
             dedup_key = href.split("?")[0]

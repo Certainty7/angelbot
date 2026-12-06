@@ -195,7 +195,7 @@ class TestYtDlpAndStreams(unittest.TestCase):
 
     def test_stream_url_dns_validation(self):
         async def _private_dns(host, _port):
-            return ["127.0.0.1"] if "nip.io" in host else ["93.184.216.34"]
+            return ["127.0.0.1"] if host.endswith(".nip.io") else ["93.184.216.34"]
 
         async def _run():
             ok = await validate_extracted_stream_url(

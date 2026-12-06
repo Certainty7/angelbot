@@ -150,6 +150,24 @@ class TestYouTubeFallback(unittest.IsolatedAsyncioTestCase):
             audio_source._is_safe_public_http_url = saved_precheck
         self.assertIn("yt-dlp exit 1", str(ctx.exception))
 
+    async def test_youtube_hint_follows_the_host_not_the_text(self):
+        """The cookie hint is for YouTube failures; a path that merely mentions youtube.com keeps its error."""
+        async def fail_ytdlp(*_args, **_kwargs):
+            raise audio_source.ResolveError("yt-dlp exit 1")
+
+        saved = audio_source._run_ytdlp
+        saved_precheck = audio_source._is_safe_public_http_url
+        audio_source._run_ytdlp = fail_ytdlp
+        audio_source._is_safe_public_http_url = lambda _url: True
+        try:
+            with self.assertRaises(audio_source.ResolveError) as ctx:
+                await audio_source.resolve("https://soundcloud.com/artist/youtube.com-tribute", timeout=1.0)
+        finally:
+            audio_source._run_ytdlp = saved
+            audio_source._is_safe_public_http_url = saved_precheck
+        self.assertIn("yt-dlp exit 1", str(ctx.exception))
+        self.assertNotIn("cookies", str(ctx.exception))
+
 
 if __name__ == "__main__":
     unittest.main()

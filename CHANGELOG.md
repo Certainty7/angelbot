@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Security
+
+- Replaced the remaining substring URL checks (Instagram app-store filter and endpoint origin, the YouTube error hint, and two test fixtures) with parsed-hostname checks, recorded as ADR 0006. GitHub code scanning (CodeQL) is enabled for every push and pull request.
+
 ## 1.1.0 - 2026-12-06
 
 Modular architecture decomposition, developer tooling, Mermaid diagrams with real screenshots, and dependency updates.
