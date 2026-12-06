@@ -1,12 +1,19 @@
 # Changelog
 
-## Unreleased
+## 1.1.1 - 2026-12-06
+
+Security hardening of URL handling, code scanning, and issue triage.
 
 ### Security
 
 - Instagram media links that only mention `play.google.com` or `apps.apple.com` in their path or query are no longer dropped as app-store links.
 - A non-YouTube URL whose path mentions `youtube.com` now reports its real error instead of the YouTube cookie hint.
 - URL decisions now compare parsed hostnames, never substrings ([ADR 0006](docs/adr/0006-hostname-checks-not-substrings.md)).
+
+### Project
+
+- GitHub code scanning (CodeQL) runs on every push and pull request.
+- New issues open through a form and start as `needs-triage`; the triage states are documented in `CONTRIBUTING.md`.
 
 ## 1.1.0 - 2026-12-06
 

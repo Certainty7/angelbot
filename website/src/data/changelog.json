@@ -6,6 +6,52 @@
   ],
   "releases": [
     {
+      "version": "1.1.1",
+      "date": "2026-12-06",
+      "summary": {
+        "en": "Security hardening of URL handling, code scanning, and issue triage.",
+        "ar": "تحصين معالجة الروابط، وتفعيل فحص الشيفرة، وتنظيم فرز البلاغات."
+      },
+      "sections": [
+        {
+          "title": {
+            "en": "Security",
+            "ar": "الأمان"
+          },
+          "items": [
+            {
+              "en": "Instagram media links that only mention `play.google.com` or `apps.apple.com` in their path or query are no longer dropped as app-store links.",
+              "ar": "لم تعد روابط الوسائط في إنستغرام تُستبعد لمجرد ورود `play.google.com` أو `apps.apple.com` في مسارها أو معاملاتها."
+            },
+            {
+              "en": "A non-YouTube URL whose path mentions `youtube.com` now reports its real error instead of the YouTube cookie hint.",
+              "ar": "صار الرابط غير التابع ليوتيوب، إذا ورد `youtube.com` في مساره، يعرض خطأه الحقيقي بدل تلميح ملفات تعريف الارتباط الخاص بيوتيوب."
+            },
+            {
+              "en": "URL decisions now compare parsed hostnames, never substrings ([ADR 0006](docs/adr/0006-hostname-checks-not-substrings.md)).",
+              "ar": "صارت قرارات الروابط تقارن اسم المضيف بعد التحليل، لا نصًّا جزئيًّا ([سجل القرار 0006](docs/adr/0006-hostname-checks-not-substrings.md))."
+            }
+          ]
+        },
+        {
+          "title": {
+            "en": "Project",
+            "ar": "المشروع"
+          },
+          "items": [
+            {
+              "en": "GitHub code scanning (CodeQL) runs on every push and pull request.",
+              "ar": "يعمل فحص الشيفرة في GitHub ‏(CodeQL) على كل دفع وكل طلب دمج."
+            },
+            {
+              "en": "New issues open through a form and start as `needs-triage`; the triage states are documented in `CONTRIBUTING.md`.",
+              "ar": "تُفتح البلاغات الجديدة عبر نموذج وتبدأ بتسمية `needs-triage`، ومراحل الفرز موثّقة في `CONTRIBUTING.md`."
+            }
+          ]
+        }
+      ]
+    },
+    {
       "version": "1.1.0",
       "date": "2026-12-06",
       "summary": {

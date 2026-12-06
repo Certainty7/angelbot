@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "1.1.0",
+  "version": "1.1.1",
   "license": "MIT",
   "license_url": "https://github.com/Certainty7/angelbot/blob/master/LICENSE",
   "repository": "https://github.com/Certainty7/angelbot",
@@ -8,11 +8,11 @@
   "default_branch": "master",
   "media_platforms": 4,
   "latest_release": {
-    "version": "1.1.0",
+    "version": "1.1.1",
     "date": "2026-12-06",
     "summary": {
-      "en": "Modular architecture decomposition, developer tooling, Mermaid diagrams with real screenshots, and dependency updates.",
-      "ar": "تحديث معماري شامل لتقسيم الوحدات المحورية، وتحسين أدوات التطوير، واعتماد مخططات Mermaid ولقطات حقيقية في الوثائق، مع ترقية الاعتماديات."
+      "en": "Security hardening of URL handling, code scanning, and issue triage.",
+      "ar": "تحصين معالجة الروابط، وتفعيل فحص الشيفرة، وتنظيم فرز البلاغات."
     }
   }
 }

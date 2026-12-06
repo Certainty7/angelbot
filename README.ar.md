@@ -6,7 +6,7 @@
 
 [**الموقع**](https://angel.aetherisnode.cloud/) · [English](README.md)
 
-[![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)](https://www.python.org/) [![discord.py](https://img.shields.io/badge/discord.py-2.7.1-5865F2?logo=discord&logoColor=white)](https://discordpy.readthedocs.io/) [![SQLite](https://img.shields.io/badge/SQLite-FTS5-003B57?logo=sqlite&logoColor=white)](https://www.sqlite.org/fts5.html) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE) [![Release](https://img.shields.io/badge/release-v1.1.0-E9A9B6)](https://github.com/Certainty7/angelbot/releases/tag/v1.1.0) [![CI](https://github.com/Certainty7/angelbot/actions/workflows/checks.yml/badge.svg?branch=master)](https://github.com/Certainty7/angelbot/actions/workflows/checks.yml)
+[![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)](https://www.python.org/) [![discord.py](https://img.shields.io/badge/discord.py-2.7.1-5865F2?logo=discord&logoColor=white)](https://discordpy.readthedocs.io/) [![SQLite](https://img.shields.io/badge/SQLite-FTS5-003B57?logo=sqlite&logoColor=white)](https://www.sqlite.org/fts5.html) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE) [![Release](https://img.shields.io/badge/release-v1.1.1-E9A9B6)](https://github.com/Certainty7/angelbot/releases/tag/v1.1.1) [![CI](https://github.com/Certainty7/angelbot/actions/workflows/checks.yml/badge.svg?branch=master)](https://github.com/Certainty7/angelbot/actions/workflows/checks.yml)
 
 [نظرة عامة](#نظرة-عامة) · [المزايا](#المزايا) · [مقارنة سريعة](#مقارنة-سريعة) · [البنية](#البنية) · [البدء السريع](#البدء-السريع) · [الإعدادات](#الإعدادات) · [الأوامر](#الأوامر) · [النشر](#النشر) · [الاختبار](#الاختبار) · [الأمان](#الأمان) · [المساهمة](#المساهمة)
 
@@ -362,7 +362,7 @@ journalctl -u angelbot -n 30 --no-pager
 
 ## الحالة
 
-يعمل AngelBot بالإصدار **v1.1.0** على Python 3.12 مع موقع توثيق مبني بـ Astro، والترحيب مفتوح بالبلاغات وطلبات التحسين.
+يعمل AngelBot بالإصدار **v1.1.1** على Python 3.12 مع موقع توثيق مبني بـ Astro، والترحيب مفتوح بالبلاغات وطلبات التحسين.
 
 ## المساهمة
 
