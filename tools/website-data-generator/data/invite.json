@@ -80,15 +80,15 @@
       "evidence": [
         "cogs/admin.py:206",
         "cogs/admin.py:185",
-        "angel/nl_router.py:335"
+        "angel/router/exec_actions.py:148"
       ]
     },
     {
       "permission": "manage_nicknames",
       "why": "Nickname changes requested by members",
       "evidence": [
-        "angel/nl_router.py:358",
-        "angel/nl_router.py:1485"
+        "angel/router/exec_actions.py:178",
+        "angel/router/commands.py:1056"
       ]
     },
     {
