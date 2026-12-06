@@ -53,35 +53,33 @@
 ```mermaid
 flowchart LR
   subgraph inbound["Inbound"]
+    direction TB
     bot["bot.py<br/>gateway events"]
     cogs["cogs/<br/>slash commands"]
   end
   subgraph decision["Decision"]
+    direction TB
     router["angel/router/<br/>natural-language router"]
     client["angel/client.py<br/>conversation"]
     brain["angel/brain.py<br/>model chain"]
-    authz["angel/authz.py<br/>permission + hierarchy"]
   end
-  subgraph state["State"]
+  subgraph guards["Guards"]
+    direction TB
+    authz["angel/authz.py<br/>permission + hierarchy"]
+    confirm["angel/confirmations.py<br/>60 s confirmation gate"]
+    filter["angel/output_filter.py<br/>outgoing filter"]
+  end
+  subgraph state["State and I/O"]
+    direction TB
     queue["angel/work_queue.py<br/>bounded writes"]
     db[("angel/db/<br/>SQLite WAL + FTS5")]
     media["angel/media_pipeline/<br/>social link resolvers"]
-  end
-  subgraph outbound["Outbound"]
-    confirm["angel/confirmations.py<br/>confirmation gate"]
-    filter["angel/output_filter.py<br/>outgoing filter"]
     net["angel/net.py<br/>SSRF-safe HTTP"]
   end
-  bot --> router
-  bot --> client
-  bot --> queue --> db
-  bot --> media --> net
-  cogs --> authz
-  router --> authz
-  router --> confirm --> authz
-  client --> db
-  client --> brain --> net
-  client --> filter
+  inbound --> decision
+  decision --> guards
+  inbound -- "archive writes" --> state
+  decision -- "recall, media, model calls" --> state
 ```
 
 تدخل أحداث ديسكورد عبر `bot.py` إلى `angel/client.py` وحزمة `angel/router/` خلف الواجهة `angel/nl_router.py`، وتشترك الأوامر النصية وأوامر السلاش في نفس طبقات التفويض والتسلسل الرتبي وبوابة التأكيد في `angel/authz.py` و`angel/confirmations.py`.
@@ -89,22 +87,17 @@ flowchart LR
 ### مسار الرسالة
 
 ```mermaid
-flowchart TD
-  msg(["Discord message"]) --> silent{"Channel silenced<br/>by the owner?"}
-  silent -- yes --> stop(["No reply"])
-  silent -- no --> archive[("Archive write<br/>work_queue → angel/db/<br/>skipped after /data delete")]
-  archive --> trig{"Custom phrase<br/>trigger?"}
-  trig -- yes --> act["Run bound action<br/>angel/router/triggers.py"]
-  trig -- no --> links{"Social link?"}
-  links -- yes --> media["Resolve and attach media<br/>angel/media_pipeline/"]
-  links -- no --> addressed{"Addressed to Angel?"}
-  addressed -- no --> stop
-  addressed -- yes --> nl{"Natural-language command?<br/>angel/router/commands.py"}
-  nl -- "reversible, e.g. timeout" --> run["Execute after permission<br/>and hierarchy check"]
-  nl -- "irreversible, e.g. ban, purge" --> gate{"Same member confirms<br/>in channel within 60 s?"}
-  gate -- yes --> run
-  gate -- no --> drop(["Expired, nothing runs"])
-  nl -- no --> chat["Recall archive + pinned notes<br/>model chain angel/brain.py"]
+flowchart LR
+  msg(["Discord message"]) --> archive[("Archive<br/>angel/db/")]
+  archive --> route{"Route"}
+  route -- "phrase trigger" --> act["Bound action<br/>angel/router/triggers.py"]
+  route -- "social link" --> media["Fetch media<br/>angel/media_pipeline/"]
+  route -- "addressed to Angel" --> nl{"Command?<br/>angel/router/commands.py"}
+  nl -- "reversible" --> run["Execute after<br/>permission check"]
+  nl -- "irreversible" --> gate{"Confirmed in<br/>channel within 60 s?"}
+  gate -- "yes" --> run
+  gate -- "no" --> drop(["Expires, nothing runs"])
+  nl -- "conversation" --> chat["Recall + model chain<br/>angel/brain.py"]
   chat --> out["Outgoing filter<br/>angel/output_filter.py"] --> reply(["Reply"])
 ```
 
