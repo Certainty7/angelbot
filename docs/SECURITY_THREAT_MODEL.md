@@ -63,7 +63,7 @@ server-side processing is the build.
 
 | Risk | Reason | Mitigation |
 |---|---|---|
-| `hashlib.md5` used as a content-dedupe key (`angel/media.py:772`) | not a security primitive here; it compares image bytes inside one process | documented, `usedforsecurity=False` is the honest label if the file is next touched |
+| `hashlib.md5` used as a content-dedupe key (`angel/media_pipeline/common.py`) | not a security primitive here; it compares image bytes inside one process | documented, `usedforsecurity=False` is explicitly set at the call site |
 | Video transcode writes under a private temp dir | fixed: `tempfile.mkdtemp` with mode 0700 per transcode, removed in `finally` | none |
 | Bot has 16 Discord permissions including `manage_roles` | functional requirement (autorole, reaction roles) | justified call-site by call-site in `invite.json`; no Administrator |
 | The URL guard resolves the name and the HTTP client resolves it again | fixed for aiohttp by `SafeAsyncResolver` (checked at connect); FFmpeg/yt-dlp still resolve on their own, so the host egress firewall remains the second line of defence | restrict outbound host egress to public addresses at the host firewall ([`docs/LIVE_VERIFICATION.md`](LIVE_VERIFICATION.md)) |
