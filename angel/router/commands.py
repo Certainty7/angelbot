@@ -1064,7 +1064,8 @@ async def _handle_channels_and_roles(
 
 async def _handle_messages_warnings_and_moderation(
     bot, message, author, guild: discord.Guild, mistress: bool, target_member: Optional[discord.Member], cmd_body: str, cmd_lower: str
-) -> bool:
+) -> Optional[bool]:
+    """`True` handled, `False` stop routing (a denied pin must not reach later handlers), `None` not mine."""
     if message.reference and message.reference.message_id:
         if any(k in cmd_lower for k in ("ثبتي", "فكي التثبيت", "الغي التثبيت", "شيلي التثبيت")):
             if not (mistress or author.guild_permissions.manage_messages):
@@ -1327,7 +1328,7 @@ async def _handle_messages_warnings_and_moderation(
         ))
         return True
 
-    return False
+    return None
 
 
 async def _handle_channel_toggles_and_community(
@@ -1541,8 +1542,9 @@ async def try_execute_natural_command(
         return True
     if await _handle_channels_and_roles(bot, message, author, guild, mistress, target_member, cmd_body, cmd_lower):
         return True
-    if await _handle_messages_warnings_and_moderation(bot, message, author, guild, mistress, target_member, cmd_body, cmd_lower):
-        return True
+    moderation = await _handle_messages_warnings_and_moderation(bot, message, author, guild, mistress, target_member, cmd_body, cmd_lower)
+    if moderation is not None:
+        return moderation
     if await _handle_channel_toggles_and_community(bot, message, author, guild, mistress, cmd_body, cmd_lower):
         return True
 
