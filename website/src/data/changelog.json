@@ -1,0 +1,91 @@
+{
+  "schema": 1,
+  "source": [
+    "CHANGELOG.md",
+    "CHANGELOG.ar.md"
+  ],
+  "releases": [
+    {
+      "version": "1.0.0",
+      "date": "2026-12-06",
+      "summary": {
+        "en": "Initial public release of AngelBot for Python 3.12 with its companion bilingual Astro documentation site.",
+        "ar": "الإصدار العام الأول من مشروع AngelBot لبيئة Python 3.12 مع موقع التوثيق الثابت ثنائي اللغة المبني بـ Astro."
+      },
+      "sections": [
+        {
+          "title": {
+            "en": "Core and architecture",
+            "ar": "النواة والمعمارية"
+          },
+          "items": [
+            {
+              "en": "Built a single-process Discord bot runtime with modular SQLite storage backed by WAL mode and FTS5 full-text search across schema, archive, memory, and community domains.",
+              "ar": "بناء نواة تشغيل أحادية العملية تعتمد على قاعدة SQLite بوضع WAL وفهرس البحث النصي FTS5 ضمن وحدات متخصصة للمخطط والأرشيف والذاكرة وأدوات المجتمع."
+            },
+            {
+              "en": "Added a 50-check offline startup gate alongside static safety checks covering package imports, schema migrations, FTS5 triggers, command registration, and subprocess safety.",
+              "ar": "تضمين بوابة تحقق محلية تضم خمسين فحصًا قبل التشغيل إلى جانب فحوص السلامة الثابتة للاستيرادات والترحيلات ومشغّلات FTS5 وتسجيل الأوامر واستدعاءات العمليات الفرعية."
+            },
+            {
+              "en": "Configured free-tier Gemini model fallback with daily USD spend tracking, automatic rate-limit cooldown, and rate-limited channel autonomy within configurable quiet hours.",
+              "ar": "دعم التدرج التلقائي بين نماذج Gemini من الطبقة المجانية مع تتبع حد الإنفاق اليومي والتبريد التلقائي والاستقلالية المحكومة بساعات الهدوء."
+            }
+          ]
+        },
+        {
+          "title": {
+            "en": "Moderation and privacy",
+            "ar": "الإشراف والخصوصية"
+          },
+          "items": [
+            {
+              "en": "Implemented a uniform 60-second in-channel confirmation gate across slash commands, natural language requests, custom triggers, and model-proposed actions for irreversible moderation (`purge`, `ban`, `clear_warnings`), re-checking caller permissions and role hierarchy at execution time.",
+              "ar": "فرض بوابة تأكيد داخل القناة خلال 60 ثانية لجميع مسارات الإجراءات غير القابلة للتراجع (مسح الرسائل والحظر ومسح الإنذارات) عبر أوامر السلاش واللغة الطبيعية والمشغّلات واقتراحات النموذج مع إعادة فحص الصلاحيات والتسلسل الرتبي لحظة التنفيذ."
+            },
+            {
+              "en": "Scoped server message archive recall strictly to channels readable by the requester while keeping direct messages isolated from guild search.",
+              "ar": "حصر البحث في أرشيف السيرفر بالقنوات التي يملك السائل صلاحية قراءتها مع استبعاد الرسائل الخاصة تمامًا من الأرشيف العام."
+            },
+            {
+              "en": "Provided explicit member-controlled memory (`/memory pin`, `/memory forget`, `/data view`, `/data delete`) with SQL-level opt-out enforcement across all write paths.",
+              "ar": "توفير إدارة ذاكرة صريحة يتحكم بها العضو عبر أوامر `/memory pin` و`/memory forget` و`/data view` و`/data delete` مع فرض التحقق من خيار الإيقاف التلقائي داخل استعلامات SQL نفسها."
+            }
+          ]
+        },
+        {
+          "title": {
+            "en": "Media and voice",
+            "ar": "الوسائط والصوت"
+          },
+          "items": [
+            {
+              "en": "Added bounded social media link resolution for TikTok, X, Instagram, and Reddit with `yt-dlp` fallback, automatic temp-file cleanup, magic-byte image validation, and SSRF-safe DNS and redirect checks.",
+              "ar": "معالجة روابط الوسائط لمنصات TikTok وX وInstagram وReddit عبر الواجهات العامة أو `yt-dlp` بديلًا، مع التحقق من عناوين الشبكة وحذف الملفات المؤقتة وفحص التواقيع الثنائية للصور."
+            },
+            {
+              "en": "Integrated lazy-loaded Discord voice playback (`/play`, `/skip`, `/queue`, `/playlist`) with DAVE E2EE readiness verification and SoundCloud/YouTube support.",
+              "ar": "دعم تشغيل الصوتيات عبر أوامر `/play` و`/skip` و`/queue` و`/playlist` بالتحميل عند الطلب مع فحص جاهزية تشفير الصوت DAVE ودعم SoundCloud ويوتيوب."
+            }
+          ]
+        },
+        {
+          "title": {
+            "en": "Community and documentation",
+            "ar": "أدوات المجتمع والتوثيق"
+          },
+          "items": [
+            {
+              "en": "Included server moderation, XP and rank cards, reputation, giveaways, ticket panels, polls, AFK status, snipe/editsnipe, sticky messages, autorole, and auto-replies across 71 commands.",
+              "ar": "توفير أدوات إدارة السيرفر ونقاط الخبرة والسمعة والسحوبات والتذاكر والاستطلاعات وحالة الغياب والرسائل المثبتة والرتبة التلقائية والردود التلقائية عبر 71 أمرًا."
+            },
+            {
+              "en": "Published bilingual English and Arabic documentation, architectural guides, security policy, and an automated build pipeline generating the website catalogue and invite permissions directly from source.",
+              "ar": "نشر وثائق ثنائية اللغة بالعربية الفصحى والإنجليزية وخرائط البنية وسياسة الأمان مع توليد بيانات الموقع وصلاحيات الدعوة تلقائيًا من الشيفرة المصدرية."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

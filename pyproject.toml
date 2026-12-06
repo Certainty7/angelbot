@@ -1,0 +1,16 @@
+# Note: requirements.txt remains the pinned runtime dependency manifest enforced by
+# tools/gate_checks.py::requirements_match_venv.
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+norecursedirs = ["node_modules", ".venv", "venv", ".git"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 120
+exclude = [".venv", "venv", "website", "docs"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F"]
+ignore = ["E501"]

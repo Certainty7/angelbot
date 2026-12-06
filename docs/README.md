@@ -1,0 +1,19 @@
+# Documentation index
+
+Reference documentation, architectural notes, and operational guides for AngelBot and its static website.
+
+## Core documentation
+
+- [../ARCHITECTURE.md](../ARCHITECTURE.md) — Python package/cog layout, client access rules, and offline gates.
+- [ARCHITECTURE.md](ARCHITECTURE.md) — System components, request path, static hosting, and trust boundaries.
+- [COMMANDS.md](COMMANDS.md) — Full slash-command and context-menu reference with parameters and permissions.
+- [DATA_MODEL.md](DATA_MODEL.md) — SQLite schema, retention rules, and `/data delete` coverage.
+- [MEMORY.md](MEMORY.md) — What Angel stores, what it refuses to infer, and member erasure controls.
+- [GALLERY.md](GALLERY.md) — Social media gallery extraction behavior per platform.
+- [DECISIONS.md](DECISIONS.md) — Product and architectural decisions with tradeoffs.
+- [SECURITY_THREAT_MODEL.md](SECURITY_THREAT_MODEL.md) — Assets, trust boundaries, threats, and residual risk.
+- [LIVE_VERIFICATION.md](LIVE_VERIFICATION.md) — Owner-operated live checks (DAVE voice, YouTube, production host).
+- [WEBSITE_ARCHITECTURE.md](WEBSITE_ARCHITECTURE.md) — Static Astro website pipeline and AST command generator.
+- [WEBSITE_DEPLOYMENT.md](WEBSITE_DEPLOYMENT.md) — Public deployment overview for the static website.
+- [WEBSITE_SECURITY.md](WEBSITE_SECURITY.md) — Security headers and static-host guarantees.
+- [screenshots/](screenshots/) — Generated SVG architecture and pipeline diagrams used in the READMEs.

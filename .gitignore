@@ -1,0 +1,33 @@
+.env
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+__pycache__/
+*.db
+*.db-shm
+*.db-wal
+backups/
+*.pyc
+tools/metrics.log
+cookies.txt
+stage/
+.env.bak.*
+.env.batch
+
+# website toolchain (build output is never committed; Cloudflare Pages builds it)
+node_modules/
+website/node_modules/
+website/dist/
+website/.astro/
+website/playwright-report/
+website/test-results/
+website/qa/lighthouse/
+tests/website/test-results/
+tests/website/playwright-report/
+
+# crash dumps and local bundles never belong in the repo
+core
+core.*
+*.bundle

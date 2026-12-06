@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Security Vulnerability / الإبلاغ عن ثغرة أمنية
+    url: https://github.com/Certainty7/angelbot/blob/master/SECURITY.md
+    about: Report security issues privately instead of opening a public issue.
+  - name: Documentation & Command Reference / الوثائق ومرجع الأوامر
+    url: https://angel.aetherisnode.cloud/
+    about: Browse documentation, commands, and privacy details on the Angel website.
