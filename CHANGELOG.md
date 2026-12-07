@@ -8,7 +8,7 @@ Security hardening of URL handling, code scanning, and issue triage.
 
 - Instagram media links that only mention `play.google.com` or `apps.apple.com` in their path or query are no longer dropped as app-store links.
 - A non-YouTube URL whose path mentions `youtube.com` now reports its real error instead of the YouTube cookie hint.
-- URL decisions now compare parsed hostnames, never substrings ([ADR 0006](docs/adr/0006-hostname-checks-not-substrings.md)).
+- URL decisions now compare parsed hostnames, never substrings (ADR 0006).
 
 ### Project
 

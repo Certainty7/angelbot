@@ -28,8 +28,8 @@
               "ar": "صار الرابط غير التابع ليوتيوب، إذا ورد `youtube.com` في مساره، يعرض خطأه الحقيقي بدل تلميح ملفات تعريف الارتباط الخاص بيوتيوب."
             },
             {
-              "en": "URL decisions now compare parsed hostnames, never substrings ([ADR 0006](docs/adr/0006-hostname-checks-not-substrings.md)).",
-              "ar": "صارت قرارات الروابط تقارن اسم المضيف بعد التحليل، لا نصًّا جزئيًّا ([سجل القرار 0006](docs/adr/0006-hostname-checks-not-substrings.md))."
+              "en": "URL decisions now compare parsed hostnames, never substrings (ADR 0006).",
+              "ar": "صارت قرارات الروابط تقارن اسم المضيف بعد التحليل، لا نصًّا جزئيًّا (سجل القرار 0006)."
             }
           ]
         },
