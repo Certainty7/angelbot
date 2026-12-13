@@ -5,7 +5,7 @@ import re
 
 import discord
 
-from angel.config import can_moderate_member, is_mistress, logger
+from angel.config import can_moderate_member, has_effective_perm, is_mistress, logger
 from angel.confirmations import queue_confirmation
 from angel.persona import angel_spontaneous_confirm
 
@@ -162,9 +162,13 @@ async def try_execute_custom_action_trigger(bot, message: discord.Message) -> bo
             return True
 
         if act == "purge":
+            if not has_effective_perm(message.channel, author, manage_messages=True):
+                await safe_reply_proxy(message, "⚡ لا تملك صلاحية مسح الرسائل في هذه القناة.")
+                return True
+
             async def _run_trigger_purge(confirm_message, _limit=max(1, min(100, pval)), _reply=custom_reply, bot=bot):
                 actor = confirm_message.author
-                if not (is_mistress(actor) or getattr(actor.guild_permissions, "manage_messages", False)):
+                if not has_effective_perm(confirm_message.channel, actor, manage_messages=True):
                     return "🚫 ما نفذت المسح: صلاحيتك تغيّرت."
                 try:
                     deleted = await confirm_message.channel.purge(limit=_limit + 1)

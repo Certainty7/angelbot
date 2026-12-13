@@ -24,11 +24,26 @@ BOT_ID = 555
 GUILD_ID = 1
 
 
+class _RoleValue:
+    def __init__(self, position):
+        self.position = position
+        self.id = position
+
+    def __ge__(self, other):
+        return self.position >= other.position
+
+    def __gt__(self, other):
+        return self.position > other.position
+
+    def __lt__(self, other):
+        return self.position < other.position
+
+    def __le__(self, other):
+        return self.position <= other.position
+
+
 def _role(position):
-    role = MagicMock()
-    role.position = position
-    role.id = position
-    return role
+    return _RoleValue(position)
 
 
 def _member(uid, position=50):
@@ -57,6 +72,8 @@ def _channel(cid, guild, name):
     channel.mention = f"<#{cid}>"
     channel.edit = AsyncMock()
     channel.delete = AsyncMock()
+    channel.clone = AsyncMock(return_value=channel)
+    channel.purge = AsyncMock(return_value=[])
     channel.set_permissions = AsyncMock()
     channel.permissions_for = MagicMock(return_value=discord.Permissions.all())
     channel.overwrites_for = MagicMock(
@@ -235,3 +252,185 @@ class FrozenTargetTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ConfirmationPinningTest(FrozenTargetTest):
+    def test_exec_delete_channel_uses_frozen_channel_not_re_resolved(self):
+        async def _go():
+            general = _channel(11, None, "general")
+            alpha = _channel(21, None, "alpha")
+            beta = _channel(22, None, "beta")
+            guild = _guild([general, alpha, beta])
+            general.guild = alpha.guild = beta.guild = guild
+            author = _member(AUTHOR_ID)
+            bot = _bot()
+            message = _message(author, general, "احذفي روم alpha [EXEC: DELETE_CHANNEL|name=alpha]")
+            outcome = await self._queue(
+                action_cmd="DELETE_CHANNEL|name=alpha", content=message.content,
+                guild=guild, message=message, bot=bot,
+            )
+            self.assertEqual(outcome, "queued")
+            # Re-resolution by name would now pick beta; the frozen id must still be alpha.
+            alpha.name = "gamma"
+            beta.name = "alpha"
+            guild.text_channels = [general, beta, alpha]
+            sent = await self._confirm(guild, general, author, bot)
+            return alpha, beta, sent
+
+        alpha, beta, sent = asyncio.run(_go())
+        alpha.delete.assert_awaited_once()
+        beta.delete.assert_not_called()
+        self.assertTrue(sent)
+
+    def test_exec_kick_ban_timeout_use_frozen_member_not_re_resolved(self):
+        for action, method in (("KICK", "kick"), ("BAN", "ban"), ("TIMEOUT", "timeout")):
+            with self.subTest(action=action):
+                async def _go(action=action, method=method):
+                    general = _channel(11, None, "general")
+                    guild = _guild([general])
+                    general.guild = guild
+                    author = _member(AUTHOR_ID)
+                    target_a = _member(77, position=10)
+                    target_b = _member(78, position=10)
+                    bot = _bot()
+                    cmd = f"{action}|minutes=5" if action == "TIMEOUT" else action
+                    content = f"نفذي {action} <@77> [EXEC: {action}]"
+                    message = _message(author, general, content, mentions=[target_a])
+                    outcome = await self._queue(
+                        action_cmd=cmd, content=content, guild=guild, message=message, bot=bot
+                    )
+                    self.assertEqual(outcome, "queued")
+                    message.mentions = [target_b]
+                    guild.get_member = MagicMock(
+                        side_effect=lambda uid: target_a if uid == target_a.id else None
+                    )
+                    await self._confirm(guild, general, author, bot)
+                    return target_a, target_b
+
+                target_a, target_b = asyncio.run(_go())
+                getattr(target_a, method).assert_awaited_once()
+                getattr(target_b, method).assert_not_called()
+
+    def test_exec_channel_mutations_refuse_when_actor_loses_channel_perm(self):
+        cases = [
+            ("DELETE_CHANNEL|name=target", "احذفي روم target"),
+            ("RENAME_CHANNEL|name=target", "غيري اسم الروم target"),
+            ("CLONE_CHANNEL|name=target", "انسخي الروم target"),
+            ("SET_TOPIC|name=target|topic=hello", "خلي وصف الروم hello"),
+            ("LOCK", "اقفلي الروم"),
+            ("SLOWMODE|seconds=5", "سلو مود"),
+            ("PURGE|value=5", "امسحي الرسائل"),
+        ]
+        for action_cmd, content in cases:
+            with self.subTest(action=action_cmd):
+                async def _go(action_cmd=action_cmd, content=content):
+                    general = _channel(11, None, "target")
+                    guild = _guild([general])
+                    general.guild = guild
+                    state = {"allow": True}
+
+                    def _perms(member):
+                        if getattr(member, "id", None) == AUTHOR_ID:
+                            return discord.Permissions(
+                                manage_channels=state["allow"],
+                                manage_messages=state["allow"],
+                                view_channel=True, send_messages=True,
+                            )
+                        return discord.Permissions.all()
+
+                    general.permissions_for = MagicMock(side_effect=_perms)
+                    author = _member(AUTHOR_ID)
+                    bot = _bot()
+                    message = _message(author, general, content)
+                    outcome = await self._queue(
+                        action_cmd=action_cmd, content=content,
+                        guild=guild, message=message, bot=bot,
+                    )
+                    self.assertEqual(outcome, "queued")
+                    state["allow"] = False
+                    await self._confirm(guild, general, author, bot)
+                    return general
+
+                channel = asyncio.run(_go())
+                channel.delete.assert_not_called()
+                channel.edit.assert_not_called()
+                channel.clone.assert_not_called()
+                channel.set_permissions.assert_not_called()
+                channel.purge.assert_not_called()
+
+
+class NlDeleteChannelConfirmationTest(unittest.TestCase):
+    def _guild(self, channels):
+        guild = _guild(channels)
+        for c in channels:
+            c.guild = guild
+        guild.get_channel = MagicMock(side_effect=lambda cid: {c.id: c for c in channels}.get(cid))
+        return guild
+
+    async def _queue(self, guild, channel, alpha, author, bot):
+        message = _message(
+            author, channel, "انجل احذفي روم", channel_mentions=[alpha]
+        )
+        with mock.patch.object(nl_router, "safe_reply", AsyncMock()):
+            return await nl_router.try_execute_natural_command(
+                bot, message, message.content
+            )
+
+    async def _confirm(self, guild, channel, author, bot):
+        message = _message(author, channel, "تأكيد")
+        with mock.patch.object(nl_router, "safe_reply", AsyncMock()):
+            return await nl_router.try_execute_natural_command(bot, message, "تأكيد")
+
+    def test_nl_delete_channel_requires_confirmation_and_freezes_target(self):
+        async def _go():
+            general = _channel(11, None, "general")
+            alpha = _channel(21, None, "alpha")
+            guild = self._guild([general, alpha])
+            author = _member(AUTHOR_ID, position=20)
+            bot = _bot()
+            handled = await self._queue(guild, general, alpha, author, bot)
+            self.assertTrue(handled)
+            alpha.delete.assert_not_called()
+            self.assertEqual(len(bot.pending_confirm), 1)
+            await self._confirm(guild, general, author, bot)
+            return alpha
+
+        alpha = asyncio.run(_go())
+        alpha.delete.assert_awaited_once()
+
+    def test_nl_delete_channel_fails_closed_if_target_vanishes(self):
+        async def _go():
+            general = _channel(11, None, "general")
+            alpha = _channel(21, None, "alpha")
+            guild = self._guild([general, alpha])
+            author = _member(AUTHOR_ID, position=20)
+            bot = _bot()
+            await self._queue(guild, general, alpha, author, bot)
+            guild.text_channels = [general]
+            guild.get_channel = MagicMock(
+                side_effect=lambda cid: {general.id: general}.get(cid)
+            )
+            await self._confirm(guild, general, author, bot)
+            return alpha
+
+        alpha = asyncio.run(_go())
+        alpha.delete.assert_not_called()
+
+    def test_nl_delete_channel_rechecks_actor_permission_at_confirm(self):
+        async def _go():
+            general = _channel(11, None, "general")
+            alpha = _channel(21, None, "alpha")
+            guild = self._guild([general, alpha])
+            author = _member(AUTHOR_ID, position=20)
+            bot = _bot()
+            await self._queue(guild, general, alpha, author, bot)
+            alpha.permissions_for = MagicMock(
+                side_effect=lambda member: (
+                    discord.Permissions.none() if member.id == AUTHOR_ID else discord.Permissions.all()
+                )
+            )
+            await self._confirm(guild, general, author, bot)
+            return alpha
+
+        alpha = asyncio.run(_go())
+        alpha.delete.assert_not_called()

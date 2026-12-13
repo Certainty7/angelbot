@@ -19,22 +19,24 @@ from typing import Any, Dict, List, Optional, Tuple
 from .config import BASE_DIR, logger
 from .net import (
     get_ytdlp_semaphore,
-    is_allowed_hostname,
     is_valid_http_url_syntax,
     safe_fetch_text,
     validate_extracted_stream_url,
 )
 from .images import _is_safe_public_http_url
-from .downloader import _find_youtube_cookies_file, read_bounded_subprocess_stdout
+from .downloader import (
+    _find_youtube_cookies_file,
+    _is_safe_cookie_target,
+    read_bounded_subprocess_stdout,
+    subprocess_session_kwargs,
+    terminate_process_tree,
+)
 
 YTDLP = os.path.join(BASE_DIR, "venv", "bin", "yt-dlp")
 DENO = "/usr/local/bin/deno"
 DEFAULT_TIMEOUT = 30.0
 MAX_DURATION = 6 * 3600  # a 6-hour stream is a mistake, not a request
 MAX_YTDLP_STDOUT_BYTES = 2 * 1024 * 1024
-
-# Cookies are operator credentials: only the YouTube media pages ever receive them.
-_COOKIE_DOMAINS = ("youtube.com", "youtu.be", "music.youtube.com")
 
 # Search order: SoundCloud, then a direct URL, then YouTube.
 SEARCH_SOURCES: Tuple[Tuple[str, str], ...] = (("SoundCloud", "scsearch"), ("YouTube", "ytsearch"))
@@ -57,7 +59,7 @@ def _build_args(target: str, *, json_flag: str = "-j", extra: Optional[List[str]
   if extra:
     args += list(extra)
   cookie_file = _find_youtube_cookies_file()
-  if cookie_file and is_valid_http_url_syntax(target) and is_allowed_hostname(target, _COOKIE_DOMAINS):
+  if cookie_file and is_valid_http_url_syntax(target) and _is_safe_cookie_target(target):
     args += ["--cookies", cookie_file]
   args += ["--", target]
   return args
@@ -195,6 +197,7 @@ async def _run_ytdlp(args: List[str], timeout: float) -> str:
         *args,
         stdout=asyncio.subprocess.PIPE,
         stderr=asyncio.subprocess.PIPE,
+        **subprocess_session_kwargs(),
     )
     try:
       out = await read_bounded_subprocess_stdout(proc, max_bytes=MAX_YTDLP_STDOUT_BYTES, timeout=timeout)
@@ -202,6 +205,13 @@ async def _run_ytdlp(args: List[str], timeout: float) -> str:
       raise ResolveError(f"timed out after {timeout:.0f}s")
     except ValueError:
       raise ResolveError("extractor output too large")
+    finally:
+      if proc.returncode is None:
+        terminate_process_tree(proc)
+        try:
+          asyncio.get_running_loop().create_task(proc.wait())
+        except RuntimeError:
+          pass
   if proc.returncode != 0:
     raise ResolveError(f"yt-dlp exit {proc.returncode}")
   return (out or b"").decode("utf-8", "replace")

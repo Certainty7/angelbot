@@ -13,7 +13,7 @@ import aiohttp
 
 from ..config import _safe_gc_collect, yt_dlp
 from ..downloader import run_ytdlp_json
-from ..net import SharedByteBudget, get_shared_http_session, read_bounded_stream, safe_fetch_response
+from ..net import SharedByteBudget, get_shared_http_session, safe_fetch_response
 from .common import (
     MAX_JOB_BYTES,
     _ensure_discord_playable_mp4,
@@ -109,12 +109,18 @@ async def extract_tiktok_media_items(
             await asyncio.sleep(1.05 - elapsed)
           _LAST_TIKWM_CALL_AT = time.monotonic()
         api_url = f"https://www.tikwm.com/api/?url={urllib.parse.quote(resolved_url)}&hd=0"
-        async with session.get(api_url, headers={"User-Agent": "Mozilla/5.0 AngelBot/10.0"}, timeout=aiohttp.ClientTimeout(total=8)) as resp:
-          if resp.status == 200:
-            _raw = await read_bounded_stream(resp, max_bytes=2 * 1024 * 1024)
-            data = json.loads(_raw.decode("utf-8", "replace")) if _raw else None
-            if isinstance(data, dict) and data.get("code") == 0 and isinstance(data.get("data"), dict):
-              return data["data"]
+        _final_u, status, _ctype, _raw = await safe_fetch_response(
+            api_url,
+            allowed_domains=("tikwm.com",),
+            max_bytes=2 * 1024 * 1024,
+            headers={"User-Agent": "Mozilla/5.0 AngelBot/10.0"},
+            session=session,
+            timeout=aiohttp.ClientTimeout(total=8),
+        )
+        if status == 200 and _raw:
+          data = json.loads(_raw.decode("utf-8", "replace"))
+          if isinstance(data, dict) and data.get("code") == 0 and isinstance(data.get("data"), dict):
+            return data["data"]
         if attempt == 0:
           await asyncio.sleep(1.1)
       except Exception:
@@ -168,10 +174,16 @@ async def extract_tiktok_media_items(
       f"https://api.tiklydown.eu.org/api/download/v3?url={urllib.parse.quote(resolved_url)}",
   ):
     try:
-      async with session.get(tikly_ep, headers={"User-Agent": "Mozilla/5.0"}, timeout=aiohttp.ClientTimeout(total=6.5)) as tresp:
-        if tresp.status == 200:
-          _t_bytes = await read_bounded_stream(tresp, max_bytes=2 * 1024 * 1024)
-          tdata = json.loads(_t_bytes.decode("utf-8", "replace")) if _t_bytes else None
+      _final_u, tstatus, _tctype, _t_bytes = await safe_fetch_response(
+          tikly_ep,
+          allowed_domains=("tiklydown.eu.org",),
+          max_bytes=2 * 1024 * 1024,
+          headers={"User-Agent": "Mozilla/5.0"},
+          session=session,
+          timeout=aiohttp.ClientTimeout(total=6.5),
+      )
+      if tstatus == 200 and _t_bytes:
+          tdata = json.loads(_t_bytes.decode("utf-8", "replace"))
           if isinstance(tdata, dict):
             res_obj = tdata.get("result") if isinstance(tdata.get("result"), dict) else tdata
             t_title = (res_obj.get("title") or res_obj.get("desc") or "").strip()[:180]

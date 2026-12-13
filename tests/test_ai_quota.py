@@ -99,3 +99,73 @@ class GuildQuotaTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ChatQuotaAndScopeTest(unittest.TestCase):
+    def _chat_interaction(self, *, guild=True, owner=False):
+        interaction = _interaction(_member(42 if owner else 7))
+        interaction.channel_id = 777
+        interaction.guild = MagicMock() if guild else None
+        if guild:
+            interaction.guild.id = 1
+        return interaction
+
+    def _chat_bot(self):
+        bot = _bot()
+        turn = MagicMock()
+        turn.text = "hi"
+        turn.gif_bytes = None
+        turn.gif_url = None
+        turn.image_bytes = None
+        bot.handle_conversation = AsyncMock(return_value=turn)
+        bot.commit_turn = AsyncMock(return_value="none")
+        bot.db.refund_guild_ai_quota = AsyncMock()
+        bot.get_harem_title = MagicMock(return_value=None)
+        return bot
+
+    def test_chat_passes_channel_id_and_guild_to_handle_conversation(self):
+        bot = self._chat_bot()
+        cog = AiChat(bot)
+        interaction = self._chat_interaction()
+
+        asyncio.run(AiChat.chat_cmd.callback(cog, interaction, "hello"))
+
+        kwargs = bot.handle_conversation.await_args.kwargs
+        self.assertEqual(kwargs["channel_id"], 777)
+        self.assertIs(kwargs["guild"], interaction.guild)
+
+    def test_chat_refuses_when_guild_quota_exhausted(self):
+        bot = self._chat_bot()
+        bot.db.consume_guild_ai_quota = AsyncMock(return_value=(False, 40))
+        cog = AiChat(bot)
+        interaction = self._chat_interaction()
+
+        asyncio.run(AiChat.chat_cmd.callback(cog, interaction, "hello"))
+
+        interaction.response.send_message.assert_awaited()
+        self.assertTrue(interaction.response.send_message.await_args.kwargs.get("ephemeral"))
+        bot.handle_conversation.assert_not_awaited()
+
+    def test_chat_refunds_guild_quota_on_ai_error(self):
+        from angel.brain import AIServiceError
+
+        bot = self._chat_bot()
+        bot.handle_conversation = AsyncMock(side_effect=AIServiceError("fail"))
+        cog = AiChat(bot)
+        interaction = self._chat_interaction()
+
+        asyncio.run(AiChat.chat_cmd.callback(cog, interaction, "hello"))
+
+        bot.db.consume_guild_ai_quota.assert_awaited_once_with(1)
+        bot.db.refund_guild_ai_quota.assert_awaited_once_with(1)
+
+    def test_chat_skips_guild_quota_in_dm_and_for_owner(self):
+        for guild, owner in ((False, False), (True, True)):
+            with self.subTest(guild=guild, owner=owner):
+                bot = self._chat_bot()
+                cog = AiChat(bot)
+                interaction = self._chat_interaction(guild=guild, owner=owner)
+
+                asyncio.run(AiChat.chat_cmd.callback(cog, interaction, "hello"))
+
+                bot.db.consume_guild_ai_quota.assert_not_awaited()

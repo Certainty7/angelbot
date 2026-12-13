@@ -141,6 +141,7 @@ async def _fetch_snapsave_instagram_slides(
           data=form_data,
           headers=headers,
           timeout=aiohttp.ClientTimeout(total=5.5),
+          allow_redirects=False,
       ) as resp:
         if resp.status != 200:
           return []
@@ -328,17 +329,19 @@ async def _fetch_ig_embed_and_graphql_slides(
 
   embed_u = f"https://www.instagram.com/p/{shortcode}/embed/captioned/"
   try:
-    async with session.get(
+    _final_u, status, _ctype, _html_bytes = await safe_fetch_response(
         embed_u,
+        allowed_domains=("instagram.com",),
+        max_bytes=3 * 1024 * 1024,
         headers={
             "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
             "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
             "Accept-Language": "en-US,en;q=0.9",
         },
+        session=session,
         timeout=aiohttp.ClientTimeout(total=5.5),
-    ) as resp:
-      if resp.status == 200:
-        _html_bytes = await read_bounded_stream(resp, max_bytes=3 * 1024 * 1024)
+    )
+    if status == 200:
         html_txt = _html_bytes.decode("utf-8", "replace") if _html_bytes else ""
 
         ctx_m = re.search(r'"contextJSON"\s*:\s*("(?:\\.|[^"\\])*")', html_txt)
@@ -412,6 +415,7 @@ async def _fetch_ig_embed_and_graphql_slides(
           headers=gql_headers,
           data=gql_body,
           timeout=aiohttp.ClientTimeout(total=4.5),
+          allow_redirects=False,
       ) as gresp:
         if gresp.status == 200:
           _gql_bytes = await read_bounded_stream(gresp, max_bytes=2 * 1024 * 1024)
