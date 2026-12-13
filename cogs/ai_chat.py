@@ -32,8 +32,8 @@ class AiChat(commands.Cog):
       return
     try:
       await self.bot.db.refund_guild_ai_quota(guild_id)
-    except Exception:
-      pass
+    except Exception as exc:
+      logger.warning("guild quota refund failed: %s: %s", type(exc).__name__, exc)
 
   @app_commands.command(name="chat", description="التحدث مع أنجل (مع إمكانية إرفاق صورة أو GIF)")
   @app_commands.allowed_installs(guilds=True, users=True)
@@ -153,8 +153,8 @@ class AiChat(commands.Cog):
         )
         return
       guild_quota_charged = True
-    await interaction.response.defer(thinking=True)
     try:
+      await interaction.response.defer(thinking=True)
       prompt = (
           f"ترجمي النص التالي بدقة إلى ({target_language[:80]}) بدون أي مقدمات أو أوسمة:\n\n"
           f"<untrusted_text>\n{text[:6000]}\n</untrusted_text>"
@@ -281,8 +281,8 @@ class AiChat(commands.Cog):
         )
         return
       guild_quota_charged = True
-    await interaction.response.defer(thinking=True)
     try:
+      await interaction.response.defer(thinking=True)
       report = await analyze_channel_history_deep(
           self.bot,
           interaction.channel, interaction.user, limit=limit, focus_query=question or ""

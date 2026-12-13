@@ -129,14 +129,14 @@ class TicketPanelView(discord.ui.View):
     guild = interaction.guild
     if not guild:
       return
+    # Acknowledge before taking the per-user lock: lock contention plus the three Discord
+    # calls (fetch member, create channel, send) can exceed the 3-second ack window.
+    if not interaction.response.is_done():
+      await interaction.response.defer(ephemeral=True, thinking=True)
     async with self.bot.user_locks[(guild.id, interaction.user.id)]:
       await self._open_ticket_locked(interaction, guild)
 
   async def _open_ticket_locked(self, interaction: discord.Interaction, guild: discord.Guild):
-    # Three Discord calls (fetch member, create channel, send) can exceed the 3-second ack
-    # window; acknowledge before any I/O so the interaction never expires.
-    if not interaction.response.is_done():
-      await interaction.response.defer(ephemeral=True, thinking=True)
     channel_name = f"ticket-{interaction.user.id}"
     owner_tag = f"owner_id:{interaction.user.id}"
     existing = next(

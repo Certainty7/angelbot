@@ -54,6 +54,22 @@ class TranslateRefundTest(unittest.TestCase):
             bot.db.consume_guild_ai_quota.assert_not_awaited()
             bot.db.refund_guild_ai_quota.assert_not_awaited()
 
+    def test_translate_refunds_when_defer_itself_fails(self):
+        bot = _bot()
+        bot.ai.custom_prompt = AsyncMock()
+        interaction = _interaction(guild=True)
+        interaction.response.defer = AsyncMock(side_effect=RuntimeError("expired"))
+        with patch("cogs.ai_chat.is_mistress", return_value=False):
+            asyncio.run(AiChat.translate_cmd.callback(AiChat(bot), interaction, "hello", "French"))
+        bot.db.refund_guild_ai_quota.assert_awaited_once_with(1)
+
+    def test_refund_helper_logs_instead_of_raising(self):
+        bot = _bot()
+        bot.db.refund_guild_ai_quota = AsyncMock(side_effect=RuntimeError("locked"))
+        with patch("cogs.ai_chat.logger") as log:
+            asyncio.run(AiChat(bot)._refund_guild_quota(1))
+        log.warning.assert_called_once()
+
 
 class SummarizeRefundTest(unittest.TestCase):
     def _run(self, exc):
@@ -72,6 +88,18 @@ class SummarizeRefundTest(unittest.TestCase):
         for error in (AIServiceError("down"), discord.Forbidden(MagicMock(), "no")):
             bot = self._run(error)
             bot.db.refund_guild_ai_quota.assert_awaited_once_with(1)
+
+    def test_summarize_channel_refunds_when_defer_itself_fails(self):
+        bot = _bot()
+        interaction = _interaction(member=True)
+        interaction.channel = MagicMock()
+        interaction.channel.permissions_for.return_value = MagicMock(
+            read_messages=True, read_message_history=True
+        )
+        interaction.response.defer = AsyncMock(side_effect=RuntimeError("expired"))
+        with patch("cogs.ai_chat.is_mistress", return_value=False):
+            asyncio.run(AiChat.summarize_channel_cmd.callback(AiChat(bot), interaction, 50))
+        bot.db.refund_guild_ai_quota.assert_awaited_once_with(1)
 
 
 class NaturalLanguageSummaryRefundTest(unittest.TestCase):
@@ -180,6 +208,19 @@ class TriggerUsageGuardTest(unittest.TestCase):
             result = asyncio.run(triggers.try_execute_custom_action_trigger(reply_bot, self._message("مرحبا")))
         self.assertTrue(result)
         reply_bot.db.increment_trigger_usage.assert_awaited_once()
+
+    def test_triggers_increment_usage_after_target_resolution(self):
+        bot = self._bot("تحذير", "warn")
+        message = self._message("تحذير")
+
+        async def resolver(*args, **kwargs):
+            bot.db.increment_trigger_usage.assert_not_awaited()
+            return None
+
+        with patch.object(triggers, "check_staff_action_permission_proxy", return_value=True), \
+             patch.object(triggers, "resolve_natural_target_member", resolver):
+            asyncio.run(triggers.try_execute_custom_action_trigger(bot, message))
+        bot.db.increment_trigger_usage.assert_awaited_once()
 
     def test_empty_reply_trigger_does_not_increment(self):
         bot = self._bot("مرحبا", "reply", reply="")

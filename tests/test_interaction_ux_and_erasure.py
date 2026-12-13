@@ -62,6 +62,16 @@ class DataDeleteTest(unittest.TestCase):
 
 
 class TicketDeferTest(unittest.TestCase):
+    class _RecordingLock:
+        def __init__(self, order):
+            self.order = order
+
+        async def __aenter__(self):
+            self.order.append("lock")
+
+        async def __aexit__(self, *exc):
+            return False
+
     def _interaction(self):
         interaction = MagicMock()
         interaction.user.id = 7
@@ -75,6 +85,7 @@ class TicketDeferTest(unittest.TestCase):
 
     def _guild(self):
         guild = MagicMock()
+        guild.id = 1
         guild.text_channels = []
         guild.default_role = MagicMock()
         guild.me = MagicMock()
@@ -85,7 +96,9 @@ class TicketDeferTest(unittest.TestCase):
         view = TicketPanelView(bot)
         interaction = self._interaction()
         guild = self._guild()
+        interaction.guild = guild
         order = []
+        bot.user_locks = {(1, 7): self._RecordingLock(order)}
         ticket = MagicMock()
         ticket.mention = "<#50>"
         ticket.send = AsyncMock()
@@ -93,9 +106,9 @@ class TicketDeferTest(unittest.TestCase):
         guild.create_text_channel = AsyncMock(side_effect=lambda **kw: order.append("create") or ticket)
 
         with patch.object(ui, "get_or_fetch_member", AsyncMock(return_value=None)):
-            asyncio.run(view._open_ticket_locked(interaction, guild))
+            asyncio.run(TicketPanelView.open_ticket(view, interaction, MagicMock()))
 
-        self.assertEqual(order[:2], ["defer", "create"])
+        self.assertEqual(order[:3], ["defer", "lock", "create"])
         interaction.followup.send.assert_awaited()
         self.assertTrue(interaction.followup.send.await_args.kwargs["ephemeral"])
 
@@ -104,10 +117,12 @@ class TicketDeferTest(unittest.TestCase):
         view = TicketPanelView(bot)
         interaction = self._interaction()
         guild = self._guild()
+        interaction.guild = guild
+        bot.user_locks = {(1, 7): self._RecordingLock([])}
         guild.create_text_channel = AsyncMock(side_effect=discord.Forbidden(MagicMock(), "no"))
 
         with patch.object(ui, "get_or_fetch_member", AsyncMock(return_value=None)):
-            asyncio.run(view._open_ticket_locked(interaction, guild))
+            asyncio.run(TicketPanelView.open_ticket(view, interaction, MagicMock()))
 
         interaction.followup.send.assert_awaited()
         self.assertTrue(interaction.followup.send.await_args.kwargs["ephemeral"])

@@ -2,6 +2,7 @@
 
 import asyncio
 import gc
+import tempfile
 import unittest
 import weakref
 from pathlib import Path
@@ -28,7 +29,9 @@ class MaintenanceCacheTest(unittest.TestCase):
         bot.spam_tracker = BoundedDict(10)
         bot.user_locks = {}
 
-        with patch.object(maintenance, "get_bot", return_value=bot):
+        with tempfile.TemporaryDirectory(prefix="angel_maint_") as tmp, \
+             patch.object(maintenance.tempfile, "gettempdir", return_value=tmp), \
+             patch.object(maintenance, "get_bot", return_value=bot):
             asyncio.run(maintenance.perform_storage_cleanup(deep=False))
 
         self.assertIsInstance(bot.xp_cooldowns, BoundedTTLCache)

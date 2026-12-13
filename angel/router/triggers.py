@@ -72,11 +72,13 @@ async def try_execute_custom_action_trigger(bot, message: discord.Message) -> bo
     if not check_staff_action_permission_proxy(author, guild, act):
         return False
 
-    await _record_trigger_usage(bot, guild.id, matched_cfg["phrase"])
-
     strict_req = act in ("kick", "ban", "timeout")
     resolver = facade_attr("resolve_natural_target_member", resolve_natural_target_member)
     target_member = await resolver(bot, message, message.content or "", strict_target=strict_req)
+
+    # Count usage only for a trigger that got past permission and target resolution and is
+    # about to execute, never for one that was refused or could not be matched.
+    await _record_trigger_usage(bot, guild.id, matched_cfg["phrase"])
 
     try:
         if act in ("kick", "ban", "timeout", "untimeout", "warn") and target_member:

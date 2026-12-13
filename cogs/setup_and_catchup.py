@@ -115,7 +115,6 @@ class SetupAndCatchup(commands.Cog):
     self.bot = bot
 
   @app_commands.command(name="setup", description="إعداد أنجل السريع لهذا السيرفر")
-  @app_commands.default_permissions(manage_guild=True)
   async def setup_cmd(self, interaction: discord.Interaction) -> None:
     if not interaction.guild:
       await interaction.response.send_message("⚠️ يعمل داخل السيرفرات فقط.", ephemeral=True)

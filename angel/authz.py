@@ -56,7 +56,9 @@ POLICIES: Dict[str, Policy] = {
     "slowmode": Policy("staff", True, "manage_channels", "set channel slowmode"),
     "add_role": Policy("staff", True, "manage_roles", "grant a role (role + member hierarchy)"),
     "remove_role": Policy("staff", True, "manage_roles", "revoke a role (role + member hierarchy)"),
-    "setup": Policy("staff", False, "manage_guild", "guided server configuration"),
+    # No app-level default permission: the owner must reach this without manage_guild, so the
+    # command stays visible and the handler enforces `is_mistress or manage_guild`.
+    "setup": Policy("staff", False, None, "guided server configuration (owner or manage_guild)"),
     "knowledge": Policy("staff", False, "manage_guild", "server knowledge base entries"),
     "custom_action": Policy("staff", False, "administrator", "arm a stored action phrase"),
     "catchup": Policy("member", True, None, "summarise what the member missed"),

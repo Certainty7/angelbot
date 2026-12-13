@@ -122,7 +122,7 @@ Eleven commands also refuse everyone but the owner at runtime: `/sync`, `/diagno
 
 | Command | Parameters | Permission |
 |---|---|---|
-| `/setup` |  | `manage_guild` |
+| `/setup` |  | owner or `manage_guild` |
 | `/catchup` | [count] | none |
 
 ## Context menus (3)
