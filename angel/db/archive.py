@@ -126,8 +126,9 @@ class ArchiveMixin:
                                message_id: Optional[int] = None) -> None:
     """Every human message is a lesson: keep the raw line so learning can look back at it.
 
-    Growth is bounded: rows older than 365 days are dropped on a 1-in-500 insert, which keeps
-    the table near a rolling year without a cron job or a VACUUM storm.
+    Growth is bounded: rows older than 365 days are pruned by the daily retention pass
+    (`_apply_retention`) on startup and during the periodic `cleanup_and_vacuum()`, keeping
+    the table near a rolling year without a per-insert counter.
     """
     text = (content or "").strip()
     if not text:

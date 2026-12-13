@@ -19,7 +19,7 @@ class SchemaMixin:
   MESSAGES_RETAINED_PER_USER = 60
 
   def __init__(self, db_path: str):
-    self.db_path = db_path
+    self.db_path = str(db_path)
     self._conn: Optional[aiosqlite.Connection] = None
     self._lock = asyncio.Lock()
 
@@ -80,6 +80,12 @@ class SchemaMixin:
       await db.execute("PRAGMA temp_store=MEMORY")
       await db.execute("PRAGMA cache_size=-4000")
       await db.execute("PRAGMA busy_timeout=5000")
+      # `auto_vacuum` only sticks on a brand-new empty database before the first table
+      # exists; an existing database is converted by migration v7 with a one-time VACUUM.
+      async with db.execute("SELECT COUNT(*) FROM sqlite_master") as cur:
+        master_count = (await cur.fetchone())[0]
+      if master_count == 0:
+        await db.execute("PRAGMA auto_vacuum = INCREMENTAL")
       await db.execute("""
                 CREATE TABLE IF NOT EXISTS messages (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -121,13 +127,17 @@ class SchemaMixin:
       await db.execute("CREATE INDEX IF NOT EXISTS idx_guild_knowledge ON server_knowledge (guild_id)")
       await db.execute("""
                 CREATE TABLE IF NOT EXISTS saved_playlists (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
                     guild_id INTEGER NOT NULL,
                     name TEXT NOT NULL,
                     query TEXT NOT NULL,
                     added_by INTEGER NOT NULL,
-                    PRIMARY KEY (guild_id, name)
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
                 )
             """)
+      await db.execute(
+          "CREATE INDEX IF NOT EXISTS idx_saved_playlists_guild_name ON saved_playlists (guild_id, name)"
+      )
       await db.execute("""
                 CREATE TABLE IF NOT EXISTS warnings (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -568,8 +578,48 @@ class SchemaMixin:
         logger.debug("legacy user_profile cleanup skipped: %s", exc)
       await db.execute("PRAGMA user_version = 5")
       version = 5
+    if version < 6:
+      # A playlist used to hold one track: `PRIMARY KEY (guild_id, name)` made the second
+      # save overwrite the first. Rebuild the table with a surrogate key and normalize the
+      # legacy names to the same lower/strip form the writers use.
+      async with db.execute("PRAGMA table_info(saved_playlists)") as cur:
+        playlist_cols = {row[1] for row in await cur.fetchall()}
+      if "id" not in playlist_cols:
+        await db.execute("ALTER TABLE saved_playlists RENAME TO saved_playlists_legacy")
+        await db.execute("""
+                    CREATE TABLE saved_playlists (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        guild_id INTEGER NOT NULL,
+                        name TEXT NOT NULL,
+                        query TEXT NOT NULL,
+                        added_by INTEGER NOT NULL,
+                        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                    )
+                """)
+        await db.execute(
+            "INSERT INTO saved_playlists (guild_id, name, query, added_by) "
+            "SELECT guild_id, LOWER(TRIM(name)), query, added_by FROM saved_playlists_legacy"
+        )
+        await db.execute("DROP TABLE saved_playlists_legacy")
+      await db.execute(
+          "CREATE INDEX IF NOT EXISTS idx_saved_playlists_guild_name ON saved_playlists (guild_id, name)"
+      )
+      await db.execute("PRAGMA user_version = 6")
+      version = 6
+    if version < 7:
+      # Incremental auto-vacuum lets the 6-hourly maintenance pass return freed pages to
+      # the filesystem without the exclusive lock of a full VACUUM.
+      async with db.execute("PRAGMA auto_vacuum") as cur:
+        av_row = await cur.fetchone()
+      if not av_row or int(av_row[0]) != 2:
+        # VACUUM cannot execute inside an open transaction.
+        await db.commit()
+        await db.execute("PRAGMA auto_vacuum = INCREMENTAL")
+        await db.execute("VACUUM")
+      await db.execute("PRAGMA user_version = 7")
+      version = 7
 
-  async def _apply_retention(self, db) -> None:
+  async def _apply_retention(self, db) -> int:
     """Documented caps, applied at most once per UTC day instead of on every boot.
 
     - dm_logs: 30 days (the DM mirror is the most sensitive store in the database).
@@ -580,17 +630,20 @@ class SchemaMixin:
     async with db.execute("SELECT value FROM state WHERE key = 'retention_day'") as cur:
       row = await cur.fetchone()
     if row and row[0] == today:
-      return
+      return 0
+    pruned = 0
     try:
-      await db.execute("DELETE FROM dm_logs WHERE created_at < datetime('now', '-30 days')")
+      cur = await db.execute("DELETE FROM dm_logs WHERE created_at < datetime('now', '-30 days')")
+      pruned += cur.rowcount if cur.rowcount and cur.rowcount > 0 else 0
       # The published promise is one rolling year of the archive. Pruning lives here, once a
       # day, instead of riding a 1-in-500 insert counter: a bulk backfill could otherwise keep
       # rows far past the window until the counter happened to fire.
-      await db.execute(
+      cur = await db.execute(
           "DELETE FROM server_messages WHERE created_at < ?",
           ((datetime.now(timezone.utc) - timedelta(days=365)).isoformat(timespec="seconds"),),
       )
-      await db.execute(
+      pruned += cur.rowcount if cur.rowcount and cur.rowcount > 0 else 0
+      cur = await db.execute(
           f"""
           DELETE FROM messages
           WHERE id NOT IN (
@@ -601,15 +654,17 @@ class SchemaMixin:
           )
           """
       )
+      pruned += cur.rowcount if cur.rowcount and cur.rowcount > 0 else 0
     except Exception as exc:
       # Do not mark the day as done: a transient lock would otherwise defer the pass by 24h.
       logger.warning("retention pass failed: %s: %s", type(exc).__name__, exc)
-      return
+      return 0
     await db.execute(
         "INSERT INTO state (key, value, updated_at) VALUES ('retention_day', ?, CURRENT_TIMESTAMP) "
         "ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = CURRENT_TIMESTAMP",
         (today,),
     )
+    return pruned
 
   async def cleanup_and_vacuum(self, deep: bool = False) -> Tuple[int, int]:
     """
@@ -642,6 +697,7 @@ class SchemaMixin:
             pruned += cur.rowcount
         except Exception as exc:
           logger.debug("cleanup statement skipped: %s", exc)
+      pruned += await self._apply_retention(db)
       await db.commit()
       if deep:
         try:

@@ -18,6 +18,15 @@ from .common import (
 from .targets import _fresh_target, resolve_natural_target_member
 
 
+async def _record_trigger_usage(bot, guild_id: int, phrase: str) -> None:
+    """Count a trigger only after it is authorized and actually fires."""
+    await bot.db.increment_trigger_usage(guild_id, phrase)
+    if phrase in bot.action_triggers_cache.get(guild_id, {}):
+        bot.action_triggers_cache[guild_id][phrase]["usage_count"] = (
+            bot.action_triggers_cache[guild_id][phrase].get("usage_count", 0) + 1
+        )
+
+
 async def try_execute_custom_action_trigger(bot, message: discord.Message) -> bool:
     """Match a message against configured guild triggers and run or queue the bound action."""
     guild = message.guild
@@ -53,20 +62,17 @@ async def try_execute_custom_action_trigger(bot, message: discord.Message) -> bo
     pval = int(matched_cfg.get("param_value") or 15)
     custom_reply = (matched_cfg.get("custom_reply") or "").strip()
 
-    await bot.db.increment_trigger_usage(guild.id, matched_cfg["phrase"])
-    if matched_cfg["phrase"] in bot.action_triggers_cache.get(guild.id, {}):
-        bot.action_triggers_cache[guild.id][matched_cfg["phrase"]]["usage_count"] = (
-            bot.action_triggers_cache[guild.id][matched_cfg["phrase"]].get("usage_count", 0) + 1
-        )
-
     if act == "reply":
         if custom_reply:
+            await _record_trigger_usage(bot, guild.id, matched_cfg["phrase"])
             await safe_reply_proxy(message, custom_reply)
             return True
         return False
 
     if not check_staff_action_permission_proxy(author, guild, act):
         return False
+
+    await _record_trigger_usage(bot, guild.id, matched_cfg["phrase"])
 
     strict_req = act in ("kick", "ban", "timeout")
     resolver = facade_attr("resolve_natural_target_member", resolve_natural_target_member)
@@ -157,7 +163,7 @@ async def try_execute_custom_action_trigger(bot, message: discord.Message) -> bo
 
         if act == "add_harem" and mistress and target_member:
             await bot.db.add_harem_member(target_member.id, target_member.display_name, custom_reply or "الحريم")
-            bot.harem_cache = await bot.db.get_all_harem_members()
+            await bot.refresh_harem_cache()
             await safe_reply_proxy(message, f"💖 تم ضم {target_member.mention} إلى قائمة الحريم.")
             return True
 

@@ -78,6 +78,97 @@ class ArchiveRetentionTest(unittest.TestCase):
         self.assertEqual(backfill_history.insert_message(db, message_id="1", created_at=OLD, **ROW), 0)
         self.assertEqual(backfill_history.insert_message(db, message_id="2", created_at=FRESH, **ROW), 1)
 
+    def test_cleanup_and_vacuum_runs_daily_server_messages_retention(self):
+        from datetime import datetime, timezone
+
+        async def _run():
+            db = self._db()
+            await db.initialize()
+            try:
+                async with db._connect() as c:
+                    await c.execute(
+                        "INSERT INTO server_messages (guild_id, channel_id, user_id, display_name,"
+                        " content, created_at, message_id) VALUES (?,?,?,?,?,?,?)",
+                        (1, 2, 3, "m", "old", OLD, "1"),
+                    )
+                    await c.execute(
+                        "INSERT INTO server_messages (guild_id, channel_id, user_id, display_name,"
+                        " content, created_at, message_id) VALUES (?,?,?,?,?,?,?)",
+                        (1, 2, 3, "m", "fresh", FRESH, "2"),
+                    )
+                    await c.execute("DELETE FROM state WHERE key = 'retention_day'")
+                    await c.commit()
+                await db.cleanup_and_vacuum(deep=False)
+                async with db._connect() as c:
+                    async with c.execute(
+                        "SELECT content FROM server_messages ORDER BY message_id"
+                    ) as cur:
+                        remaining = [r[0] for r in await cur.fetchall()]
+                    async with c.execute(
+                        "SELECT value FROM state WHERE key = 'retention_day'"
+                    ) as cur:
+                        row = await cur.fetchone()
+                return remaining, row
+            finally:
+                await db.close()
+
+        remaining, row = asyncio.run(_run())
+        self.assertEqual(remaining, ["fresh"])
+        self.assertEqual(row[0], datetime.now(timezone.utc).strftime("%Y-%m-%d"))
+
+    def test_new_database_enables_incremental_auto_vacuum(self):
+        async def _run():
+            db = self._db()
+            await db.initialize()
+            try:
+                async with db._connect() as c:
+                    async with c.execute("PRAGMA auto_vacuum") as cur:
+                        av = (await cur.fetchone())[0]
+                    async with c.execute("PRAGMA user_version") as cur:
+                        version = (await cur.fetchone())[0]
+                return av, version
+            finally:
+                await db.close()
+
+        av, version = asyncio.run(_run())
+        self.assertEqual(av, 2)
+        self.assertGreaterEqual(version, 7)
+
+    def test_existing_database_migrates_to_incremental_auto_vacuum(self):
+        path = Path(tempfile.mkdtemp(prefix="angel_av_")) / "db.sqlite"
+        legacy = sqlite3.connect(path)
+        legacy.executescript(
+            """
+            PRAGMA journal_mode = WAL;
+            CREATE TABLE legacy_rows (id INTEGER PRIMARY KEY, label TEXT NOT NULL);
+            INSERT INTO legacy_rows (label) VALUES ('keep-me');
+            PRAGMA user_version = 5;
+            """
+        )
+        legacy.commit()
+        legacy.close()
+
+        async def _run():
+            db = BotDatabase(path)
+            await db.initialize()
+            try:
+                async with db._connect() as c:
+                    async with c.execute("PRAGMA auto_vacuum") as cur:
+                        av = (await cur.fetchone())[0]
+                    async with c.execute("PRAGMA user_version") as cur:
+                        version = (await cur.fetchone())[0]
+                    async with c.execute("SELECT label FROM legacy_rows") as cur:
+                        labels = [r[0] for r in await cur.fetchall()]
+                await db.cleanup_and_vacuum(deep=True)
+                return av, version, labels
+            finally:
+                await db.close()
+
+        av, version, labels = asyncio.run(_run())
+        self.assertEqual(av, 2)
+        self.assertGreaterEqual(version, 7)
+        self.assertEqual(labels, ["keep-me"])
+
 
 if __name__ == "__main__":
     unittest.main()

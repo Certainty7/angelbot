@@ -141,8 +141,7 @@ class AngelDiscordBot(commands.Bot):
   async def setup_hook(self):
     await self.db.initialize()
     await self.work_queue.start()
-    self.harem_cache.clear()
-    self.harem_cache.update(await self.db.get_all_harem_members() or {})
+    await self.refresh_harem_cache()
     self.stickies_cache.clear()
     self.stickies_cache.update(await self.db.get_all_stickies() or {})
     self.afk_cache.clear()
@@ -270,6 +269,13 @@ class AngelDiscordBot(commands.Bot):
     task = asyncio.create_task(_leave_if_alone())
     self._bg_tasks.add(task)
     task.add_done_callback(self._bg_tasks.discard)
+
+  async def refresh_harem_cache(self) -> Dict[int, Dict[str, Any]]:
+    """Reload the harem map in place, keeping the bounded dict type and its cap."""
+    members = await self.db.get_all_harem_members() or {}
+    self.harem_cache.clear()
+    self.harem_cache.update(members)
+    return self.harem_cache
 
   def get_harem_title(self, user_id: int) -> Optional[str]:
     info = self.harem_cache.get(user_id)

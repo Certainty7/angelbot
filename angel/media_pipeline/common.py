@@ -10,6 +10,7 @@ import shutil
 import sys
 import tempfile
 import urllib.parse
+import weakref
 from typing import Any, Dict, List, Optional, Set, Tuple
 
 import aiohttp
@@ -38,7 +39,7 @@ _SOCIAL_ALLOWED_HOSTS = (
     "reddit.com", "redd.it", "rxddit.com", "vxreddit.com",
 )
 
-_FFMPEG_SEMS: Dict[int, asyncio.Semaphore] = {}
+_FFMPEG_SEMS: "weakref.WeakKeyDictionary[asyncio.AbstractEventLoop, asyncio.Semaphore]" = weakref.WeakKeyDictionary()
 
 # One media job may hold at most this much image/video data in RAM. The container is capped
 # at 1 GB and also runs Python, Pillow and the Discord client; 20 carousel slides at the
@@ -97,11 +98,11 @@ def _fit_file_budget(
 
 def _get_ffmpeg_semaphore(limit: int = 2) -> asyncio.Semaphore:
   """Loop-scoped semaphore capping concurrent libx264 transcodes."""
-  lid = id(asyncio.get_running_loop())
-  sem = _FFMPEG_SEMS.get(lid)
+  loop = asyncio.get_running_loop()
+  sem = _FFMPEG_SEMS.get(loop)
   if sem is None:
     sem = asyncio.Semaphore(limit)
-    _FFMPEG_SEMS[lid] = sem
+    _FFMPEG_SEMS[loop] = sem
   return sem
 
 

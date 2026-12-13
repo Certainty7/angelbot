@@ -26,6 +26,15 @@ class AiChat(commands.Cog):
   def __init__(self, bot) -> None:
     self.bot = bot
 
+  async def _refund_guild_quota(self, guild_id: int) -> None:
+    """Give back a guild AI slot after a provider/Discord failure, never masking the error."""
+    if not hasattr(self.bot.db, "refund_guild_ai_quota"):
+      return
+    try:
+      await self.bot.db.refund_guild_ai_quota(guild_id)
+    except Exception:
+      pass
+
   @app_commands.command(name="chat", description="التحدث مع أنجل (مع إمكانية إرفاق صورة أو GIF)")
   @app_commands.allowed_installs(guilds=True, users=True)
   @app_commands.allowed_contexts(guilds=True, dms=True, private_channels=True)
@@ -135,6 +144,7 @@ class AiChat(commands.Cog):
     if not allowed:
       await interaction.response.send_message(f"⚠️ {deny_reason}", ephemeral=True)
       return
+    guild_quota_charged = False
     if interaction.guild and not is_mistress(interaction.user):
       allowed_g, used_g = await self.bot.db.consume_guild_ai_quota(interaction.guild.id)
       if not allowed_g:
@@ -142,6 +152,7 @@ class AiChat(commands.Cog):
             f"⚠️ وصل السيرفر لحد استهلاك الذكاء الاصطناعي اليومي (`{used_g}`).", ephemeral=True
         )
         return
+      guild_quota_charged = True
     await interaction.response.defer(thinking=True)
     try:
       prompt = (
@@ -161,9 +172,13 @@ class AiChat(commands.Cog):
       )
     except AI_ERRORS as err:
       logger.warning("translate AI error: %s: %s", type(err).__name__, err)
+      if guild_quota_charged:
+        await self._refund_guild_quota(interaction.guild.id)
       await interaction.followup.send("⚠️ تعذر إكمال الترجمة الآن.", ephemeral=True)
     except Exception as exc:
       logger.exception(f"Error in /translate: {exc}")
+      if guild_quota_charged:
+        await self._refund_guild_quota(interaction.guild.id)
       await interaction.followup.send("⚠️ حدث خطأ غير متوقع.", ephemeral=True)
 
 
@@ -228,6 +243,7 @@ class AiChat(commands.Cog):
       limit: app_commands.Range[int, 10, 200] = 100,
       question: Optional[str] = None,
   ):
+    guild_quota_charged = False
     if interaction.guild and isinstance(interaction.user, discord.Member) and not is_mistress(interaction.user):
       if interaction.channel is None:
         await interaction.response.send_message("🚫 هذا الأمر يحتاج قناة نصية.", ephemeral=True)
@@ -264,6 +280,7 @@ class AiChat(commands.Cog):
             f"⚠️ وصل السيرفر لحد استهلاك الذكاء الاصطناعي اليومي (`{used_g}`).", ephemeral=True
         )
         return
+      guild_quota_charged = True
     await interaction.response.defer(thinking=True)
     try:
       report = await analyze_channel_history_deep(
@@ -280,10 +297,19 @@ class AiChat(commands.Cog):
       )
     except AI_ERRORS as err:
       logger.warning("summarize AI error: %s: %s", type(err).__name__, err)
+      if guild_quota_charged:
+        await self._refund_guild_quota(interaction.guild.id)
       await interaction.followup.send("⚠️ تعذر تلخيص المحادثة الآن.", ephemeral=True)
     except (discord.Forbidden, discord.HTTPException) as exc:
       logger.warning("summarize history failed: %s: %s", type(exc).__name__, exc)
+      if guild_quota_charged:
+        await self._refund_guild_quota(interaction.guild.id)
       await interaction.followup.send("⚠️ تعذر قراءة سجل هذه القناة.", ephemeral=True)
+    except Exception as exc:
+      logger.exception(f"Error in /summarize_channel: {exc}")
+      if guild_quota_charged:
+        await self._refund_guild_quota(interaction.guild.id)
+      await interaction.followup.send("⚠️ حدث خطأ غير متوقع.", ephemeral=True)
 
 
 def install(bot) -> None:

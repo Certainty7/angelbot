@@ -537,6 +537,11 @@ class AngelBrainService:
 
     session = await get_shared_http_session()
     for img_model in IMAGE_GEN_MODELS:
+      if img_model in self._dead_models:
+        continue
+      if self._is_cooling(img_model):
+        logger.info("ai-img-skip model=%s reason=cooldown", img_model)
+        continue
       if await self.budget_blocked(user):
         raise cost.BudgetExhausted("وصل البوت للحد اليومي للميزانية — وضع الاستماع.")
       if not await self._reserve_budget(user):

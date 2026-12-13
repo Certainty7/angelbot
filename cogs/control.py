@@ -10,7 +10,7 @@ from discord import app_commands
 from discord.ext import commands
 
 from angel import autonomy, guard
-from angel.config import is_mistress, is_server_staff
+from angel.config import ANGEL_TIMEZONE, is_mistress, is_server_staff
 from angel.interactions import _safe_interaction_reply
 
 
@@ -65,7 +65,7 @@ class Control(commands.Cog):
       await _safe_interaction_reply(
           interaction,
           f"{'✅ مفعّل' if on else '⛔ متوقف'} — أرسلت أنجل **{engine.daily_count}** رسالة اليوم.\n"
-          f"الحدود: {autonomy.MAX_PER_HOUR}/ساعة · {autonomy.MAX_PER_DAY}/يوم · هدوء من {autonomy.QUIET_START}:00 إلى {autonomy.QUIET_END}:00 (عُمان).",
+          f"الحدود: {autonomy.MAX_PER_HOUR}/ساعة · {autonomy.MAX_PER_DAY}/يوم · هدوء من {autonomy.QUIET_START}:00 إلى {autonomy.QUIET_END}:00 ({ANGEL_TIMEZONE}).",
           ephemeral=True,
       )
       return

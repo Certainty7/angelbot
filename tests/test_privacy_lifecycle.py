@@ -215,6 +215,8 @@ class AmbientBufferDeletionTest(unittest.TestCase):
         interaction.user.id = 42
         interaction.guild.id = 1
         interaction.response.send_message = AsyncMock()
+        interaction.response.defer = AsyncMock()
+        interaction.followup.send = AsyncMock()
         return cog, interaction, buffer
 
     def test_deleted_member_entries_are_removed_and_legacy_lines_dropped(self):
@@ -266,13 +268,15 @@ class PinnedNotesDataCommandTest(unittest.TestCase):
             interaction.user.id = 42
             interaction.guild.id = 1
             interaction.response.send_message = AsyncMock()
+            interaction.response.defer = AsyncMock()
+            interaction.followup.send = AsyncMock()
 
             await MemoryRules.data_cmd.callback(cog, interaction, action="view")
             view_embed = interaction.response.send_message.call_args.kwargs["embed"]
             notes_field = next(f for f in view_embed.fields if f.name == "ملاحظات محفوظة")
 
             await MemoryRules.data_cmd.callback(cog, interaction, action="delete", confirm=True)
-            receipt = interaction.response.send_message.call_args.args[0]
+            receipt = interaction.followup.send.call_args.args[0]
             prefs_after = await db.get_user_prefs(42)
             return notes_field.value, receipt, prefs_after
 
