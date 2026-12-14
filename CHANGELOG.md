@@ -6,7 +6,7 @@ Security hardening of memory scoping, fetches, command authority, archive recall
 
 ### Security
 
-- Rolling memory and `/chat` now key off the guild and channel the request came from, so DM lines never reach guild prompts, and `/chat` enforces the guild's daily AI quota, refunded when a provider fails.
+- Rolling memory and `/chat` now key off the guild and channel the request came from, so DM lines never reach guild prompts, and `/chat` enforces the guild's daily AI quota.
 - Direct `aiohttp` calls now follow the same SSRF-safe redirect policy as the shared fetcher, including image generation fallbacks.
 - Natural-language actions, `[EXEC]`, `/announce` and `/purge` now check channel-level permissions and re-verify the caller and the pinned confirmation target at execution time.
 - Archive recall now requires `read_message_history` alongside read access, and the context menus honour the author's opt-out, the guild quota and untrusted-text sanitization.

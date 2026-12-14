@@ -20,8 +20,8 @@
           },
           "items": [
             {
-              "en": "Rolling memory and `/chat` now key off the guild and channel the request came from, so DM lines never reach guild prompts, and `/chat` enforces the guild's daily AI quota, refunded when a provider fails.",
-              "ar": "صار سياق الذاكرة المتجددة وأمر `/chat` يعتمدان على السيرفر والقناة اللذين جاء منهما الطلب، فلا تصل رسائل الخاص إلى مطالبات السيرفر، وصار `/chat` يطبّق حصة السيرفر اليومية للذكاء الاصطناعي وتُردّ إذا فشل المزوّد."
+              "en": "Rolling memory and `/chat` now key off the guild and channel the request came from, so DM lines never reach guild prompts, and `/chat` enforces the guild's daily AI quota.",
+              "ar": "صار سياق الذاكرة المتجددة وأمر `/chat` يعتمدان على السيرفر والقناة اللذين جاء منهما الطلب، فلا تصل رسائل الخاص إلى مطالبات السيرفر، وصار `/chat` يطبّق حصة السيرفر اليومية للذكاء الاصطناعي."
             },
             {
               "en": "Direct `aiohttp` calls now follow the same SSRF-safe redirect policy as the shared fetcher, including image generation fallbacks.",
@@ -37,7 +37,7 @@
             },
             {
               "en": "Sovereign DM tools now require `ENABLE_SOVEREIGN_TOOLS`, and the DM log is never posted in a channel when the owner's DMs are closed.",
-              "ar": "صارت أدوات الخاص السيادية تتطلب `ENABLE_SOVEREIGN_TOOLS`، ولم يعد سجل الخاص يُنشر في القناة إذا كان خاص المالكة مغلقًا."
+              "ar": "صارت أدوات الخاص السيادية تتطلب `ENABLE_SOVEREIGN_TOOLS`، ولم يعد سجل الخاص يُنشر في القناة إذا كان خاص المالك مغلقًا."
             },
             {
               "en": "YouTube cookies are only attached to vetted YouTube targets, and `yt-dlp` runs in its own process group so a timeout kills the whole tree.",
