@@ -6,6 +6,108 @@
   ],
   "releases": [
     {
+      "version": "1.1.2",
+      "date": "2026-12-14",
+      "summary": {
+        "en": "Security hardening of memory scoping, fetches, command authority, archive recall and media processes, with bug fixes and dependency updates.",
+        "ar": "تحصين أمني لنطاق الذاكرة والجلب وصلاحيات الأوامر واستدعاء الأرشيف وعمليات الوسائط، مع إصلاحات للأخطاء وتحديث الاعتماديات."
+      },
+      "sections": [
+        {
+          "title": {
+            "en": "Security",
+            "ar": "الأمان"
+          },
+          "items": [
+            {
+              "en": "Rolling memory and `/chat` now key off the guild and channel the request came from, so DM lines never reach guild prompts, and `/chat` enforces the guild's daily AI quota.",
+              "ar": "صار سياق الذاكرة المتجددة وأمر `/chat` يعتمدان على السيرفر والقناة اللذين جاء منهما الطلب، فلا تصل رسائل الخاص إلى مطالبات السيرفر، وصار `/chat` يطبّق حصة السيرفر اليومية للذكاء الاصطناعي."
+            },
+            {
+              "en": "Direct `aiohttp` calls now follow the same SSRF-safe redirect policy as the shared fetcher, including image generation fallbacks.",
+              "ar": "صارت نداءات `aiohttp` المباشرة تتبع سياسة إعادة التوجيه الآمنة من SSRF نفسها التي يتبعها الجالب المشترك، بما في ذلك بدائل توليد الصور."
+            },
+            {
+              "en": "Natural-language actions, `[EXEC]`, `/announce` and `/purge` now check channel-level permissions and re-verify the caller and the pinned confirmation target at execution time.",
+              "ar": "صارت الأفعال اللغوية الطبيعية و`[EXEC]` و`/announce` و`/purge` تتحقق من صلاحيات القناة، وتعيد التحقق من المستدعي وهدف التأكيد المثبّت عند التنفيذ."
+            },
+            {
+              "en": "Archive recall now requires `read_message_history` alongside read access, and the context menus honour the author's opt-out, the guild quota and untrusted-text sanitization.",
+              "ar": "صار استدعاء الأرشيف يتطلب صلاحية `read_message_history` إلى جانب صلاحية القراءة، وصارت قوائم السياق تحترم انسحاب صاحب الرسالة وحصة السيرفر وتطهير النص غير الموثوق."
+            },
+            {
+              "en": "Sovereign DM tools now require `ENABLE_SOVEREIGN_TOOLS`, and the DM log is never posted in a channel when the owner's DMs are closed.",
+              "ar": "صارت أدوات الخاص السيادية تتطلب `ENABLE_SOVEREIGN_TOOLS`، ولم يعد سجل الخاص يُنشر في القناة إذا كان خاص المالك مغلقًا."
+            },
+            {
+              "en": "YouTube cookies are only attached to vetted YouTube targets, and `yt-dlp` runs in its own process group so a timeout kills the whole tree.",
+              "ar": "صارت ملفات تعريف ارتباط يوتيوب تُرفق بأهداف يوتيوب الموثوقة فقط، ويعمل `yt-dlp` في مجموعة عمليات مستقلة كي تقتل المهلة الشجرة كاملة."
+            }
+          ]
+        },
+        {
+          "title": {
+            "en": "Fixes and improvements",
+            "ar": "الإصلاحات والتحسينات"
+          },
+          "items": [
+            {
+              "en": "`read_bounded_stream` no longer rejects capped bodies nor corrupts reads whose `Content-Length` is understated.",
+              "ar": "لم يعد `read_bounded_stream` يرفض الأجسام المحدودة ولا يفسد القراءات التي يقلّ فيها `Content-Length` عن الحقيقة."
+            },
+            {
+              "en": "`MusicEngine.stop()` serializes with playback, and a failed looped track no longer leaves playback stuck.",
+              "ar": "صار `MusicEngine.stop()` يتسلسل مع التشغيل، ولم يعد تعثّر مقطع مكرّر يترك التشغيل معلّقًا."
+            },
+            {
+              "en": "Image generation honours the dead-model and cooldown lists and the owner budget override.",
+              "ar": "صار توليد الصور يحترم قوائم النماذج المتوقفة والمبرّدة وتجاوز ميزانية المالك."
+            },
+            {
+              "en": "`/playlist load` matches names case-insensitively, and saved playlists keep every track through the v6 migration.",
+              "ar": "صار `/playlist load` يطابق الأسماء دون حساسية لحالة الأحرف، وتحتفظ قوائم التشغيل المحفوظة بكل مقاطعها عبر ترحيل الإصدار السادس."
+            },
+            {
+              "en": "`server_messages` rows are pruned after 365 days by periodic maintenance, and the database switches to `auto_vacuum = INCREMENTAL` (v7).",
+              "ar": "تُقلَّم صفوف `server_messages` بعد 365 يومًا في الصيانة الدورية، وتستخدم قاعدة البيانات `auto_vacuum = INCREMENTAL` (الإصدار السابع)."
+            },
+            {
+              "en": "Cache cleanup and harem refreshes keep bounded cache types, and FFmpeg work uses weak semaphores.",
+              "ar": "يحافظ تنظيف الذاكرات المؤقتة وتحديث بيانات الحريم على أنواع الذاكرات المحدودة، ويستخدم عمل FFmpeg سيمافورات ضعيفة."
+            },
+            {
+              "en": "Slow `/data delete` and ticket creation defer their interactions, snipe caches are erased with the data, and ended giveaways show a clear state.",
+              "ar": "صار `/data delete` وإنشاء التذاكر يؤجّلان تفاعلاتهما، وتُمحى ذاكرات القنص مع البيانات، وتعرض السحوبات المنتهية حالة واضحة."
+            },
+            {
+              "en": "Guild AI quota is refunded when a provider call fails, and redundant counter writes are gone.",
+              "ar": "تُردّ حصة السيرفر للذكاء الاصطناعي عند فشل المزوّد، وأُزيلت كتابات العدّادات المتكررة."
+            },
+            {
+              "en": "The Docker `/tmp` tmpfs has more headroom, and `/autonomy status` shows the configured timezone.",
+              "ar": "صار لـ `/tmp` في Docker مساحة أكبر، ويعرض `/autonomy status` المنطقة الزمنية المضبوطة."
+            }
+          ]
+        },
+        {
+          "title": {
+            "en": "Project",
+            "ar": "المشروع"
+          },
+          "items": [
+            {
+              "en": "The requirements self-test compares pins with PEP 440 semantics, so `2026.12.6` and `2026.12.06` count as equal.",
+              "ar": "صار فحص الاعتماديات الذاتي يقارن التثبيتات بمنطق PEP 440، فتُعدّ `2026.12.6` و`2026.12.06` متساويتين."
+            },
+            {
+              "en": "Updated `astro` to 7.5.0, `yt-dlp-ejs` to 0.9.0 and `yt-dlp` to 2026.12.6.",
+              "ar": "تحديث `astro` إلى 7.5.0 و`yt-dlp-ejs` إلى 0.9.0 و`yt-dlp` إلى 2026.12.6."
+            }
+          ]
+        }
+      ]
+    },
+    {
       "version": "1.1.1",
       "date": "2026-12-06",
       "summary": {
