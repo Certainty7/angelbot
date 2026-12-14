@@ -21,6 +21,12 @@ import re
 import sys
 import tempfile
 
+try:  # optional: pip/setuptools ship it, but the gate must work without it
+    from packaging.version import InvalidVersion as _InvalidVersion
+    from packaging.version import Version as _Version
+except ImportError:  # pragma: no cover - exercised only on packaging-less installs
+    _InvalidVersion, _Version = ValueError, None
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 EXPECTED_BOT_COMMANDS = 0   # every command lives in a cog now
@@ -233,6 +239,34 @@ def cost_owner_override():
     return asyncio.run(run())
 
 
+def _release_key(value: str) -> tuple:
+    """Numeric-release key, the fallback when `packaging` is unavailable."""
+    segments = []
+    for part in value.strip().split("+", 1)[0].split("."):
+        match = re.match(r"(\d+)", part)
+        if match:
+            segments.append((int(match.group(1)), part[match.end():].lower()))
+        else:
+            segments.append((0, part.lower()))
+    while segments and segments[-1] == (0, ""):
+        segments.pop()
+    return tuple(segments)
+
+
+def _same_version(pinned: str, installed: str) -> bool:
+    """PEP 440 equality: `2026.12.06` and `2026.12.6` are the same release.
+
+    Dependabot normalizes the pin in requirements.txt, while installed metadata
+    keeps whatever the wheel recorded, so the gate must not compare raw strings.
+    """
+    if _Version is not None:
+        try:
+            return _Version(pinned) == _Version(installed)
+        except _InvalidVersion:
+            pass
+    return _release_key(pinned) == _release_key(installed)
+
+
 def requirements_match_venv():
     """The deploy file is the venv, voice stack included."""
     import importlib.metadata as md
@@ -257,7 +291,7 @@ def requirements_match_venv():
         except md.PackageNotFoundError:
             drift.append(f"{name} not installed in this venv")
             continue
-        if installed != version:
+        if not _same_version(version, installed):
             drift.append(f"{name}: file {version} vs venv {installed}")
     assert not drift, "; ".join(drift)
     return f"{len(pins)} pins match the venv (voice stack + yt-dlp included)"
