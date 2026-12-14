@@ -135,7 +135,7 @@ class Owner(commands.Cog):
 
     await interaction.response.defer(ephemeral=True)
     if action == "list":
-      self.bot.harem_cache = await self.bot.db.get_all_harem_members()
+      await self.bot.refresh_harem_cache()
       if not self.bot.harem_cache:
         await interaction.followup.send("📭 قائمة الحريم فارغة حالياً.", ephemeral=True)
         return
@@ -180,14 +180,14 @@ class Owner(commands.Cog):
 
     if action == "add":
       await self.bot.db.add_harem_member(target_uid, target_name, title)
-      self.bot.harem_cache = await self.bot.db.get_all_harem_members()
+      await self.bot.refresh_harem_cache()
       await interaction.followup.send(
           f"💖 تم ضم <@{target_uid}> إلى قائمة الحريم بلقب **{title}**.",
           ephemeral=True,
       )
     elif action == "remove":
       await self.bot.db.remove_harem_member(target_uid)
-      self.bot.harem_cache = await self.bot.db.get_all_harem_members()
+      await self.bot.refresh_harem_cache()
       await interaction.followup.send(
           f"✅ تم إزالة <@{target_uid}> من قائمة الحريم.", ephemeral=True
       )

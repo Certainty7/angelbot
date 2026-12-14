@@ -232,7 +232,12 @@ class Music(commands.Cog):
       if not query:
         await interaction.followup.send("⚠️ أضيفي `query` (رابط أو بحث) للحفظ.", ephemeral=True)
         return
-      await self.bot.db.save_playlist_track(guild_id, name.strip(), query.strip(), interaction.user.id)
+      saved = await self.bot.db.save_playlist_track(guild_id, name.strip(), query.strip(), interaction.user.id)
+      if saved is False:
+        await interaction.followup.send(
+            f"⚠️ القائمة **{name.strip()}** وصلت للحد الأقصى (`{MAX_QUEUE}` عنصراً).", ephemeral=True
+        )
+        return
       await interaction.followup.send(f"💾 حُفظت `{query.strip()[:80]}` في **{name}**.", ephemeral=True)
       return
 
@@ -250,7 +255,7 @@ class Music(commands.Cog):
 
     # load
     rows = await self.bot.db.get_saved_playlists(guild_id)
-    tracks = [r["query"] for r in rows if r["name"] == name.strip()]
+    tracks = [r["query"] for r in rows if r["name"] == name.strip().lower()]
     if not tracks:
       await interaction.followup.send(f"⚠️ لا توجد قائمة باسم **{name}**.", ephemeral=True)
       return

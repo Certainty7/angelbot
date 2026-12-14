@@ -14,6 +14,10 @@ from .helpers import _fts_query, _fuzzy_best, _like_escape
 class CommunityMixin:
   """Server settings, moderation records, community utilities, and usage counters."""
 
+  # Matches `MAX_QUEUE` in cogs/music.py: one playlist cannot store more tracks than the
+  # player can hold, so a guild cannot grow a single playlist without bound.
+  MAX_PLAYLIST_TRACKS = 50
+
   async def add_knowledge(self, guild_id: int, topic: str, content: str, added_by: int) -> int:
     async with self._connect() as db:
       cur = await db.execute(
@@ -56,22 +60,33 @@ class CommunityMixin:
     selected = [e for hits, e in scored[:5] if hits > 0] or [e for _, e in scored[:3]]
     return "\n".join(f"• [{e['topic']}]: {e['content']}" for e in selected)
 
-  async def save_playlist_track(self, guild_id: int, name: str, query: str, added_by: int):
+  async def save_playlist_track(self, guild_id: int, name: str, query: str, added_by: int) -> bool:
+    norm_name = name.lower().strip()
+    norm_query = query.strip()
     async with self._connect() as db:
+      async with db.execute(
+          "SELECT COUNT(*) FROM saved_playlists WHERE guild_id = ? AND name = ?",
+          (guild_id, norm_name),
+      ) as cur:
+        row = await cur.fetchone()
+      if row and int(row[0]) >= self.MAX_PLAYLIST_TRACKS:
+        return False
       await db.execute(
           """
           INSERT INTO saved_playlists (guild_id, name, query, added_by)
           VALUES (?, ?, ?, ?)
-          ON CONFLICT(guild_id, name) DO UPDATE SET query = excluded.query
           """,
-          (guild_id, name.lower().strip(), query.strip(), added_by),
+          (guild_id, norm_name, norm_query, added_by),
       )
       await db.commit()
+      return True
 
   async def get_saved_playlists(self, guild_id: int) -> List[Dict[str, Any]]:
     async with self._connect() as db:
       db.row_factory = aiosqlite.Row
-      async with db.execute("SELECT * FROM saved_playlists WHERE guild_id = ?", (guild_id,)) as cur:
+      async with db.execute(
+          "SELECT * FROM saved_playlists WHERE guild_id = ? ORDER BY id ASC", (guild_id,)
+      ) as cur:
         rows = await cur.fetchall()
         return [dict(r) for r in rows]
 
@@ -543,12 +558,12 @@ class CommunityMixin:
       )
       await db.commit()
 
-  async def toggle_giveaway_participant(self, message_id: int, user_id: int) -> Tuple[bool, int]:
+  async def toggle_giveaway_participant(self, message_id: int, user_id: int) -> Tuple[Optional[bool], int]:
     async with self._connect() as db:
       async with db.execute("SELECT participants, ended FROM giveaways WHERE message_id = ?", (message_id,)) as cursor:
         row = await cursor.fetchone()
         if not row or row[1] == 1:
-          return False, 0
+          return None, 0
         parts = set(x for x in (row[0] or "").split(",") if x.strip())
         uid_str = str(user_id)
         if uid_str in parts:

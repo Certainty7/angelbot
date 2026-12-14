@@ -2031,9 +2031,7 @@
       "description_ar": "إعداد أنجل السريع لهذا السيرفر",
       "description_discord": "إعداد أنجل السريع لهذا السيرفر",
       "config_scope": "guild",
-      "caller_gate": [
-        "manage_guild"
-      ],
+      "caller_gate": [],
       "owner_only": false,
       "options": [],
       "description_en": "Configure Angel for this server (dialect, guard level, link fixer)",

@@ -412,7 +412,7 @@ async def read_bounded_stream(
     buf = bytearray(cl_val) if cl_val else bytearray()
     pos = 0
     async for chunk in resp.content.iter_chunked(65536):
-      if len(buf) + len(chunk) > max_bytes:
+      if pos + len(chunk) > max_bytes:
         return None
       if budget is not None:
         granted = budget.claim(len(chunk))
@@ -420,10 +420,10 @@ async def read_bounded_stream(
         if granted < len(chunk):
           return None  # job budget exhausted mid-read
       end = pos + len(chunk)
-      if end > len(buf):
-        buf.extend(chunk)  # the server understated Content-Length
-      else:
-        buf[pos:end] = chunk
+      # A slice assignment writes in place when `end <= len(buf)` and overwrites the
+      # tail plus extends to `end` when the server understated Content-Length, with no
+      # zero gap in between and no extra copy.
+      buf[pos:end] = chunk
       pos = end
     if pos < min_bytes:
       return None

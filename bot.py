@@ -106,6 +106,7 @@ async def on_message_delete(message: discord.Message):
 
   att_url = message.attachments[0].url if message.attachments else None
   bot.snipe_cache[message.channel.id] = {
+      "author_id": message.author.id,
       "author_name": message.author.display_name,
       "author_avatar": message.author.display_avatar.url,
       "content": message.content or "*[مرفق]*",
@@ -154,6 +155,7 @@ async def on_message_edit(before: discord.Message, after: discord.Message):
   if is_mistress(before.author):
     return
   bot.editsnipe_cache[before.channel.id] = {
+      "author_id": before.author.id,
       "author_name": before.author.display_name,
       "author_avatar": before.author.display_avatar.url,
       "before": before.content or "*[فارغ]*",

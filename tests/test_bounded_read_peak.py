@@ -9,7 +9,7 @@ import asyncio
 import tracemalloc
 import unittest
 
-from angel.net import read_bounded_stream
+from angel.net import SharedByteBudget, read_bounded_stream
 
 MIB = 1024 * 1024
 
@@ -26,11 +26,12 @@ class _Content:
 
 
 class _Response:
-    def __init__(self, payload, content_length=True):
+    def __init__(self, payload, content_length=True, declared_length=None, chunk_size=65536):
         self.headers = {}
         if content_length:
-            self.headers["Content-Length"] = str(len(payload))
-        self.content = _Content(payload)
+            declared = len(payload) if declared_length is None else declared_length
+            self.headers["Content-Length"] = str(declared)
+        self.content = _Content(payload, chunk=chunk_size)
 
 
 class BoundedReadPeakTest(unittest.TestCase):
@@ -64,6 +65,43 @@ class BoundedReadPeakTest(unittest.TestCase):
             return await read_bounded_stream(_Response(b"z" * 1000, True), max_bytes=100)
 
         self.assertIsNone(asyncio.run(run()))
+
+    def test_content_length_equal_to_max_bytes_succeeds(self):
+        payload = b"q" * 200_000
+
+        async def run():
+            resp = _Response(payload, declared_length=200_000, chunk_size=65536)
+            return await read_bounded_stream(resp, max_bytes=200_000)
+
+        self.assertEqual(bytes(asyncio.run(run())), payload)
+
+    def test_understated_content_length_straddling_chunk_not_corrupted(self):
+        payload = b"ABCD" * 50
+
+        async def run():
+            resp = _Response(payload, declared_length=70, chunk_size=64)
+            return await read_bounded_stream(resp, max_bytes=500)
+
+        self.assertEqual(bytes(asyncio.run(run())), payload)
+
+    def test_understated_content_length_exceeding_max_bytes_returns_none_and_releases_budget(self):
+        budget = SharedByteBudget(1000)
+
+        async def run():
+            resp = _Response(b"x" * 200, declared_length=50, chunk_size=64)
+            return await read_bounded_stream(resp, max_bytes=100, budget=budget)
+
+        self.assertIsNone(asyncio.run(run()))
+        self.assertEqual(budget.remaining, 1000)
+
+    def test_overstated_content_length_trims_to_actual_bytes(self):
+        payload = b"m" * 100
+
+        async def run():
+            resp = _Response(payload, declared_length=200, chunk_size=64)
+            return await read_bounded_stream(resp, max_bytes=200)
+
+        self.assertEqual(bytes(asyncio.run(run())), payload)
 
 
 if __name__ == "__main__":

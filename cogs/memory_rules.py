@@ -188,6 +188,9 @@ class MemoryRules(commands.Cog):
       )
       return
 
+    # An erasure deletes rows across many tables; acknowledge first so a large archive can
+    # never blow the 3-second interaction window and lose the receipt.
+    await interaction.response.defer(ephemeral=True, thinking=True)
     counts = await self.bot.db.delete_all_user_data(uid)
     # `/data delete` must also drop the in-memory copies: duplicate prevention, ambient
     # buffers and per-user locks survive a DB delete otherwise.
@@ -212,6 +215,13 @@ class MemoryRules(commands.Cog):
     for afk_key in [k for k in getattr(self.bot, "afk_cache", {}) if isinstance(k, tuple) and k[-1] == uid]:
       self.bot.afk_cache.pop(afk_key, None)
     getattr(self.bot, "harem_cache", {}).pop(uid, None)
+    # Snipe caches are another in-memory copy: a deleted member's cached message must not
+    # stay visible to moderators through /snipe or /editsnipe.
+    for cache_name in ("snipe_cache", "editsnipe_cache"):
+      cache = getattr(self.bot, cache_name, {})
+      for ch_id, entry in list(cache.items()):
+        if isinstance(entry, dict) and entry.get("author_id") == uid:
+          cache.pop(ch_id, None)
     ambient = getattr(self.bot, "recent_channel_msgs", {})
     for channel_id in list(ambient):
       buffer = ambient[channel_id]
@@ -244,7 +254,7 @@ class MemoryRules(commands.Cog):
           "\n⚠️ تعذّر حذف بعض الجداول الآن: " + ", ".join(failed) +
           ". راسلي المالكة قبل اعتبار الحذف مكتملاً."
       )
-    await interaction.response.send_message(receipt, ephemeral=True)
+    await interaction.followup.send(receipt, ephemeral=True)
 
 
   @app_commands.command(name="rules", description="اسألي أنجل عن قوانين السيرفر وتجيبك من الفهرس")
@@ -256,28 +266,22 @@ class MemoryRules(commands.Cog):
     if not interaction.guild:
       await interaction.response.send_message("هذا الأمر للسيرفرات فقط.", ephemeral=True)
       return
-    allowed, deny_reason = self.bot.quota.check_user_allowed(
-        interaction.user, is_harem=(self.bot.get_harem_title(interaction.user.id) is not None)
-    )
-    if not allowed:
-      await interaction.response.send_message(f"⚠️ {deny_reason}", ephemeral=True)
-      return
-    await interaction.response.defer(thinking=True)
     is_staff = is_mistress(interaction.user) or (
         isinstance(interaction.user, discord.Member)
         and interaction.user.guild_permissions.manage_guild
     )
+    # Refuse an unauthorized refresh before deferring or spending the caller's quota.
+    if refresh and not is_staff:
+      await interaction.response.send_message("🚫 إعادة الفهرسة للإدارة فقط.", ephemeral=True)
+      return
+    await interaction.response.defer(thinking=True)
     rules_channel = getattr(interaction.guild, "rules_channel", None)
     try:
-      await self.bot.db.search_rules(interaction.guild.id, question, 1)
       # Separate "the corpus is empty" from "the question matched nothing": a populated
       # corpus with no match must answer normally, not trigger a rebuild that replaced
       # staff rules with whatever channel the caller is standing in.
       has_corpus = await self.bot.db.rules_corpus_exists(interaction.guild.id)
       if refresh or not has_corpus:
-        if refresh and not is_staff:
-          await interaction.followup.send("🚫 إعادة الفهرسة للإدارة فقط.", ephemeral=True)
-          return
         if rules_channel is None:
           if not has_corpus:
             await interaction.followup.send(
@@ -296,6 +300,12 @@ class MemoryRules(commands.Cog):
               ephemeral=True,
           )
           return
+      allowed, deny_reason = self.bot.quota.check_user_allowed(
+          interaction.user, is_harem=(self.bot.get_harem_title(interaction.user.id) is not None)
+      )
+      if not allowed:
+        await interaction.followup.send(f"⚠️ {deny_reason}", ephemeral=True)
+        return
       text = await rules_mod.answer(
           self.bot.ai, self.bot.db, interaction.guild.id, question, user=interaction.user
       )

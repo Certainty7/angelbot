@@ -378,6 +378,13 @@ class MusicEngine:
     self._watch_tasks[guild.id] = task
 
   # ---- playback ----------------------------------------------------------
+  @staticmethod
+  def _clear_failed_track(state: GuildQueue) -> None:
+    """Drop a track that failed to start so a loop cannot spin on it forever."""
+    state.current = None
+    if state.loop:
+      state.loop = False
+
   def _make_source(self, track: Track, volume: float):
     pcm = discord.FFmpegPCMAudio(
         track.stream_url,
@@ -516,6 +523,7 @@ class MusicEngine:
       await validate_extracted_stream_url(track.stream_url)
     except PermissionError as exc:
       logger.warning(f"music-stream blocked: {exc}")
+      self._clear_failed_track(state)
       self._schedule_advance(guild, delay=0.2)
       return None
 
@@ -530,6 +538,7 @@ class MusicEngine:
         except Exception:
           pass
       logger.warning(f"music-playback failed to start: {exc}")
+      self._clear_failed_track(state)
       self._schedule_advance(guild, delay=1.0)
       return None
 
@@ -573,17 +582,18 @@ class MusicEngine:
     return state.volume
 
   async def stop(self, guild: discord.Guild, *, disconnect: bool = True) -> None:
-    state = self.state(guild.id)
-    state.clear()
-    task = self._watch_tasks.pop(guild.id, None)
-    if task is not None and not task.done():
-      task.cancel()
-    voice = guild.voice_client
-    if voice is None:
-      return
-    try:
-      if voice.is_playing() or voice.is_paused():
-        voice.stop()
-    finally:
-      if disconnect and voice.is_connected():
-        await voice.disconnect(force=False)
+    async with self._guild_lock(guild.id):
+      state = self.state(guild.id)
+      state.clear()
+      task = self._watch_tasks.pop(guild.id, None)
+      if task is not None and not task.done():
+        task.cancel()
+      voice = guild.voice_client
+      if voice is None:
+        return
+      try:
+        if voice.is_playing() or voice.is_paused():
+          voice.stop()
+      finally:
+        if disconnect and voice.is_connected():
+          await voice.disconnect(force=False)

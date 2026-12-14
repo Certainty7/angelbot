@@ -41,7 +41,9 @@ class ArtStudioView(discord.ui.View):
       return
     await interaction.response.defer(thinking=True)
     try:
-      img_bytes, _ = await self.bot.ai.generate_image_bytes(self.prompt, style_Preset=style_preset)
+      img_bytes, _ = await self.bot.ai.generate_image_bytes(
+          self.prompt, style_Preset=style_preset, user=interaction.user
+      )
       if not img_bytes:
         await interaction.followup.send("⚠️ تعذر توليد الصورة الآن.", ephemeral=True)
         return
@@ -53,7 +55,10 @@ class ArtStudioView(discord.ui.View):
       )
       embed.set_image(url="attachment://angel_studio.png")
       await interaction.followup.send(
-          embed=embed, file=file, view=ArtStudioView(self.prompt, self.bot, self.author_id)
+          embed=embed,
+          file=file,
+          view=ArtStudioView(self.prompt, self.bot, self.author_id),
+          allowed_mentions=discord.AllowedMentions.none(),
       )
     except Exception as exc:
       logger.warning("art studio regeneration failed: %s: %s", type(exc).__name__, exc)
@@ -124,6 +129,10 @@ class TicketPanelView(discord.ui.View):
     guild = interaction.guild
     if not guild:
       return
+    # Acknowledge before taking the per-user lock: lock contention plus the three Discord
+    # calls (fetch member, create channel, send) can exceed the 3-second ack window.
+    if not interaction.response.is_done():
+      await interaction.response.defer(ephemeral=True, thinking=True)
     async with self.bot.user_locks[(guild.id, interaction.user.id)]:
       await self._open_ticket_locked(interaction, guild)
 
@@ -142,7 +151,7 @@ class TicketPanelView(discord.ui.View):
         None,
     )
     if existing:
-      await interaction.response.send_message(
+      await interaction.followup.send(
           f"⚠️ لديك تذكرة مفتوحة بالفعل: {existing.mention}", ephemeral=True
       )
       return
@@ -175,11 +184,11 @@ class TicketPanelView(discord.ui.View):
           color=0x2B2D31,
       )
       await ticket_ch.send(content=interaction.user.mention, embed=embed, view=TicketCloseView(self.bot))
-      await interaction.response.send_message(
+      await interaction.followup.send(
           f"✅ تم فتح تذكرتك: {ticket_ch.mention}", ephemeral=True
       )
     except discord.Forbidden:
-      await interaction.response.send_message(
+      await interaction.followup.send(
           "⚠️ أحتاج لصلاحية `Manage Channels` لإنشاء التذاكر.", ephemeral=True
       )
 
@@ -199,7 +208,11 @@ class GiveawayJoinView(discord.ui.View):
     entered, total = await self.db.toggle_giveaway_participant(
         interaction.message.id, interaction.user.id
     )
-    if entered:
+    if entered is None:
+      await interaction.response.send_message(
+          "⏰ انتهى هذا السحب بالفعل ولا يمكن المشاركة فيه.", ephemeral=True
+      )
+    elif entered:
       await interaction.response.send_message(
           f"🎉 تم تسجيل مشاركتك! (المشاركون: **{total}**)", ephemeral=True
       )

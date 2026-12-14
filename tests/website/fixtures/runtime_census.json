@@ -1,6 +1,6 @@
 {
-  "note": "Captured by tools/website-data-generator/capture_census.py from the real command tree (no gateway, no database) on 2026-12-06. Eager tree only: the music cog is loaded lazily.",
-  "source_commit": "a79f9e2",
+  "note": "Captured by tools/website-data-generator/capture_census.py from the real command tree (no gateway, no database) on 2026-12-14. Eager tree only: the music cog is loaded lazily.",
+  "source_commit": "4c40a47",
   "discord_py": "2.7.1",
   "global_commands": 67,
   "slash": 64,
@@ -532,9 +532,7 @@
       "description": "إعداد أنجل السريع لهذا السيرفر",
       "module": "cogs.setup_and_catchup",
       "type": "Command",
-      "default_permissions": [
-        "manage_guild"
-      ],
+      "default_permissions": [],
       "options": []
     },
     {

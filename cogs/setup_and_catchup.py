@@ -11,7 +11,7 @@ from discord import app_commands
 from discord.ext import commands
 
 from angel.cache import sanitize_untrusted_line
-from angel.config import logger
+from angel.config import is_mistress, logger
 from angel.output_filter import redact_secrets
 
 
@@ -83,7 +83,10 @@ class SetupWizardView(discord.ui.View):
     if interaction.user.id != self.owner_user_id:
       await interaction.response.send_message("هذا المعالج مخصص للمشرف الذي شغّل الأمر فقط.", ephemeral=True)
       return False
-    if not isinstance(interaction.user, discord.Member) or not interaction.user.guild_permissions.manage_guild:
+    if not is_mistress(interaction.user) and (
+        not isinstance(interaction.user, discord.Member)
+        or not interaction.user.guild_permissions.manage_guild
+    ):
       await interaction.response.send_message("تحتاجين صلاحية Manage Server لحفظ الإعدادات.", ephemeral=True)
       return False
     return True
@@ -112,13 +115,17 @@ class SetupAndCatchup(commands.Cog):
     self.bot = bot
 
   @app_commands.command(name="setup", description="إعداد أنجل السريع لهذا السيرفر")
-  @app_commands.default_permissions(manage_guild=True)
   async def setup_cmd(self, interaction: discord.Interaction) -> None:
     if not interaction.guild:
       await interaction.response.send_message("⚠️ يعمل داخل السيرفرات فقط.", ephemeral=True)
       return
-    if not (isinstance(interaction.user, discord.Member)
-            and interaction.user.guild_permissions.manage_guild):
+    if not (
+        is_mistress(interaction.user)
+        or (
+            isinstance(interaction.user, discord.Member)
+            and interaction.user.guild_permissions.manage_guild
+        )
+    ):
       await interaction.response.send_message("🚫 تحتاج صلاحية إدارة السيرفر.", ephemeral=True)
       return
     try:
@@ -226,7 +233,7 @@ class SetupAndCatchup(commands.Cog):
       return
 
     try:
-      summary = await self.bot.ai.summarize_catchup(build_safe_catchup_payload(lines))
+      summary = await self.bot.ai.summarize_catchup(build_safe_catchup_payload(lines), user=interaction.user)
     except Exception as exc:
       logger.warning("catchup summary failed: %s: %s", type(exc).__name__, exc)
       try:

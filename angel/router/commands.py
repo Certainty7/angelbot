@@ -300,7 +300,7 @@ async def _handle_image_generation(bot, message, author, mistress: bool, cmd_bod
         return True
     async with message.channel.typing():
         try:
-            img_bytes, _ = await bot.ai.generate_image_bytes(art_prompt)
+            img_bytes, _ = await bot.ai.generate_image_bytes(art_prompt, user=author)
             file = discord.File(io.BytesIO(img_bytes), filename="angel_art.png")
             caption = "🎨 هذي الرسمة جهزتها لكِ على ذوقك:" if (mistress or harem_title) else "🎨 هذه اللوحة التي طلبتها:"
             await safe_reply_proxy(
@@ -428,7 +428,7 @@ async def _handle_social_gifs_and_fun(
 
 async def _handle_sovereign_owner_commands(bot, message, author, guild, target_user_any, cmd_body: str, cmd_lower: str) -> bool:
     if any(k in cmd_lower for k in ("قائمة الحريم", "وريني الحريم", "من في الحريم", "اعرضي الحريم")):
-        bot.harem_cache = await bot.db.get_all_harem_members()
+        await bot.refresh_harem_cache()
         if not bot.harem_cache:
             await safe_reply_proxy(message, "📭 قائمة الحريم فاضية حالياً.")
             return True
@@ -441,7 +441,7 @@ async def _handle_sovereign_owner_commands(bot, message, author, guild, target_u
         h in cmd_lower for h in ("حريم", "الحريم", "حريمي")
     ):
         await bot.db.add_harem_member(target_user_any.id, target_user_any.display_name, "الحريم")
-        bot.harem_cache = await bot.db.get_all_harem_members()
+        await bot.refresh_harem_cache()
         await safe_reply_proxy(message, f"💖 من عيوني! ضميت {target_user_any.mention} إلى قائمة الحريم الخاصة فينا.")
         return True
 
@@ -449,7 +449,7 @@ async def _handle_sovereign_owner_commands(bot, message, author, guild, target_u
         h in cmd_lower for h in ("حريم", "الحريم", "حريمي")
     ):
         await bot.db.remove_harem_member(target_user_any.id)
-        bot.harem_cache = await bot.db.get_all_harem_members()
+        await bot.refresh_harem_cache()
         await safe_reply_proxy(message, f"✅ طلعت {target_user_any.mention} من قائمة الحريم.")
         return True
 
@@ -540,19 +540,33 @@ async def _handle_channel_summary_and_system(bot, message, author, guild, mistre
                 bot.summarize_cooldowns.pop(author.id, None)
             await safe_reply_proxy(message, f"⚠️ {deny_q}")
             return True
-        if guild and hasattr(bot.db, "consume_guild_ai_quota"):
+        guild_quota_charged = False
+        if guild and not mistress and hasattr(bot.db, "consume_guild_ai_quota"):
             allowed_g, used_g = await bot.db.consume_guild_ai_quota(guild.id)
-            if not allowed_g and not mistress:
+            if not allowed_g:
                 if not mistress and bot.summarize_cooldowns.get(author.id) == now_m:
                     bot.summarize_cooldowns.pop(author.id, None)
                 await safe_reply_proxy(message, f"⚠️ وصل السيرفر لحد استهلاك الذكاء الاصطناعي اليومي (`{used_g}`).")
                 return True
+            guild_quota_charged = True
         nums = [int(n) for n in re.findall(r"\b(\d+)\b", cmd_lower)]
         limit_msgs = nums[0] if nums else 100
         if not mistress:
             limit_msgs = min(limit_msgs, 200)
         async with message.channel.typing():
-            report = await analyze_channel_history_deep(bot, message.channel, author, limit=limit_msgs, focus_query=cmd_body)
+            try:
+                report = await analyze_channel_history_deep(
+                    bot, message.channel, author, limit=limit_msgs, focus_query=cmd_body
+                )
+            except Exception as exc:
+                logger.warning("channel summary failed: %s: %s", type(exc).__name__, exc)
+                if guild_quota_charged and hasattr(bot.db, "refund_guild_ai_quota"):
+                    try:
+                        await bot.db.refund_guild_ai_quota(guild.id)
+                    except Exception:
+                        pass
+                await safe_reply_proxy(message, "⚠️ تعذر تلخيص المحادثة الآن.")
+                return True
             for chunk in split_message(report):
                 await safe_reply_proxy(message, chunk, untrusted=True)
         return True
