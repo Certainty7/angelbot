@@ -123,3 +123,72 @@ class PuppetMessageTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class DmSovereignToolsTest(unittest.TestCase):
+    def _run_dm(self, content, *, enabled, logs=None, send_error=None):
+        author = _mistress()
+        guild = _guild()
+        message = _message(author, guild, content)
+        bot = MagicMock()
+        bot.user = MagicMock(id=555, display_name="angel")
+        bot.last_social_target = {}
+        bot.last_target_channel = {}
+
+        target = MagicMock(spec=discord.Member)
+        target.id = 99
+        target.display_name = "target"
+        dm_channel = MagicMock()
+        dm_channel.send = mock.AsyncMock()
+        target.create_dm = mock.AsyncMock(return_value=dm_channel)
+        author.send = mock.AsyncMock(side_effect=send_error)
+        bot.db = MagicMock()
+        bot.db.get_recent_dm_logs = mock.AsyncMock(return_value=logs or [])
+
+        with mock.patch.object(nl_router, "SOVEREIGN_TOOLS_ENABLED", enabled),\
+             mock.patch.object(nl_router, "safe_reply", new=mock.AsyncMock()) as reply,\
+             mock.patch.object(nl_router, "resolve_natural_target_member", return_value=target):
+            handled = asyncio.run(nl_router.try_execute_natural_command(bot, message, content))
+
+        return handled, reply, target, dm_channel, author, bot
+
+    def test_disabled_flag_refuses_nl_dm_send(self):
+        handled, reply, target, dm_channel, _, _ = self._run_dm(
+            "انجل ارسلي خاص لـ <@99> هلا", enabled=False
+        )
+
+        self.assertTrue(handled)
+        target.create_dm.assert_not_called()
+        dm_channel.send.assert_not_called()
+        self.assertIn("ENABLE_SOVEREIGN_TOOLS", _said(reply))
+
+    def test_enabled_flag_allows_nl_dm_send(self):
+        handled, _, target, dm_channel, _, _ = self._run_dm(
+            "انجل ارسلي خاص لـ <@99> هلا", enabled=True
+        )
+
+        self.assertTrue(handled)
+        target.create_dm.assert_awaited_once()
+        dm_channel.send.assert_awaited_once_with("هلا")
+
+    def test_disabled_flag_refuses_nl_dm_logs(self):
+        handled, reply, _, _, _, bot = self._run_dm("انجل سجل الخاص", enabled=False)
+
+        self.assertTrue(handled)
+        bot.db.get_recent_dm_logs.assert_not_called()
+        self.assertIn("ENABLE_SOVEREIGN_TOOLS", _said(reply))
+
+    def test_dm_logs_never_leak_embed_to_guild_when_owner_dm_fails(self):
+        logs = [{
+            "sender_name": "stranger", "sender_id": 123,
+            "content": "SECRET_DM_TEXT", "angel_reply": "SECRET_REPLY",
+        }]
+        _, reply, _, _, author, _ = self._run_dm(
+            "انجل سجل الخاص", enabled=True, logs=logs,
+            send_error=discord.Forbidden(MagicMock(status=403), "closed"),
+        )
+
+        author.send.assert_awaited_once()
+        for call in reply.await_args_list:
+            self.assertIsNone(call.kwargs.get("embed"))
+            self.assertNotIn("SECRET_DM_TEXT", str(call.args) + str(call.kwargs))

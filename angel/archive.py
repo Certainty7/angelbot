@@ -36,7 +36,8 @@ def _readable_channels(guild, member) -> Optional[Set[int]]:
     out: Set[int] = set()
     for channel in guild.text_channels:
         try:
-            if channel.permissions_for(member).read_messages:
+            perms = channel.permissions_for(member)
+            if perms.read_messages and perms.read_message_history:
                 out.add(channel.id)
         except Exception:
             continue

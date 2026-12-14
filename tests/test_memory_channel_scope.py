@@ -179,3 +179,82 @@ def test_retention_keeps_the_cap_per_conversation():
     a, b = asyncio.run(_run())
     assert a == ["a4", "r"], a
     assert b == ["b4", "r"], b
+
+
+class _ScopeBot:
+    """Minimal AngelDiscordBot stand-in for driving `handle_conversation`."""
+
+    def __init__(self, db):
+        from types import SimpleNamespace
+        from unittest import mock
+
+        from angel.cache import WeakLockMap
+        from angel.client import AngelDiscordBot
+
+        self._impl = AngelDiscordBot.handle_conversation
+        self.db = db
+        self.settings = {}
+        self.harem_cache = {}
+        self.guild_dialects = {}
+        self.angel_last_spoke = {}
+        self.recent_channel_msgs = {}
+        self.active_chat_window = {}
+        self._bg_tasks = set()
+        self._connection = SimpleNamespace(user=SimpleNamespace(id=999))
+        self.quota = SimpleNamespace(check_user_allowed=lambda user, is_harem=False: (True, None))
+        self.user_locks = WeakLockMap()
+        self.ai = SimpleNamespace(
+            generate_angel_reply=mock.AsyncMock(return_value="reply"),
+            fetch_anime_gif_data=mock.AsyncMock(return_value=(None, None)),
+            generate_image_bytes=mock.AsyncMock(return_value=(None, None)),
+        )
+        self.forward_dm_to_mistress = mock.AsyncMock()
+        self.get_harem_title = lambda uid: None
+
+    async def handle_conversation(self, user, prompt, **kwargs):
+        return await self._impl(self, user, prompt, **kwargs)
+
+    async def commit_turn(self, turn):
+        from angel.client import AngelDiscordBot
+
+        return await AngelDiscordBot.commit_turn(self, turn)
+
+
+def test_handle_conversation_uses_explicit_channel_id_and_guild():
+    from types import SimpleNamespace
+    from unittest import mock
+
+    async def _run():
+        db = await _db()
+        try:
+            bot = _ScopeBot(db)
+            user = SimpleNamespace(
+                id=USER, display_name="u", bot=False, guild=None,
+                guild_permissions=SimpleNamespace(administrator=False),
+            )
+            guild = SimpleNamespace(id=GUILD_A)
+            with mock.patch("angel.client.archive.lookup", mock.AsyncMock(return_value=None)), \
+                 mock.patch("angel.client.persona_notes.current", mock.AsyncMock(return_value=None)):
+                dm_turn = await bot.handle_conversation(
+                    user, "dm question", channel_id=DM, guild=None
+                )
+                await bot.commit_turn(dm_turn)
+                guild_turn = await bot.handle_conversation(
+                    user, "guild question", channel_id=GUILD_A, guild=guild
+                )
+                await bot.commit_turn(guild_turn)
+
+            _, dm = await db.get_context_data(DM, USER)
+            _, a = await db.get_context_data(GUILD_A, USER)
+            await db.clear_user_memory(GUILD_A, USER)
+            _, dm_after = await db.get_context_data(DM, USER)
+            _, a_after = await db.get_context_data(GUILD_A, USER)
+            return _contents(dm), _contents(a), _contents(dm_after), _contents(a_after)
+        finally:
+            await db.close()
+
+    dm, a, dm_after, a_after = asyncio.run(_run())
+    assert "dm question" in dm and "guild question" not in dm
+    assert "guild question" in a and "dm question" not in a
+    assert "dm question" in dm_after
+    assert a_after == "", "clearing the guild conversation must not touch the DM"

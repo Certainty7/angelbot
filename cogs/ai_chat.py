@@ -36,6 +36,31 @@ class AiChat(commands.Cog):
       message: str,
       image: Optional[discord.Attachment] = None,
   ):
+    guild_quota_consumed = False
+    if interaction.guild and not is_mistress(interaction.user):
+      try:
+        allowed_g, used_g = await self.bot.db.consume_guild_ai_quota(interaction.guild.id)
+      except Exception:
+        allowed_g, used_g = False, 0
+      if not allowed_g:
+        refusal = (
+            f"⚠️ وصل السيرفر لحد استهلاك الذكاء الاصطناعي اليومي (`{used_g}`)."
+            if used_g else "⚠️ تعذّر التحقق من حصة السيرفر الآن."
+        )
+        await interaction.response.send_message(refusal, ephemeral=True)
+        return
+      guild_quota_consumed = True
+
+    async def _refund_guild_quota() -> None:
+      nonlocal guild_quota_consumed
+      if not (guild_quota_consumed and interaction.guild):
+        return
+      guild_quota_consumed = False
+      try:
+        await self.bot.db.refund_guild_ai_quota(interaction.guild.id)
+      except Exception:
+        pass
+
     await interaction.response.defer(thinking=True)
     try:
       media_items: List[Tuple[str, str]] = []
@@ -45,7 +70,8 @@ class AiChat(commands.Cog):
           media_items.append(downloaded)
 
       turn = await self.bot.handle_conversation(
-          interaction.user, message, media_items=media_items, cmd="chat"
+          interaction.user, message, media_items=media_items, cmd="chat",
+          channel_id=interaction.channel_id, guild=interaction.guild,
       )
       reply, gif_bytes, gif_url, img_bytes = turn.text, turn.gif_bytes, turn.gif_url, turn.image_bytes
 
@@ -53,6 +79,7 @@ class AiChat(commands.Cog):
       # return dropped generated media because the prose was empty).
       delivery = plan_reply_delivery(reply, gif_bytes, gif_url, img_bytes)
       if delivery is None:
+        await _refund_guild_quota()
         await interaction.followup.send(
             "⚠️ لم أستطع توليد رد الآن.", ephemeral=True,
             allowed_mentions=discord.AllowedMentions.none(),
@@ -83,9 +110,11 @@ class AiChat(commands.Cog):
       # Only now that every chunk is accepted does the turn reach the database.
       await self.bot.commit_turn(turn)
     except AI_ERRORS as err:
+      await _refund_guild_quota()
       logger.warning("chat AI error: %s: %s", type(err).__name__, err)
       await interaction.followup.send("⚠️ تعذر إكمال الطلب الآن.", ephemeral=True)
     except Exception as exc:
+      await _refund_guild_quota()
       logger.exception(f"Error in /chat: {exc}")
       await interaction.followup.send("⚠️ حدث خطأ غير متوقع.", ephemeral=True)
 

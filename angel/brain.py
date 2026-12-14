@@ -589,14 +589,17 @@ class AngelBrainService:
     timeout_img = aiohttp.ClientTimeout(total=28)
     for url in fallback_urls:
       try:
-        async with session.get(url, headers={"User-Agent": "Mozilla/5.0"}, timeout=timeout_img) as resp:
-          if resp.status == 200:
-            ctype = (resp.headers.get("Content-Type") or "").split(";")[0].strip().lower()
-            img_bytes = await read_bounded_stream(resp, max_bytes=10 * 1024 * 1024, min_bytes=1000)
-            if img_bytes and ctype.startswith("image/") and _looks_like_raster_image(img_bytes):
-              cropped_bytes = await remove_bottom_watermark_async(img_bytes)
-              _safe_gc_collect()
-              return cropped_bytes, english_prompt
+        _final_url, status, ctype, img_bytes = await safe_fetch_response(
+            url,
+            max_bytes=10 * 1024 * 1024,
+            headers={"User-Agent": "Mozilla/5.0"},
+            session=session,
+            timeout=timeout_img,
+        )
+        if status == 200 and img_bytes and len(img_bytes) >= 1000 and ctype.startswith("image/") and _looks_like_raster_image(img_bytes):
+          cropped_bytes = await remove_bottom_watermark_async(img_bytes)
+          _safe_gc_collect()
+          return cropped_bytes, english_prompt
       except Exception:
         pass
 

@@ -44,16 +44,15 @@ class _Role:
 
 
 def _member(uid, position=10, **perms):
-    member = types.SimpleNamespace(
-        id=uid,
-        top_role=_Role(position),
-        guild_permissions=discord.Permissions(**perms),
-        display_name=f"m{uid}",
-        name=f"m{uid}",
-        nickname=None,
-        mention=f"<@{uid}>",
-        bot=False,
-    )
+    member = mock.MagicMock(spec=discord.Member)
+    member.id = uid
+    member.top_role = _Role(position)
+    member.guild_permissions = discord.Permissions(**perms)
+    member.display_name = f"m{uid}"
+    member.name = f"m{uid}"
+    member.nickname = None
+    member.mention = f"<@{uid}>"
+    member.bot = False
     return member
 
 
@@ -102,7 +101,8 @@ class _Interaction:
 
 def _guild(author, target, **bot_perms):
     channel = types.SimpleNamespace(
-        id=77, mention="<#77>", purge=mock.AsyncMock(), send=mock.AsyncMock()
+        id=77, mention="<#77>", purge=mock.AsyncMock(), send=mock.AsyncMock(),
+        guild=None, permissions_for=lambda member: author.guild_permissions,
     )
     guild = types.SimpleNamespace(
         id=1,
@@ -118,6 +118,7 @@ def _guild(author, target, **bot_perms):
         get_member=lambda uid: target if uid == target.id else None,
         fetch_member=mock.AsyncMock(return_value=target),
     )
+    channel.guild = guild
     return guild
 
 

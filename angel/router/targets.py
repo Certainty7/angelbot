@@ -18,7 +18,7 @@ _MEMBER_TARGETED = {
 }
 _ROLE_TARGETED = {"ADD_ROLE", "REMOVE_ROLE", "AUTOROLE"}
 _CHANNEL_TARGETED = {
-    "RENAME_CHANNEL", "DELETE_CHANNEL", "SET_TOPIC", "SET_MODLOG",
+    "RENAME_CHANNEL", "DELETE_CHANNEL", "CLONE_CHANNEL", "SET_TOPIC", "SET_MODLOG",
     "LOCK", "UNLOCK", "HIDE", "UNHIDE", "SLOWMODE", "PURGE",
 }
 
@@ -149,7 +149,7 @@ async def _freeze_action_targets(bot, guild, message, action_name: str, params: 
     if action_name in _MEMBER_TARGETED:
         resolver = facade_attr("resolve_natural_target_member", resolve_natural_target_member)
         member = await resolver(
-            bot, message, message.content or "", strict_target=action_name in ("KICK", "BAN")
+            bot, message, message.content or "", strict_target=action_name in ("KICK", "BAN", "TIMEOUT")
         )
         if member is not None:
             frozen["member"] = member.id
@@ -164,7 +164,7 @@ async def _freeze_action_targets(bot, guild, message, action_name: str, params: 
         if channel is None and action_name in ("RENAME_CHANNEL", "DELETE_CHANNEL"):
             cached = bot.last_target_channel.get(guild.id)
             channel = guild.get_channel(cached) if cached else None
-        if channel is None and action_name in ("SET_MODLOG", "SET_TOPIC", "LOCK", "UNLOCK", "HIDE", "UNHIDE", "SLOWMODE", "PURGE"):
+        if channel is None and action_name in ("CLONE_CHANNEL", "SET_MODLOG", "SET_TOPIC", "LOCK", "UNLOCK", "HIDE", "UNHIDE", "SLOWMODE", "PURGE"):
             channel = message.channel
         if channel is not None:
             frozen["channel"] = channel.id

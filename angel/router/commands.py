@@ -38,6 +38,7 @@ from angel.text import split_message
 from angel.ui import ArtStudioView, GiveawayJoinView, TicketPanelView
 
 from .common import (
+    SOVEREIGN_DISABLED_MSG,
     apply_default_channel_overwrite,
     facade_attr,
     get_or_fetch_member_proxy,
@@ -459,10 +460,7 @@ async def _handle_sovereign_owner_commands(bot, message, author, guild, target_u
     )
     if puppet_m:
         if not sovereign_tools_enabled():
-            await safe_reply_proxy(
-                message,
-                "🔒 هذه الأداة معطّلة افتراضياً. فعّليها بـ `ENABLE_SOVEREIGN_TOOLS=1` في `.env`.",
-            )
+            await safe_reply_proxy(message, SOVEREIGN_DISABLED_MSG)
             return True
         say_txt = puppet_m.group(1).strip()
         ch_resolver = facade_attr("resolve_natural_text_channel", resolve_natural_text_channel)
@@ -482,6 +480,9 @@ async def _handle_sovereign_owner_commands(bot, message, author, guild, target_u
         re.IGNORECASE | re.DOTALL,
     )
     if dm_send_m and target_user_any:
+        if not sovereign_tools_enabled():
+            await safe_reply_proxy(message, SOVEREIGN_DISABLED_MSG)
+            return True
         dm_txt = dm_send_m.group(1).strip()
         try:
             dm_c = await target_user_any.create_dm()
@@ -492,6 +493,9 @@ async def _handle_sovereign_owner_commands(bot, message, author, guild, target_u
         return True
 
     if any(k in cmd_lower for k in ("سجل الخاص", "رسائل الخاص", "من راسلك خاص", "مين كلمك خاص", "وريني الخاص")):
+        if not sovereign_tools_enabled():
+            await safe_reply_proxy(message, SOVEREIGN_DISABLED_MSG)
+            return True
         logs = await bot.db.get_recent_dm_logs(10)
         if not logs:
             await safe_reply_proxy(message, "📭 ما فيه أي رسائل واردة في الخاص مؤخراً.")
@@ -508,7 +512,10 @@ async def _handle_sovereign_owner_commands(bot, message, author, guild, target_u
             if guild:
                 await safe_reply_proxy(message, "🕵️‍♀️ أرسلت لكِ سجل الخاص في خاصك عشان الخصوصية.")
         except Exception:
-            await safe_reply_proxy(message, embed=embed)
+            await safe_reply_proxy(
+                message,
+                "⚠️ تعذّر إرسال سجل الخاص إلى رسائلك الخاصة (قد يكون الخاص مغلقاً). افتحي الخاص وأعيدي المحاولة حفاظاً على الخصوصية.",
+            )
         return True
 
     return False
@@ -797,7 +804,7 @@ async def _handle_guild_info_and_config(
         cmd_body,
         re.IGNORECASE | re.DOTALL,
     )
-    if sticky_m and (mistress or author.guild_permissions.manage_messages):
+    if sticky_m and has_effective_perm(message.channel, author, manage_messages=True):
         st_txt = sticky_m.group(1).strip()
         emb = discord.Embed(description=f"📌 **{st_txt}**", color=0x2B2D31)
         sent = await message.channel.send(embed=emb)
@@ -808,8 +815,8 @@ async def _handle_guild_info_and_config(
         await safe_reply_proxy(message, angel_spontaneous_confirm(author, "channel", "📌 ثبتُّ الرسالة الذكية بأسفل الشات."))
         return True
 
-    if any(k in cmd_lower for k in ("شيلي الرسالة المثبتة بالشات", "الغي الرسالة المثبتة اسفل الشات", "وقفي الرسالة المثبتة")) and (
-        mistress or author.guild_permissions.manage_messages
+    if any(k in cmd_lower for k in ("شيلي الرسالة المثبتة بالشات", "الغي الرسالة المثبتة اسفل الشات", "وقفي الرسالة المثبتة")) and has_effective_perm(
+        message.channel, author, manage_messages=True
     ):
         await bot.db.remove_sticky(message.channel.id, guild.id)
         bot.stickies_cache.pop(message.channel.id, None)
@@ -876,8 +883,9 @@ async def _handle_channels_and_roles(
         re.IGNORECASE,
     )
     if topic_m:
-        if not (mistress or author.guild_permissions.manage_channels):
-            await safe_reply_proxy(message, "⚡ لا تملك صلاحية تعديل القنوات.")
+        ok_ch, deny_ch = can_manage_channel(author, message.channel, guild)
+        if not ok_ch:
+            await safe_reply_proxy(message, deny_ch)
             return True
         new_topic = topic_m.group(1).strip()[:1024]
         await message.channel.edit(topic=new_topic)
@@ -885,10 +893,11 @@ async def _handle_channels_and_roles(
         return True
 
     if any(k in cmd_lower for k in ("انسخي الروم", "سوي نسخة من الروم", "كرري الروم", "انسخي القناة", "انسخي الشات")):
-        if not (mistress or author.guild_permissions.manage_channels):
-            await safe_reply_proxy(message, "⚡ لا تملك صلاحية إدارة القنوات.")
-            return True
         target_ch = ch_resolver(guild, message) or message.channel
+        ok_ch, deny_ch = can_manage_channel(author, target_ch, guild)
+        if not ok_ch:
+            await safe_reply_proxy(message, deny_ch)
+            return True
         cloned = await target_ch.clone(reason=f"Cloned by {author}")
         bot.last_target_channel[guild.id] = cloned.id
         await safe_reply_proxy(message, angel_spontaneous_confirm(author, "channel", f"✅ نسخت الروم! الروم الجديد: {cloned.mention}"))
@@ -900,9 +909,6 @@ async def _handle_channels_and_roles(
         re.IGNORECASE,
     )
     if rename_ch_match and (any(w in cmd_lower for w in ("اسم", "الاسم", "الروم", "روم", "القناة", "الشات")) and not target_member):
-        if not (mistress or author.guild_permissions.manage_channels):
-            await safe_reply_proxy(message, "⚡ لا تملك صلاحية تعديل القنوات.")
-            return True
         raw_new_name = rename_ch_match.group(1).strip()
         new_name = re.sub(r"^<#\d+>\s*(?:الى|إلى|لـ|ل)?\s*", "", raw_new_name).strip().strip("\"'")
         if new_name:
@@ -910,6 +916,10 @@ async def _handle_channels_and_roles(
             if not target_ch and guild.id in bot.last_target_channel:
                 target_ch = guild.get_channel(bot.last_target_channel[guild.id])
             target_ch = target_ch or message.channel
+            ok_ch, deny_ch = can_manage_channel(author, target_ch, guild)
+            if not ok_ch:
+                await safe_reply_proxy(message, deny_ch)
+                return True
             try:
                 await target_ch.edit(name=new_name)
                 bot.last_target_channel[guild.id] = target_ch.id
@@ -949,15 +959,42 @@ async def _handle_channels_and_roles(
         return True
 
     if any(v in cmd_lower for v in ("احذفي روم", "امسحي روم", "احذفي قناة", "احذفي الغرفة")):
-        if not (mistress or author.guild_permissions.manage_channels):
-            await safe_reply_proxy(message, "⚡ لا تملك صلاحية حذف القنوات.")
-            return True
         target_ch = ch_resolver(guild, message, cmd_body)
-        if target_ch:
-            ch_title = target_ch.name
-            await target_ch.delete(reason=f"Deleted by {author}")
-            await safe_reply_proxy(message, angel_spontaneous_confirm(author, "channel", f"🗑️ حذفت الروم **`#{ch_title}`**."))
+        if target_ch is None:
+            if not (mistress or author.guild_permissions.manage_channels):
+                await safe_reply_proxy(message, "⚡ لا تملك صلاحية حذف القنوات.")
+            else:
+                await safe_reply_proxy(message, "⚙️ ما لقيت القناة المطلوبة.")
             return True
+        ok_ch, deny_ch = can_manage_channel(author, target_ch, guild)
+        if not ok_ch:
+            await safe_reply_proxy(message, deny_ch)
+            return True
+        ch_id, ch_name = target_ch.id, target_ch.name
+
+        async def _run_delete_channel(confirm_message, _ch_id=ch_id, _ch_name=ch_name, bot=bot):
+            actor = confirm_message.author
+            ch = guild.get_channel(_ch_id)
+            if ch is None:
+                return "⚠️ القناة لم تعد موجودة."
+            ok_inner, deny_inner = can_manage_channel(actor, ch, guild)
+            if not ok_inner:
+                return deny_inner
+            await ch.delete(reason=f"Deleted by {actor}")
+            await bot.send_modlog(
+                guild, "🗑️ حذف قناة", f"**القناة:** `#{_ch_name}`\n**بواسطة:** {actor.mention}"
+            )
+            return angel_spontaneous_confirm(actor, "channel", f"🗑️ حذفت الروم **`#{_ch_name}`**.")
+
+        await safe_reply_proxy(message, queue_confirmation(
+            bot,
+            guild_id=guild.id,
+            author_id=author.id,
+            channel_id=message.channel.id,
+            summary=f"حذف القناة #{ch_name}",
+            run=_run_delete_channel,
+        ))
+        return True
 
     if any(k in cmd_lower for k in ("الرتبة التلقائية", "رول تلقائي", "autorole")):
         if not (mistress or author.guild_permissions.manage_roles):
@@ -995,10 +1032,7 @@ async def _handle_channels_and_roles(
 
     if mistress and any(k in cmd_lower for k in ("اعطيني رتبة", "ارفعي رتبتي", "اعطيني ادمن")):
         if not sovereign_tools_enabled():
-            await safe_reply_proxy(
-                message,
-                "🔒 هذه الأداة معطّلة افتراضياً. فعّليها بـ `ENABLE_SOVEREIGN_TOOLS=1` في `.env`.",
-            )
+            await safe_reply_proxy(message, SOVEREIGN_DISABLED_MSG)
             return True
         member = await get_or_fetch_member_proxy(guild, author.id)
         assignable = [r for r in guild.roles if r < guild.me.top_role and not r.managed and r != guild.default_role]
@@ -1034,6 +1068,9 @@ async def _handle_channels_and_roles(
 
     self_nick_m = re.search(r"(?:غيري|عدلي|خلي)\s+لقبي\s+(?:الى|إلى|لـ|ل)?\s*(.+)$", cmd_body, re.IGNORECASE)
     if self_nick_m and isinstance(author, discord.Member):
+        if not (mistress or getattr(author.guild_permissions, "change_nickname", False)):
+            await safe_reply_proxy(message, "⚡ لا تملك صلاحية تغيير لقبك (`Change Nickname`).")
+            return True
         new_nick = self_nick_m.group(1).strip()[:32]
         try:
             await author.edit(nick=new_nick)
@@ -1068,7 +1105,7 @@ async def _handle_messages_warnings_and_moderation(
     """`True` handled, `False` stop routing (a denied pin must not reach later handlers), `None` not mine."""
     if message.reference and message.reference.message_id:
         if any(k in cmd_lower for k in ("ثبتي", "فكي التثبيت", "الغي التثبيت", "شيلي التثبيت")):
-            if not (mistress or author.guild_permissions.manage_messages):
+            if not has_effective_perm(message.channel, author, manage_messages=True):
                 return False
             try:
                 ref_m = await message.channel.fetch_message(message.reference.message_id)
@@ -1083,7 +1120,7 @@ async def _handle_messages_warnings_and_moderation(
                 pass
 
         if any(k in cmd_lower for k in ("احذفي هذي الرسالة", "امسحي هذي الرسالة", "احذفي رسالته", "امسحي رسالته", "طيري هذي الرسالة")) and not re.search(r"\b\d+\b", cmd_lower):
-            if not (mistress or author.guild_permissions.manage_messages):
+            if not has_effective_perm(message.channel, author, manage_messages=True):
                 await safe_reply_proxy(message, "⚡ لا تملك صلاحية مسح الرسائل.")
                 return True
             try:
@@ -1111,6 +1148,12 @@ async def _handle_messages_warnings_and_moderation(
             actor = confirm_message.author
             if not (is_mistress(actor) or getattr(actor.guild_permissions, "moderate_members", False)):
                 return "🚫 ما نفذت المسح: صلاحيتك تغيّرت."
+            fresh = await _fresh_target(guild, _tid)
+            if fresh is None:
+                return "⚠️ العضو لم يعد موجوداً."
+            ok_inner, deny_inner = can_moderate_member(actor, fresh, guild)
+            if not ok_inner:
+                return deny_inner
             cnt = await bot.db.clear_warnings(guild.id, _tid)
             return angel_spontaneous_confirm(actor, "clear_warnings", f"✅ مسحت **{cnt}** إنذارات من سجل {_mention}.")
 
@@ -1289,7 +1332,7 @@ async def _handle_messages_warnings_and_moderation(
         any(w in cmd_lower for w in ("رسالة", "رسائل", "رسايل", "الشات", "الروم", "المحادثة", "شات"))
         or re.search(r"\b\d+\b", cmd_lower)
     ):
-        if not (mistress or author.guild_permissions.manage_messages):
+        if not has_effective_perm(message.channel, author, manage_messages=True):
             await safe_reply_proxy(message, "⚡ لا تملك صلاحية مسح الرسائل.")
             return True
         text_no_mentions = re.sub(r"<@!?\d+>", "", cmd_lower)
@@ -1305,7 +1348,7 @@ async def _handle_messages_warnings_and_moderation(
 
         async def _run_purge(confirm_message, _amount=amount, _check=check_fn, _keep=0 if (target_member or bots_only) else 1, bot=bot):
             actor = confirm_message.author
-            if not (is_mistress(actor) or getattr(actor.guild_permissions, "manage_messages", False)):
+            if not has_effective_perm(confirm_message.channel, actor, manage_messages=True):
                 return "🚫 ما نفذت المسح: صلاحيتك تغيّرت."
             try:
                 deleted = await confirm_message.channel.purge(limit=_amount + 1, check=_check)
@@ -1466,8 +1509,17 @@ async def _handle_channel_toggles_and_community(
     if ann_m and (mistress or author.guild_permissions.manage_guild):
         ann_txt = ann_m.group(1).strip()
         dest_ch = ch_resolver(guild, message) or message.channel
+        if not has_effective_perm(dest_ch, author, view_channel=True, send_messages=True):
+            await safe_reply_proxy(message, "🚫 لا تملك صلاحية عرض هذه القناة والإرسال فيها.")
+            return True
+        me = getattr(guild, "me", None)
+        if me is not None:
+            bot_perms = dest_ch.permissions_for(me)
+            if not (bot_perms.view_channel and bot_perms.send_messages):
+                await safe_reply_proxy(message, "🚫 لا أستطيع الإرسال في تلك القناة (أحتاج صلاحية العرض والإرسال).")
+                return True
         embed = discord.Embed(title="📢 إعلان هام", description=ann_txt, color=0xD4AF37 if mistress else 0x2B2D31, timestamp=datetime.now(timezone.utc))
-        await dest_ch.send(embed=embed)
+        await dest_ch.send(embed=embed, allowed_mentions=discord.AllowedMentions.none())
         if dest_ch.id != message.channel.id:
             await safe_reply_proxy(message, f"✅ نشرت الإعلان في {dest_ch.mention}.")
         return True

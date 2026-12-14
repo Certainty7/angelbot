@@ -12,6 +12,7 @@ from angel.config import (
     can_assign_role,
     can_manage_channel,
     can_moderate_member,
+    has_effective_perm,
     has_perm_or_mistress,
     is_mistress,
 )
@@ -154,7 +155,7 @@ class Admin(commands.Cog):
 
     async def _run(confirm_message):
       actor = confirm_message.author
-      if not (is_mistress(actor) or getattr(actor.guild_permissions, "manage_messages", False)):
+      if not has_effective_perm(confirm_message.channel, actor, manage_messages=True):
         return "🚫 ما نفذت المسح: صلاحيتك تغيّرت."
       deleted = await confirm_message.channel.purge(limit=amount, check=check_fn)
       await self.bot.send_modlog(confirm_message.guild, "🧹 مسح رسائل", f"تم مسح `{len(deleted)}` رسالة في {confirm_message.channel.mention}.")
@@ -222,6 +223,15 @@ class Admin(commands.Cog):
       actor = confirm_message.author
       if not (is_mistress(actor) or getattr(actor.guild_permissions, "moderate_members", False)):
         return "🚫 ما نفذت المسح: صلاحيتك تغيّرت."
+      target = interaction.guild.get_member(member.id)
+      if target is None:
+        try:
+          target = await interaction.guild.fetch_member(member.id)
+        except discord.HTTPException:
+          return "⚠️ العضو لم يعد موجوداً."
+      ok, deny = can_moderate_member(actor, target, interaction.guild)
+      if not ok:
+        return deny
       count = await self.bot.db.clear_warnings(interaction.guild.id, member.id)
       await self.bot.send_modlog(interaction.guild, "🧽 مسح إنذارات", f"**العضو:** {member.mention}")
       return f"✅ تم مسح **{count}** إنذار لـ {member.mention}."
@@ -348,6 +358,12 @@ class Admin(commands.Cog):
         color=0x2B2D31,
         timestamp=datetime.now(timezone.utc),
     )
+    if not has_effective_perm(channel, interaction.user, view_channel=True, send_messages=True):
+      await interaction.response.send_message(
+          "🚫 لا تملك صلاحية عرض هذه القناة والإرسال فيها (`View Channel` + `Send Messages`).",
+          ephemeral=True,
+      )
+      return
     if ping_everyone:
       # `manage_guild` is not permission to ping the whole server; Discord has its own
       # bit. Guild-level permissions ignore channel overwrites, so the check must use

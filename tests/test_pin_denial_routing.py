@@ -32,6 +32,7 @@ def _reply_message(author, content):
     channel.guild = MagicMock(id=1)
     channel.send = AsyncMock()
     channel.fetch_message = AsyncMock(return_value=MagicMock(pin=AsyncMock(), unpin=AsyncMock()))
+    channel.permissions_for = lambda member: author.guild_permissions
     message = MagicMock(spec=discord.Message)
     message.guild = channel.guild
     message.author = author
@@ -75,3 +76,19 @@ class PinDenialRoutingTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PinChannelOverwriteTest(unittest.TestCase):
+    def test_channel_overwrite_deny_blocks_pin_and_stops_routing(self):
+        message = _reply_message(_member(manage_messages=True), "انجل سوي تصويت ثبتي ولا لا")
+        message.channel.guild = message.guild
+        message.channel.permissions_for = lambda member: discord.Permissions(
+            manage_messages=False
+        )
+        with mock.patch.object(nl_router, "safe_reply", new=AsyncMock()) as reply:
+            handled = asyncio.run(nl_router.try_execute_natural_command(_bot(), message, message.content))
+
+        self.assertFalse(handled)
+        message.channel.send.assert_not_awaited()
+        message.channel.fetch_message.return_value.pin.assert_not_awaited()
+        reply.assert_not_awaited()

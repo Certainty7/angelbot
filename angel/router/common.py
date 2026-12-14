@@ -15,6 +15,8 @@ from angel.persona import normalize_arabic_text
 
 _UNSET = object()
 
+SOVEREIGN_DISABLED_MSG = "🔒 هذه الأداة معطّلة افتراضياً. فعّليها بـ `ENABLE_SOVEREIGN_TOOLS=1` في `.env`."
+
 
 def facade_attr(name: str, default: Any) -> Any:
     """Resolve attributes through `angel.nl_router` when loaded so test patches apply."""

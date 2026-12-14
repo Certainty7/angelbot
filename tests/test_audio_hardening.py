@@ -175,3 +175,57 @@ class TestYouTubeFallback(unittest.IsolatedAsyncioTestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestAudioCookieScoping(unittest.TestCase):
+    """Issue #19: operator cookies only ride on plain YouTube media paths."""
+
+    def _args_for(self, target):
+        with __import__("unittest.mock", fromlist=["patch"]).patch.object(
+            audio_source, "_find_youtube_cookies_file", return_value="/tmp/cookies.txt"
+        ):
+            return audio_source._build_args(target)
+
+    def test_build_args_attaches_cookies_only_for_safe_youtube_media_paths(self):
+        for safe_url in (
+            "https://www.youtube.com/watch?v=abc",
+            "https://www.youtube.com/playlist?list=PL123",
+            "https://www.youtube.com/shorts/abc1234",
+            "https://www.youtube.com/live/abc1234",
+            "https://youtu.be/abc",
+            "https://music.youtube.com/watch?v=abc",
+        ):
+            with self.subTest(url=safe_url):
+                self.assertIn("--cookies", self._args_for(safe_url))
+
+        for unsafe_target in (
+            "https://www.youtube.com/redirect?q=https://evil.example",
+            "https://www.youtube.com/account",
+            "https://www.youtube.com/watch%2f..",
+            "https://www.youtube.com//watch?v=abc",
+            "https://youtu.be/a/b",
+            "https://soundcloud.com/x/y",
+            "ytsearch1:song",
+        ):
+            with self.subTest(url=unsafe_target):
+                self.assertNotIn("--cookies", self._args_for(unsafe_target))
+
+
+class TestYtdlpProcessIsolation(unittest.IsolatedAsyncioTestCase):
+    async def test_run_ytdlp_spawns_isolated_process_session(self):
+        import asyncio as _asyncio
+        from unittest.mock import patch
+
+        real_exec = _asyncio.create_subprocess_exec
+        seen = {}
+
+        async def recording_exec(*argv, **kwargs):
+            seen.update(kwargs)
+            return await real_exec(*argv, **kwargs)
+
+        with patch.object(audio_source, "YTDLP", "/bin/true"), patch.object(
+            _asyncio, "create_subprocess_exec", side_effect=recording_exec
+        ):
+            await audio_source._run_ytdlp([], timeout=5)
+
+        self.assertTrue(seen.get("start_new_session"), "yt-dlp must lead its own process group")

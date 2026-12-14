@@ -520,31 +520,41 @@ class AngelDiscordBot(commands.Bot):
       ambient_context: Optional[str] = None,
       message_Context: Optional[discord.Message] = None,
       cmd: str = "message",
+      channel_id: Optional[int] = None,
+      guild: Optional[discord.Guild] = None,
   ) -> Tuple[str, Optional[bytes], Optional[str], Optional[bytes], bool]:
     harem_title = self.get_harem_title(user.id)
     # Rolling memory follows the conversation, so a DM line can never be quoted into a guild
     # prompt. Without a message object (interaction in a DM) the member id is a stable key.
-    channel_id = int(getattr(getattr(message_Context, "channel", None), "id", 0) or user.id)
+    effective_channel_id = int(
+        channel_id
+        or getattr(getattr(message_Context, "channel", None), "id", 0)
+        or user.id
+    )
+    effective_guild = guild if guild is not None else getattr(message_Context, "guild", None)
+    effective_member = getattr(message_Context, "author", None) or (
+        user if isinstance(user, discord.Member) else None
+    )
     allowed, deny_reason = self.quota.check_user_allowed(user, is_harem=(harem_title is not None))
     if not allowed:
       raise AIServiceError(deny_reason)
 
     async with self.user_locks[user.id]:
-      session_expired = await self.db.check_and_expire_old_session(channel_id, user.id, SESSION_TIMEOUT_HOURS)
-      summary, messages = await self.db.get_context_data(channel_id, user.id)
+      session_expired = await self.db.check_and_expire_old_session(effective_channel_id, user.id, SESSION_TIMEOUT_HOURS)
+      summary, messages = await self.db.get_context_data(effective_channel_id, user.id)
       prefs = await self.db.get_user_prefs(user.id)
 
       # Archive recall is scoped to this guild and to the channels this member can read;
       # a DM gets no archive at all (see archive.lookup).
       knowledge_snippets = await archive.lookup(
           prompt,
-          guild=getattr(message_Context, "guild", None),
-          member=getattr(message_Context, "author", None),
+          guild=effective_guild,
+          member=effective_member,
       )
       if knowledge_snippets:
         knowledge_snippets = "【من أرشيف السيرفر — رسائل حقيقية بتواريخها】\n" + knowledge_snippets
-      if message_Context and message_Context.guild and prompt:
-        _kb = await self.db.search_knowledge_for_prompt(message_Context.guild.id, prompt)
+      if effective_guild and prompt:
+        _kb = await self.db.search_knowledge_for_prompt(effective_guild.id, prompt)
         knowledge_snippets = ((knowledge_snippets or "") + "\n" + _kb).strip() if _kb else knowledge_snippets
 
       # Automatic profiling is disabled; explicit /memory pin notes are passed via pinned_prefs.
@@ -564,13 +574,10 @@ class AngelDiscordBot(commands.Bot):
           knowledge_snippets=knowledge_snippets,
           profile_facts=profile_facts,
           cmd=cmd,
-          culture=await persona_notes.current(getattr(getattr(user, "guild", None), "id", None)),
+          culture=await persona_notes.current(getattr(effective_guild, "id", None)),
           rhythm_hint=reply_directives(
               detect_reply_rhythm(prompt),
-              self.guild_dialects.get(
-                  getattr(getattr(message_Context, "guild", None), "id", 0)
-                  or getattr(getattr(user, "guild", None), "id", 0)
-              ),
+              self.guild_dialects.get(getattr(effective_guild, "id", 0) or 0),
           ),
       )
 
@@ -616,7 +623,7 @@ class AngelDiscordBot(commands.Bot):
           gif_url=gif_url,
           image_bytes=gen_image_bytes,
           session_expired=session_expired,
-          channel_id=channel_id,
+          channel_id=effective_channel_id,
           user_id=user.id,
           prompt=prompt or "",
           exec_cmds=list(exec_cmds or []),

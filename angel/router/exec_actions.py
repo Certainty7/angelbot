@@ -7,7 +7,13 @@ from typing import Dict, Optional
 
 import discord
 
-from angel.config import can_assign_role, can_manage_channel, can_moderate_member, logger
+from angel.config import (
+    can_assign_role,
+    can_manage_channel,
+    can_moderate_member,
+    has_effective_perm,
+    logger,
+)
 from angel.persona import normalize_arabic_text
 
 from .common import (
@@ -23,7 +29,6 @@ from .targets import (
     _frozen_member,
     _frozen_role,
     resolve_natural_target_member,
-    resolve_natural_text_channel,
 )
 
 _CHANNEL_OVERWRITE_PERMS = {
@@ -46,15 +51,13 @@ async def _dispatch_action_body(
     target_member: Optional[discord.Member],
 ) -> str:
     """Run the validated body of a structured action; raises `_ActionBlocked` on denial."""
-    resolver = facade_attr("resolve_natural_target_member", resolve_natural_target_member)
-    ch_resolver = facade_attr("resolve_natural_text_channel", resolve_natural_text_channel)
 
     if action_name in _CHANNEL_OVERWRITE_PERMS:
         target_ch = _frozen_channel(guild, frozen_targets, params, message, fallback=message.channel)
         if target_ch is None:
             raise _ActionBlocked
         ok = await apply_default_channel_overwrite(
-            author, guild, message, target_ch, **_CHANNEL_OVERWRITE_PERMS[action_name]
+            actor, guild, message, target_ch, **_CHANNEL_OVERWRITE_PERMS[action_name]
         )
         return "executed" if ok else "blocked"
 
@@ -71,28 +74,25 @@ async def _dispatch_action_body(
         await bot.db.set_guard_mode(guild.id, gmode)
         bot.guard_modes_cache[guild.id] = gmode
     elif action_name == "KICK":
-        strict_mem = await resolver(bot, message, message.content or "", strict_target=True)
-        if not (strict_mem and can_moderate_member(actor, strict_mem, guild)[0]):
+        if not (target_member and can_moderate_member(actor, target_member, guild)[0]):
             raise _ActionBlocked
-        await strict_mem.kick(reason=f"AI Order by {author}")
-        await bot.send_modlog(guild, "👢 طرد عضو", f"**العضو:** {strict_mem.mention}\n**بواسطة:** {author.mention}")
+        await target_member.kick(reason=f"AI Order by {author}")
+        await bot.send_modlog(guild, "👢 طرد عضو", f"**العضو:** {target_member.mention}\n**بواسطة:** {author.mention}")
     elif action_name == "BAN":
-        strict_mem = await resolver(bot, message, message.content or "", strict_target=True)
-        if not (strict_mem and can_moderate_member(actor, strict_mem, guild)[0]):
+        if not (target_member and can_moderate_member(actor, target_member, guild)[0]):
             raise _ActionBlocked
-        await strict_mem.ban(reason=f"AI Order by {author}")
+        await target_member.ban(reason=f"AI Order by {author}")
         await bot.send_modlog(
-            guild, "🔨 حظر عضو", f"**العضو:** {strict_mem.mention}\n**بواسطة:** {author.mention}",
+            guild, "🔨 حظر عضو", f"**العضو:** {target_member.mention}\n**بواسطة:** {author.mention}",
             color=discord.Color.red().value,
         )
     elif action_name == "TIMEOUT":
-        strict_mem = await resolver(bot, message, message.content or "", strict_target=True)
-        if not (strict_mem and can_moderate_member(actor, strict_mem, guild)[0]):
+        if not (target_member and can_moderate_member(actor, target_member, guild)[0]):
             raise _ActionBlocked
         mins = max(1, min(40320, int(params.get("minutes", "15"))))
-        await strict_mem.timeout(timedelta(minutes=mins), reason=f"AI Order by {author}")
+        await target_member.timeout(timedelta(minutes=mins), reason=f"AI Order by {author}")
         await bot.send_modlog(
-            guild, "⏳ كتم عضو", f"**العضو:** {strict_mem.mention} (`{mins}m`)\n**بواسطة:** {author.mention}"
+            guild, "⏳ كتم عضو", f"**العضو:** {target_member.mention} (`{mins}m`)\n**بواسطة:** {author.mention}"
         )
     elif action_name == "UNTIMEOUT":
         if not (target_member and can_moderate_member(actor, target_member, guild)[0]):
@@ -124,26 +124,43 @@ async def _dispatch_action_body(
         await bot.db.set_autorole(guild.id, r_obj.id)
         bot.autorole_cache[guild.id] = r_obj.id
     elif action_name == "DELETE_CHANNEL":
-        target_ch = ch_resolver(guild, message, params.get("name", ""))
-        if target_ch:
-            await target_ch.delete(reason=f"AI Order by {author}")
+        target_ch = _frozen_channel(guild, frozen_targets, params, message)
+        if target_ch is None:
+            raise _ActionBlocked
+        ok_ch, deny_ch = can_manage_channel(actor, target_ch, guild)
+        if not ok_ch:
+            await safe_reply_proxy(message, deny_ch)
+            return "blocked"
+        await target_ch.delete(reason=f"AI Order by {author}")
     elif action_name == "RENAME_CHANNEL":
         new_name = params.get("name")
         if new_name:
             target_ch = _frozen_channel(guild, frozen_targets, params, message, fallback=message.channel)
             if target_ch is None:
                 raise _ActionBlocked
+            ok_ch, deny_ch = can_manage_channel(actor, target_ch, guild)
+            if not ok_ch:
+                await safe_reply_proxy(message, deny_ch)
+                return "blocked"
             await target_ch.edit(name=new_name)
     elif action_name == "CLONE_CHANNEL":
         target_ch = _frozen_channel(guild, frozen_targets, params, message, fallback=message.channel)
         if target_ch is None:
             raise _ActionBlocked
+        ok_ch, deny_ch = can_manage_channel(actor, target_ch, guild)
+        if not ok_ch:
+            await safe_reply_proxy(message, deny_ch)
+            return "blocked"
         cloned = await target_ch.clone(reason=f"Cloned by {author}")
         bot.last_target_channel[guild.id] = cloned.id
     elif action_name == "SET_TOPIC":
         topic_txt = params.get("topic") or params.get("name")
         topic_ch = _frozen_channel(guild, frozen_targets, params, message, fallback=message.channel)
         if topic_txt and topic_ch is not None and isinstance(topic_ch, discord.TextChannel):
+            ok_ch, deny_ch = can_manage_channel(actor, topic_ch, guild)
+            if not ok_ch:
+                await safe_reply_proxy(message, deny_ch)
+                return "blocked"
             await topic_ch.edit(topic=topic_txt[:1024])
     elif action_name == "CREATE_TEXT":
         name = params.get("name")
@@ -180,7 +197,7 @@ async def _dispatch_action_body(
         slow_ch = _frozen_channel(guild, frozen_targets, params, message, fallback=message.channel)
         if slow_ch is None:
             raise _ActionBlocked
-        ok_ch, deny_ch = can_manage_channel(author, slow_ch, guild)
+        ok_ch, deny_ch = can_manage_channel(actor, slow_ch, guild)
         if not ok_ch:
             await safe_reply_proxy(message, deny_ch)
             return "blocked"
@@ -190,6 +207,8 @@ async def _dispatch_action_body(
         val = max(1, min(100, int(params.get("value", "15"))))
         purge_ch = _frozen_channel(guild, frozen_targets, params, message, fallback=message.channel)
         if purge_ch is None:
+            raise _ActionBlocked
+        if not has_effective_perm(purge_ch, actor, manage_messages=True):
             raise _ActionBlocked
         await purge_ch.purge(limit=val + 1)
     else:
@@ -269,7 +288,10 @@ async def execute_ai_inferred_action(
         target_member = await _frozen_member(guild, frozen_targets)
     else:
         resolver = facade_attr("resolve_natural_target_member", resolve_natural_target_member)
-        target_member = await resolver(bot, message, message.content or "")
+        target_member = await resolver(
+            bot, message, message.content or "",
+            strict_target=action_name in ("KICK", "BAN", "TIMEOUT"),
+        )
 
     try:
         return await _dispatch_action_body(

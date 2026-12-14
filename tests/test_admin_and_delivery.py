@@ -149,3 +149,19 @@ class ReplyDeliveryPlanTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class AnnounceCallerAccessTest(AnnounceChannelPermissionsTest):
+    def test_slash_announce_refuses_when_caller_cannot_view_or_send_in_channel(self):
+        for perms in (
+            _perms(view_channel=False),
+            _perms(send_messages=False),
+        ):
+            with self.subTest(perms=perms):
+                interaction, channel = self._announce(
+                    user_channel=perms, bot_channel=_perms(), ping_everyone=False
+                )
+                channel.send.assert_not_awaited()
+                self.assertTrue(
+                    interaction.response.send_message.await_args.kwargs.get("ephemeral")
+                )

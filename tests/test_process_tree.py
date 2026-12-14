@@ -160,3 +160,39 @@ class TreeTest(unittest.TestCase):
 
         self.assertTrue(_wait_dead(target_pid), "the shared-group child was not reaped")
         self.assertTrue(_alive(own_pid), "terminate_process_tree killed its own group")
+
+
+class AudioSourceTreeTest(unittest.TestCase):
+    def test_audio_source_run_ytdlp_timeout_kills_grandchild(self):
+        import angel.audio_source as audio_source
+
+        tmp = Path(tempfile.mkdtemp(prefix="angel-audio-tree-"))
+        pid_file = tmp / "child.pid"
+        parent_code = (
+            "import subprocess,sys,pathlib,time;"
+            "p=subprocess.Popen([sys.executable,'-c','import time; time.sleep(120)']);"
+            f"pathlib.Path({str(pid_file)!r}).write_text(str(p.pid));"
+            "time.sleep(120)"
+        )
+        saved = audio_source.YTDLP
+        audio_source.YTDLP = sys.executable
+        try:
+            async def scenario():
+                task = asyncio.create_task(
+                    audio_source._run_ytdlp(["-c", parent_code], timeout=0.8)
+                )
+                for _ in range(400):
+                    if pid_file.exists():
+                        break
+                    await asyncio.sleep(0.02)
+                child_pid = int(pid_file.read_text())
+                with self.assertRaises(audio_source.ResolveError) as ctx:
+                    await task
+                self.assertIn("timed out", str(ctx.exception))
+                return child_pid
+
+            child_pid = _run(scenario())
+        finally:
+            audio_source.YTDLP = saved
+
+        self.assertTrue(_wait_dead(child_pid), "the yt-dlp grandchild survived the timeout")
