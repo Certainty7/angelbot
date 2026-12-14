@@ -1,5 +1,35 @@
 # Changelog
 
+## 1.1.2 - 2026-12-14
+
+Security hardening of memory scoping, fetches, command authority, archive recall and media processes, with bug fixes and dependency updates.
+
+### Security
+
+- Rolling memory and `/chat` now key off the guild and channel the request came from, so DM lines never reach guild prompts, and `/chat` enforces the guild's daily AI quota, refunded when a provider fails.
+- Direct `aiohttp` calls now follow the same SSRF-safe redirect policy as the shared fetcher, including image generation fallbacks.
+- Natural-language actions, `[EXEC]`, `/announce` and `/purge` now check channel-level permissions and re-verify the caller and the pinned confirmation target at execution time.
+- Archive recall now requires `read_message_history` alongside read access, and the context menus honour the author's opt-out, the guild quota and untrusted-text sanitization.
+- Sovereign DM tools now require `ENABLE_SOVEREIGN_TOOLS`, and the DM log is never posted in a channel when the owner's DMs are closed.
+- YouTube cookies are only attached to vetted YouTube targets, and `yt-dlp` runs in its own process group so a timeout kills the whole tree.
+
+### Fixes and improvements
+
+- `read_bounded_stream` no longer rejects capped bodies nor corrupts reads whose `Content-Length` is understated.
+- `MusicEngine.stop()` serializes with playback, and a failed looped track no longer leaves playback stuck.
+- Image generation honours the dead-model and cooldown lists and the owner budget override.
+- `/playlist load` matches names case-insensitively, and saved playlists keep every track through the v6 migration.
+- `server_messages` rows are pruned after 365 days by periodic maintenance, and the database switches to `auto_vacuum = INCREMENTAL` (v7).
+- Cache cleanup and harem refreshes keep bounded cache types, and FFmpeg work uses weak semaphores.
+- Slow `/data delete` and ticket creation defer their interactions, snipe caches are erased with the data, and ended giveaways show a clear state.
+- Guild AI quota is refunded when a provider call fails, and redundant counter writes are gone.
+- The Docker `/tmp` tmpfs has more headroom, and `/autonomy status` shows the configured timezone.
+
+### Project
+
+- The requirements self-test compares pins with PEP 440 semantics, so `2026.12.6` and `2026.12.06` count as equal.
+- Updated `astro` to 7.5.0, `yt-dlp-ejs` to 0.9.0 and `yt-dlp` to 2026.12.6.
+
 ## 1.1.1 - 2026-12-06
 
 Security hardening of URL handling, code scanning, and issue triage.
