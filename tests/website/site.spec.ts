@@ -1,5 +1,10 @@
+import { readFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
 import { open, sitePages, trackErrors } from './helpers';
+
+const commands = JSON.parse(readFileSync('src/data/commands.json', 'utf8')) as {
+  totals: { all: number };
+};
 
 test.describe('pages', () => {
   for (const sitePage of sitePages) {
@@ -122,7 +127,7 @@ test.describe('without JavaScript', () => {
 
     // The catalogue is server-rendered, never fetched by the client.
     await page.goto('/commands/');
-    await expect(page.locator('[data-command]')).toHaveCount(71);
+    await expect(page.locator('[data-command]')).toHaveCount(commands.totals.all);
   });
 });
 

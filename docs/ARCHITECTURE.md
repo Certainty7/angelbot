@@ -49,7 +49,7 @@ The site has no separate publish copy to drift from.
 
 | Table | Purpose | Retention |
 |---|---|---|
-| `server_messages` + `server_messages_fts` | messages the bot can see, searchable | 365 days, deleted by job |
+| `server_messages` + `server_messages_fts` | messages the bot can see, searchable | 365 days, pruned by the daily retention pass |
 | `messages` | last 60 turns per member in the bot DM | rolling, erased by `/memory clear` or `/data` |
 | `dm_logs` | DMs sent to the bot, forwarded to the owner | 30 days |
 | `user_preferences` (pinned facts) | explicit `/memory pin` only | until `/memory forget` or `/data` |

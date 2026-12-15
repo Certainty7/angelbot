@@ -1,6 +1,6 @@
 # Command reference
 
-Angel registers 71 commands in total: 68 slash commands (64 eager + 4 lazy music commands loaded when `MUSIC_ENABLED` is set) and 3 message context menus (67 eager at startup + 4 lazy).
+Angel registers 71 commands in total: 68 slash commands (64 eager + 4 lazy music commands loaded when `MUSIC_ENABLED` is set) and 3 message context menus. 67 commands are registered eagerly at startup; the 4 music commands load when `MUSIC_ENABLED` is active.
 
 Parameters use `<required>` and `[optional]` notation. The permission column is the Discord permission the command needs by default; the owner ID bypasses these checks. Command descriptions are Arabic inside Discord.
 
@@ -35,12 +35,12 @@ Eleven commands also refuse everyone but the owner at runtime: `/sync`, `/diagno
 | `/afk` | [reason] | none |
 | `/auto_reply` | <action>, [trigger], [response] | `manage_guild` |
 | `/avatar` | [member] | none |
-| `/editsnipe` |  | none |
+| `/editsnipe` |  | `manage_messages` |
 | `/giveaway` | <minutes>, <winners>, <prize> | `manage_guild` |
 | `/ping` |  | none |
 | `/poll` | <question>, <option1>, <option2>, [option3], [option4] | none |
 | `/serverinfo` |  | none |
-| `/snipe` |  | none |
+| `/snipe` |  | `manage_messages` |
 | `/ticket_panel` | [title], [description] | `manage_channels` |
 | `/userinfo` | [member] | none |
 
@@ -49,7 +49,7 @@ Eleven commands also refuse everyone but the owner at runtime: `/sync`, `/diagno
 | Command | Parameters | Permission |
 |---|---|---|
 | `/admin_note` | <topic>, <content> | none |
-| `/budget` |  | none |
+| `/budget` |  | `administrator` |
 | `/clear_history` |  | none |
 | `/data` | [action], [confirm] | none (self-service) |
 | `/memory` | [action], [text], [style], [confirm] | none |

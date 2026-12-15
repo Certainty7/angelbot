@@ -6,7 +6,7 @@ What Angel stores, what it refuses to infer, and how a member reads or erases it
 
 | Store | Table | Contents | Retention |
 |---|---|---|---|
-| Server archive | `server_messages` + FTS5 | Messages the bot can read, truncated at 1500 characters, with author id, channel, timestamp | 365 days, pruned as new rows arrive |
+| Server archive | `server_messages` + FTS5 | Messages the bot can read, truncated at 1500 characters, with author id, channel, timestamp | 365 days, pruned by the daily retention pass |
 | Chat window | `messages` | The last 60 exchanges per member with the bot | Rolling, 60 per member |
 | Conversation summary | `user_summaries` | A short summary of that chat window | Replaced as the window turns over |
 | Pinned memory | `user_preferences.pinned_facts` | Only what a member typed into `/memory pin` | Until the member removes it |
