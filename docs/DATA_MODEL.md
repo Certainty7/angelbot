@@ -70,14 +70,17 @@ migrate them directly; recreate the virtual table and rebuild instead.
 
 ## Retention
 
-Once per UTC day, `_apply_retention()` removes:
+Once per UTC day (on startup and during the periodic `cleanup_and_vacuum` pass),
+`_apply_retention()` removes:
 
 - `dm_logs` older than 30 days;
+- `server_messages` older than 365 days;
 - `messages` beyond the 60 newest per member (the shared `MESSAGES_RETAINED_PER_USER`
   constant, also used by the periodic `cleanup_and_vacuum` pass so the two paths can
   never disagree).
 
-The other caps run on their own triggers:
+The remaining cap runs on its own trigger:
 
-- `server_messages` older than 365 days (checked every 500 inserts in `log_server_message`);
 - `ambient_log` beyond 400 rows (on every insert in `log_ambient`).
+
+`cleanup_and_vacuum` also removes ended giveaways older than 3 days.

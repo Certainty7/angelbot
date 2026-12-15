@@ -44,7 +44,7 @@ commands.
 
 | Path | Collected | Stored | Sent to provider | Opt-out honored | Deleted by `/data delete` |
 |---|---|---|---|---|---|
-| Guild chat | author id, display name, text | `server_messages`, `messages`, `user_summaries` | only the active prompt snippet | yes (SQL predicate) | yes |
+| Guild chat | author id, display name, text | `server_messages` (365 days), `messages` (60 per member), `user_summaries` | only the active prompt snippet | yes (SQL predicate) | yes |
 | DM chat | author id, text | `dm_logs` (30 days) | only if owner forwards (`ENABLE_SOVEREIGN_TOOLS=1`) | yes | yes |
 | Channel summary | up to 500 messages | nothing | transcript wrapped in `<untrusted_transcript>` | yes, filtered first | n/a |
 | Memory facts | only explicit `/memory pin` | `user_preferences` | relevant notes in prompt | yes | yes |
@@ -60,11 +60,12 @@ so subsequent write paths refuse to store that member again inside SQL.
 
 ## Owner-only commands
 
-Owner commands are gated by the configured `ANGEL_OWNER_ID`: `/sovereign`, `/dm_logs`, `/dm_send`,
-`/whisper`, `/harem`, `/autonomy`, `/silence`, `/mood`, `/sync`, `/diagnostics`, `/budget`, and
-`/cleanup`. Direct messages to the bot are mirrored to the owner and kept for 30 days as disclosed
-in [docs/MEMORY.md](docs/MEMORY.md). High-privilege sovereign actions remain disabled unless
-`ENABLE_SOVEREIGN_TOOLS=1` is explicitly set in the host environment.
+Commands gated by the configured `ANGEL_OWNER_ID`: `/sovereign`, `/dm_logs`, `/dm_send`,
+`/whisper`, `/harem`, `/autonomy`, `/silence`, `/mood`, `/sync`, `/diagnostics`, and `/cleanup`.
+`/budget` is available to administrators and the owner. Direct messages to the bot are mirrored to
+the owner and kept for 30 days as disclosed in [docs/MEMORY.md](docs/MEMORY.md). High-privilege
+sovereign actions remain disabled unless `ENABLE_SOVEREIGN_TOOLS=1` is explicitly set in the host
+environment.
 
 ## Media and network
 
