@@ -733,4 +733,4 @@ class AngelDiscordBot(commands.Bot):
             max_id = int(to_summarize[-1]["id"])
             await self.db.apply_summary_and_prune(channel_id, user_id, new_summary, max_id)
     except Exception as exc:
-      logger.debug("background summarize skipped: %s: %s", type(exc).__name__, exc)
+      logger.warning("background summarize skipped: %s: %s", type(exc).__name__, exc)

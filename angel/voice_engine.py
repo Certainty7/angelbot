@@ -379,6 +379,11 @@ class MusicEngine:
 
   # ---- playback ----------------------------------------------------------
   @staticmethod
+  def _is_already_playing(exc: BaseException) -> bool:
+    """True when `voice.play()` refused because another source is already playing."""
+    return "already playing" in str(exc).lower()
+
+  @staticmethod
   def _clear_failed_track(state: GuildQueue) -> None:
     """Drop a track that failed to start so a loop cannot spin on it forever."""
     state.current = None
@@ -475,6 +480,14 @@ class MusicEngine:
       state.current = None
       return None
 
+    # A delayed auto-advance (`after` -> 0.4 s) can arrive after a concurrent `/play` or
+    # `/skip` already started the next track. Popping here would drain the queue one track
+    # per failed `voice.play()` ("Already playing audio") and desync `current`.
+    if voice.is_playing():
+      logger.info("music-advance skipped: playback is already active")
+      return state.current
+
+    previous = state.current
     track = state.pop_next()
     state.current = track
     if track is None:
@@ -537,6 +550,17 @@ class MusicEngine:
           source.cleanup()
         except Exception:
           pass
+      # A concurrent /play can win the race between the is_playing() guard above and
+      # voice.play(): discord.py raises "Already playing audio". The popped track was not
+      # played, so put it back at the front instead of discarding it and nulling `current`.
+      # With loop on, pop_next() returns `current` itself without dequeuing, so there is
+      # nothing to put back and the looped track stays current.
+      if self._is_already_playing(exc):
+        logger.info(f"music-playback skipped: another track started first ({exc})")
+        if previous is not track:
+          state.current = previous
+          state.tracks.appendleft(track)
+        return state.current
       logger.warning(f"music-playback failed to start: {exc}")
       self._clear_failed_track(state)
       self._schedule_advance(guild, delay=1.0)

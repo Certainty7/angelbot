@@ -11,6 +11,7 @@ drain window. It is not a retry mechanism and it is not the Discord sender.
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import logging
 from collections import deque
 from typing import Any, Awaitable, Callable, Deque, List, Optional, Tuple
@@ -103,6 +104,13 @@ class BoundedWorkQueue:
         self._active = None
       unfinished.extend(job_id for job_id, _ in self._jobs)
       self._jobs.clear()
+      # Real shutdown barrier: `close()` tears down DB/HTTP right after drain(), so the
+      # worker must be cancelled and awaited here, not left running against closed
+      # connections while the caller proceeds.
+      if self._worker is not None:
+        self._worker.cancel()
+        with contextlib.suppress(asyncio.CancelledError):
+          await self._worker
       if unfinished:
         logger.warning(f"{self.name} shutdown left {len(unfinished)} unsent job(s): {unfinished}")
       return unfinished

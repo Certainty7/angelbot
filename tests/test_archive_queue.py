@@ -157,6 +157,32 @@ class DrainTest(unittest.TestCase):
 
         self.assertEqual(sorted(unsent), [101, 102])
 
+    def test_a_drain_timeout_cancels_and_awaits_the_worker(self):
+        """drain() is the shutdown barrier: on timeout it must not return while the worker
+        is still running against connections close() is about to tear down."""
+
+        async def scenario():
+            release = asyncio.Event()
+
+            async def stuck(job_id):
+                await release.wait()
+
+            queue = BoundedWorkQueue("archive", capacity=8)
+            await queue.start()
+            queue.submit(101, lambda: stuck(101))
+            await asyncio.sleep(0)
+            worker = queue._worker
+            self.assertIsNotNone(worker)
+            self.assertFalse(worker.done())
+            unsent = await queue.drain(timeout=0.05)
+            return unsent, worker
+
+        unsent, worker = _run(scenario())
+
+        self.assertEqual(unsent, [101])
+        self.assertTrue(worker.done(), "worker still running after a drain timeout")
+        self.assertTrue(worker.cancelled(), "worker was not cancelled on a drain timeout")
+
 
 class PipelineWiringTest(unittest.TestCase):
     """The message path must go through the queue, not through a bare task per message."""
