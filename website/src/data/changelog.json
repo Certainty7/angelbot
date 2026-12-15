@@ -6,6 +6,96 @@
   ],
   "releases": [
     {
+      "version": "1.1.3",
+      "date": "2026-12-15",
+      "summary": {
+        "en": "Security and quota hardening for keyword deletion, snipe privacy and owner-only actions, reliability fixes for voice playback, memory prompts and queue shutdown, and clearer developer documentation.",
+        "ar": "تحصين أمني لحذف الكلمات المفتاحية وخصوصية القنص والأفعال المخصّصة للمالك، مع إصلاحات للموثوقية في التشغيل الصوتي والمطالبات وإغلاق الطابور، وتوثيق أوضح للمطورين."
+      },
+      "sections": [
+        {
+          "title": {
+            "en": "Security",
+            "ar": "الأمان"
+          },
+          "items": [
+            {
+              "en": "Forgetting a keyword now needs an explicit intent keyword, the target keyword in the triggering message and a confirmation, so a passing mention can no longer delete a rule.",
+              "ar": "صار نسيان كلمة مفتاحية يتطلب كلمة نية صريحة ووجود الكلمة المستهدفة في الرسالة وتأكيدًا، فلا تكفي إشارة عابرة لحذف قانون."
+            },
+            {
+              "en": "Every AI entry point shares one quota gate (`admit_ai_request` / `refund_guild_quota`): main chat, `/imagine`, `/rules`, autonomy, `/chat`, context menus, summaries, `/translate` and catch-up, with the guild quota refunded when the provider or delivery fails.",
+              "ar": "صارت كل مداخل الذكاء الاصطناعي تمر عبر بوابة حصة واحدة (`admit_ai_request` / `refund_guild_quota`): المحادثة الرئيسية و`/imagine` و`/rules` والاستقلالية و`/chat` وقوائم السياق والملخصات و`/translate` والمتابعة، وتُردّ حصة السيرفر عند فشل المزوّد أو الإرسال."
+            },
+            {
+              "en": "`/snipe` and `/editsnipe` reply ephemerally, and their natural-language twins no longer republish deleted or edited content in public channels.",
+              "ar": "صار `/snipe` و`/editsnipe` يردّان بردّ خفي، ولم يعد نظيراهما باللغة الطبيعية ينشران محتوى محذوفًا أو معدّلًا في القنوات العامة."
+            },
+            {
+              "en": "Owner-only actions such as `ADD_HAREM` are evaluated before the administrator bypass, so a guild administrator can no longer trigger them.",
+              "ar": "صارت الأفعال المخصّصة للمالك مثل `ADD_HAREM` تُقيَّم قبل تجاوز المسؤول، فلا يستطيع مسؤول السيرفر تشغيلها."
+            },
+            {
+              "en": "Natural-language knowledge-add and server-pulse now require `manage_guild`, matching their slash commands.",
+              "ar": "صار إضافة المعرفة ونبض السيرفر بالأمر الطبيعي يتطلبان `manage_guild`، مطابقةً لأمرَي الشرطة المائلة."
+            }
+          ]
+        },
+        {
+          "title": {
+            "en": "Fixes and improvements",
+            "ar": "الإصلاحات والتحسينات"
+          },
+          "items": [
+            {
+              "en": "Voice auto-advance survives an `Already playing audio` race, re-queues the track it popped and keeps the rest of the queue intact.",
+              "ar": "ينجو التقدّم التلقائي في الصوت من سباق `Already playing audio`، فيعيد المقطع الذي أخرجه إلى الطابور ويحافظ على بقية القائمة."
+            },
+            {
+              "en": "`get_context_data` caps rolling prompt rows at 50, and background summarisation failures log at `WARNING`.",
+              "ar": "يحدّ `get_context_data` صفوف المطالبة المتجددة عند 50، وتُسجَّل أعطال التلخيص الخلفي عند مستوى `WARNING`."
+            },
+            {
+              "en": "`BoundedWorkQueue.drain` cancels and awaits its worker on timeout, so shutdown no longer races a running worker.",
+              "ar": "يلغي `BoundedWorkQueue.drain` عامله وينتظره عند انتهاء المهلة، فلا يتنازع الإغلاق مع عامل قيد التشغيل."
+            },
+            {
+              "en": "`/rank` and the natural-language rank card share one `xp_for_next_level` formula, so both show the same progress.",
+              "ar": "صار `/rank` وبطاقة المستوى باللغة الطبيعية يستخدمان معادلة `xp_for_next_level` واحدة، فيعرضان التقدّم نفسه."
+            },
+            {
+              "en": "`tools/metrics.py` runs standalone from the repository root without `PYTHONPATH`.",
+              "ar": "يعمل `tools/metrics.py` مستقلًا من جذر المستودع دون `PYTHONPATH`."
+            }
+          ]
+        },
+        {
+          "title": {
+            "en": "Project",
+            "ar": "المشروع"
+          },
+          "items": [
+            {
+              "en": "Rewrote `README.md` and `README.ar.md` as concise developer guides, including installing dependencies before the self-test and restart steps.",
+              "ar": "أُعيدت كتابة `README.md` و`README.ar.md` كدليلين موجزين للمطورين، بما في ذلك تثبيت الاعتماديات قبل خطوتَي الفحص الذاتي وإعادة التشغيل."
+            },
+            {
+              "en": "Fixed three moderate `css-what` Dependabot alerts through a `website/package.json` override (0 vulnerabilities).",
+              "ar": "أُغلقت ثلاثة تنبيهات Dependabot متوسطة لـ `css-what` عبر تجاوز في `website/package.json` (0 ثغرات)."
+            },
+            {
+              "en": "Aligned permission and retention documentation in `docs/COMMANDS.md`, `docs/DATA_MODEL.md`, `docs/MEMORY.md`, `docs/ARCHITECTURE.md` and `SECURITY.md`.",
+              "ar": "وُحّدت وثائق الصلاحيات والاحتفاظ في `docs/COMMANDS.md` و`docs/DATA_MODEL.md` و`docs/MEMORY.md` و`docs/ARCHITECTURE.md` و`SECURITY.md`."
+            },
+            {
+              "en": "`tests/website/site.spec.ts` now reads the command count from `website/src/data/commands.json` instead of a hard-coded number.",
+              "ar": "صار `tests/website/site.spec.ts` يقرأ عدد الأوامر من `website/src/data/commands.json` بدل رقم ثابت."
+            }
+          ]
+        }
+      ]
+    },
+    {
       "version": "1.1.2",
       "date": "2026-12-14",
       "summary": {

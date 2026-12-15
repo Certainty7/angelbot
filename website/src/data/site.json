@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "1.1.2",
+  "version": "1.1.3",
   "license": "MIT",
   "license_url": "https://github.com/Certainty7/angelbot/blob/master/LICENSE",
   "repository": "https://github.com/Certainty7/angelbot",
@@ -8,11 +8,11 @@
   "default_branch": "master",
   "media_platforms": 4,
   "latest_release": {
-    "version": "1.1.2",
-    "date": "2026-12-14",
+    "version": "1.1.3",
+    "date": "2026-12-15",
     "summary": {
-      "en": "Security hardening of memory scoping, fetches, command authority, archive recall and media processes, with bug fixes and dependency updates.",
-      "ar": "تحصين أمني لنطاق الذاكرة والجلب وصلاحيات الأوامر واستدعاء الأرشيف وعمليات الوسائط، مع إصلاحات للأخطاء وتحديث الاعتماديات."
+      "en": "Security and quota hardening for keyword deletion, snipe privacy and owner-only actions, reliability fixes for voice playback, memory prompts and queue shutdown, and clearer developer documentation.",
+      "ar": "تحصين أمني لحذف الكلمات المفتاحية وخصوصية القنص والأفعال المخصّصة للمالك، مع إصلاحات للموثوقية في التشغيل الصوتي والمطالبات وإغلاق الطابور، وتوثيق أوضح للمطورين."
     }
   }
 }
