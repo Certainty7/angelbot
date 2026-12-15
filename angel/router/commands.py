@@ -19,7 +19,6 @@ from angel.config import (
     has_effective_perm,
     is_mistress,
     is_romantic_gif,
-    is_server_staff,
     logger,
 )
 from angel.confirmations import (
@@ -34,6 +33,7 @@ from angel.dashboard import build_server_pulse_embed
 from angel.db.community import xp_for_next_level
 from angel.media import perform_full_system_and_bot_update, perform_storage_cleanup
 from angel.persona import angel_spontaneous_confirm, normalize_arabic_text
+from angel.quota import admit_ai_request, refund_guild_quota
 from angel.summarize import analyze_channel_history_deep
 from angel.text import split_message
 from angel.ui import ArtStudioView, GiveawayJoinView, TicketPanelView
@@ -295,7 +295,14 @@ async def _handle_image_generation(bot, message, author, mistress: bool, cmd_bod
         return False
     art_prompt = img_req_match.group(1).strip()
     harem_title = bot.get_harem_title(author.id)
-    allowed, deny_reason = bot.quota.check_user_allowed(author, is_harem=(harem_title is not None))
+    guild = getattr(message, "guild", None)
+    allowed, deny_reason, guild_quota_charged = await admit_ai_request(
+        bot,
+        author,
+        guild=guild,
+        is_harem=(harem_title is not None),
+        exempt_from_guild_quota=bool(mistress or is_mistress(author)),
+    )
     if not allowed:
         await safe_reply_proxy(message, deny_reason)
         return True
@@ -308,6 +315,8 @@ async def _handle_image_generation(bot, message, author, mistress: bool, cmd_bod
                 message, content=caption, file=file, view=ArtStudioView(art_prompt, bot, getattr(message.author, "id", 0))
             )
         except Exception as exc:
+            if guild_quota_charged and guild is not None:
+                await refund_guild_quota(bot.db, guild.id)
             await safe_reply_proxy(message, f"⚠️ {exc}")
     return True
 
@@ -535,21 +544,18 @@ async def _handle_channel_summary_and_system(bot, message, author, guild, mistre
                 return True
             bot.summarize_cooldowns[author.id] = now_m
 
-        allowed_q, deny_q = bot.quota.check_user_allowed(author, is_harem=bool(bot.get_harem_title(author.id)))
+        allowed_q, deny_q, guild_quota_charged = await admit_ai_request(
+            bot,
+            author,
+            guild=guild,
+            is_harem=bool(bot.get_harem_title(author.id)),
+            exempt_from_guild_quota=bool(mistress or is_mistress(author)),
+        )
         if not allowed_q:
             if not mistress and bot.summarize_cooldowns.get(author.id) == now_m:
                 bot.summarize_cooldowns.pop(author.id, None)
             await safe_reply_proxy(message, f"⚠️ {deny_q}")
             return True
-        guild_quota_charged = False
-        if guild and not mistress and hasattr(bot.db, "consume_guild_ai_quota"):
-            allowed_g, used_g = await bot.db.consume_guild_ai_quota(guild.id)
-            if not allowed_g:
-                if not mistress and bot.summarize_cooldowns.get(author.id) == now_m:
-                    bot.summarize_cooldowns.pop(author.id, None)
-                await safe_reply_proxy(message, f"⚠️ وصل السيرفر لحد استهلاك الذكاء الاصطناعي اليومي (`{used_g}`).")
-                return True
-            guild_quota_charged = True
         nums = [int(n) for n in re.findall(r"\b(\d+)\b", cmd_lower)]
         limit_msgs = nums[0] if nums else 100
         if not mistress:
@@ -561,11 +567,8 @@ async def _handle_channel_summary_and_system(bot, message, author, guild, mistre
                 )
             except Exception as exc:
                 logger.warning("channel summary failed: %s: %s", type(exc).__name__, exc)
-                if guild_quota_charged and hasattr(bot.db, "refund_guild_ai_quota"):
-                    try:
-                        await bot.db.refund_guild_ai_quota(guild.id)
-                    except Exception:
-                        pass
+                if guild_quota_charged and guild is not None:
+                    await refund_guild_quota(bot.db, guild.id)
                 await safe_reply_proxy(message, "⚠️ تعذر تلخيص المحادثة الآن.")
                 return True
             for chunk in split_message(report):
@@ -575,32 +578,16 @@ async def _handle_channel_summary_and_system(bot, message, author, guild, mistre
     if guild:
         if any(k in cmd_lower for k in ("سنايب", "وش انحذف", "ايش انحذف", "من مسح رسالته", "مين حذف رسالته", "اخر رسالة محذوفة", "snipe")):
             if not has_effective_perm(message.channel, author, manage_messages=True):
-                await safe_reply_proxy(message, "🔒 كشف الرسائل المحذوفة متاح للمشرفين فقط.")
+                await safe_reply_proxy(message, "🔒 كشف الرسائل المحذوفة متاح للمشرفين فقط. استخدمي `/snipe` للعرض الخاص.")
                 return True
-            data = bot.snipe_cache.get(message.channel.id)
-            if not data:
-                await safe_reply_proxy(message, "🔍 ما فيه أي رسالة انحذفت قريب في هالروم.")
-                return True
-            embed = discord.Embed(title="🕵️ آخر رسالة محذوفة", description=data["content"], color=0x2B2D31, timestamp=data["deleted_at"])
-            embed.set_author(name=data["author_name"], icon_url=data["author_avatar"])
-            if data["attachment"]:
-                embed.set_image(url=data["attachment"])
-            await safe_reply_proxy(message, embed=embed)
+            await safe_reply_proxy(message, "🔒 حمايةً للخصوصية، استخدمي أمر `/snipe` لعرض آخر رسالة محذوفة بشكل خاص.")
             return True
 
         if any(k in cmd_lower for k in ("وش تعدل", "ايش تعدل", "من عدل رسالته", "مين عدل رسالته", "اخر رسالة معدلة", "editsnipe")):
             if not has_effective_perm(message.channel, author, manage_messages=True):
-                await safe_reply_proxy(message, "🔒 كشف الرسائل المعدلة متاح للمشرفين فقط.")
+                await safe_reply_proxy(message, "🔒 كشف الرسائل المعدلة متاح للمشرفين فقط. استخدمي `/editsnipe` للعرض الخاص.")
                 return True
-            data = bot.editsnipe_cache.get(message.channel.id)
-            if not data:
-                await safe_reply_proxy(message, "🔍 ما فيه أي رسالة تعدلت قريب هنا.")
-                return True
-            embed = discord.Embed(title="✏️ آخر رسالة معدلة", color=0x2B2D31, timestamp=data["edited_at"])
-            embed.set_author(name=data["author_name"], icon_url=data["author_avatar"])
-            embed.add_field(name="قبل", value=data["before"][:1020], inline=False)
-            embed.add_field(name="بعد", value=data["after"][:1020], inline=False)
-            await safe_reply_proxy(message, embed=embed)
+            await safe_reply_proxy(message, "🔒 حمايةً للخصوصية، استخدمي أمر `/editsnipe` لعرض آخر رسالة معدلة بشكل خاص.")
             return True
 
     if any(k in cmd_lower for k in ("افتار", "أفتار", "افاتار", "صورة حساب", "صورتي", "افتاري", "avatar")):
@@ -714,7 +701,10 @@ async def _handle_guild_info_and_config(
         await safe_reply_proxy(message, embed=embed)
         return True
 
-    if any(k in cmd_lower for k in ("نبض السيرفر", "حالة السيرفر", "تفاعل السيرفر", "انشط الرومات")) and is_server_staff(author, guild):
+    can_manage_guild = mistress or (
+        isinstance(author, discord.Member) and author.guild_permissions.manage_guild
+    )
+    if any(k in cmd_lower for k in ("نبض السيرفر", "حالة السيرفر", "تفاعل السيرفر", "انشط الرومات")) and can_manage_guild:
         embed = await build_server_pulse_embed(bot, guild)
         await safe_reply_proxy(message, embed=embed)
         return True
@@ -779,7 +769,7 @@ async def _handle_guild_info_and_config(
         cmd_body,
         re.IGNORECASE | re.DOTALL,
     )
-    if know_m and is_server_staff(author, guild):
+    if know_m and can_manage_guild:
         topic_str = (know_m.group(1) or "معلومة عامة").strip()[:80]
         content_str = know_m.group(2).strip()
         kid = await bot.db.add_knowledge(guild.id, topic_str, content_str, author.id)

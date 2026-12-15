@@ -211,6 +211,11 @@ async def _dispatch_action_body(
         if not has_effective_perm(purge_ch, actor, manage_messages=True):
             raise _ActionBlocked
         await purge_ch.purge(limit=val + 1)
+    elif action_name == "FORGET_KEYWORD":
+        kw_forget = (params.get("kw") or "").strip()
+        if not kw_forget:
+            raise _ActionBlocked
+        await bot.db.forget_user_keyword(actor.id, kw_forget)
     else:
         logger.warning(f"AI inferred action has no handler: {action_name}")
         return "failed"
@@ -252,18 +257,19 @@ async def execute_ai_inferred_action(
             await bot.db.pin_user_fact(author.id, fact_val)
         return "executed"
 
-    if action_name == "FORGET_KEYWORD":
-        kw_forget = params.get("kw") or ""
-        if kw_forget:
-            await bot.db.forget_user_keyword(author.id, kw_forget)
-        return "executed"
-
     if not check_staff_action_permission_proxy(actor, guild, action_name):
         return "blocked"
     required_kws = _EXEC_INTENT_GUARDS.get(action_name)
     if not confirmed and required_kws and not any(kw in norm_msg for kw in required_kws):
         logger.warning(f"Blocked unverified AI action {action_name} (intent keyword missing in current message).")
         return "blocked"
+
+    if action_name == "FORGET_KEYWORD":
+        kw_forget = (params.get("kw") or "").strip()
+        norm_kw = normalize_arabic_text(kw_forget.lower())
+        if not kw_forget or not norm_kw or norm_kw not in norm_msg:
+            logger.warning("Blocked unverified AI action FORGET_KEYWORD (target keyword missing from message).")
+            return "blocked"
 
     if not confirmed and action_name in _CONFIRM_REQUIRED:
         now_c = time.monotonic()

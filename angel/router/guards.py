@@ -4,6 +4,7 @@ from typing import Dict, Tuple
 
 _EXEC_INTENT_GUARDS: Dict[str, Tuple[str, ...]] = {
     "PIN_FACT": ("تذكر", "احفظ", "ثبت", "pin", "remember"),
+    "FORGET_KEYWORD": ("انس", "إنس", "انسي", "إنسي", "احذف", "امسح", "forget"),
     "SET_MODLOG": ("سجل", "لوج", "لوق", "modlog"),
     "GUARD_MODE": ("حماي", "سبام", "guard"),
     "AUTOROLE": ("تلقائي", "جدد", "autorole"),
@@ -47,6 +48,7 @@ _CONFIRM_REQUIRED = {
     "TIMEOUT", "UNTIMEOUT", "CLEAR_WARNINGS", "SET_MODLOG", "AUTOROLE",
     "HIDE", "UNHIDE", "LOCK", "UNLOCK", "SLOWMODE", "RENAME_CHANNEL",
     "CREATE_TEXT", "CREATE_VOICE", "CLONE_CHANNEL", "SET_TOPIC",
+    "FORGET_KEYWORD",
 }
 _CONFIRM_TTL = 60.0
 # Bare "نفذ" and "لا" were triggers: both are ordinary Arabic words.

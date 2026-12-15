@@ -10,6 +10,7 @@ from angel.brain import AI_ERRORS
 from angel.config import is_mistress, logger
 from angel.guard import is_silent
 from angel.persona import sanitize_untrusted_context
+from angel.quota import admit_ai_request, refund_guild_quota
 
 
 async def _is_author_opted_out(bot, message: discord.Message) -> bool:
@@ -53,39 +54,23 @@ async def _run_context_menu(
     return
 
   harem_title = interaction.client.get_harem_title(interaction.user.id)
-  allowed, deny_reason = interaction.client.quota.check_user_allowed(
-      interaction.user, is_harem=(harem_title is not None)
+  allowed, deny_reason, guild_quota_consumed = await admit_ai_request(
+      interaction.client,
+      interaction.user,
+      guild=interaction.guild,
+      is_harem=(harem_title is not None),
+      exempt_from_guild_quota=is_mistress(interaction.user),
   )
   if not allowed:
     await interaction.response.send_message(deny_reason, ephemeral=True)
     return
-
-  guild_quota_consumed = False
-  if interaction.guild and not is_mistress(interaction.user):
-    try:
-      allowed_g, used_g = await interaction.client.db.consume_guild_ai_quota(
-          interaction.guild.id
-      )
-    except Exception:
-      allowed_g, used_g = False, 0
-    if not allowed_g:
-      refusal = (
-          f"⚠️ وصل السيرفر لحد استهلاك الذكاء الاصطناعي اليومي (`{used_g}`)."
-          if used_g else "⚠️ تعذّر التحقق من حصة السيرفر الآن."
-      )
-      await interaction.response.send_message(refusal, ephemeral=True)
-      return
-    guild_quota_consumed = True
 
   async def _refund_guild_quota() -> None:
     nonlocal guild_quota_consumed
     if not (guild_quota_consumed and interaction.guild):
       return
     guild_quota_consumed = False
-    try:
-      await interaction.client.db.refund_guild_ai_quota(interaction.guild.id)
-    except Exception:
-      pass
+    await refund_guild_quota(interaction.client.db, interaction.guild.id, log=logger)
 
   prompt = build_prompt(text, message)
   await interaction.response.defer(ephemeral=True, thinking=True)

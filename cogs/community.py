@@ -39,7 +39,7 @@ class Community(commands.Cog):
     embed.set_author(name=data["author_name"], icon_url=data["author_avatar"])
     if data["attachment"]:
       embed.set_image(url=data["attachment"])
-    await interaction.response.send_message(embed=embed)
+    await interaction.response.send_message(embed=embed, ephemeral=True)
 
 
   @app_commands.command(name="editsnipe", description="كشف آخر رسالة تم تعديلها في القناة")
@@ -55,7 +55,7 @@ class Community(commands.Cog):
     embed.set_author(name=data["author_name"], icon_url=data["author_avatar"])
     embed.add_field(name="قبل", value=data["before"][:1020], inline=False)
     embed.add_field(name="بعد", value=data["after"][:1020], inline=False)
-    await interaction.response.send_message(embed=embed)
+    await interaction.response.send_message(embed=embed, ephemeral=True)
 
 
   @app_commands.command(name="afk", description="تفعيل وضع الغياب التلقائي (AFK)")

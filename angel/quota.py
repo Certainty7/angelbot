@@ -1,14 +1,15 @@
 """Gemini quota, latency and rate-limit tracker."""
 
 import asyncio
-import discord
+import inspect
 import math
 import time
+import discord
 from typing import Dict, Optional, Tuple
 from datetime import datetime, timezone
 from collections import defaultdict, deque
 from .cache import BoundedDict
-from .config import GLOBAL_MAX_RPM, HAREM_COOLDOWN_SECONDS, HAREM_DAILY_LIMIT, MORTAL_COOLDOWN_SECONDS, MORTAL_DAILY_LIMIT, is_mistress
+from .config import GLOBAL_MAX_RPM, HAREM_COOLDOWN_SECONDS, HAREM_DAILY_LIMIT, MORTAL_COOLDOWN_SECONDS, MORTAL_DAILY_LIMIT, is_mistress, logger
 
 # 2. Smart Quota & Diagnostics Tracker
 class QuotaGuard:
@@ -86,3 +87,65 @@ class QuotaGuard:
       self.recent_api_timestamps.remove(stamp)
     except ValueError:
       pass
+
+
+async def admit_ai_request(
+    bot,
+    user,
+    *,
+    guild=None,
+    is_harem: bool = False,
+    dry_run: bool = False,
+    check_user: bool = True,
+    consume_guild: bool = True,
+    exempt_from_guild_quota: Optional[bool] = None,
+) -> Tuple[bool, Optional[str], bool]:
+    """Admit one AI call through the member quota and the guild daily AI quota.
+
+    Returns ``(allowed, refusal_message, guild_quota_charged)``. The caller must pass
+    ``guild_quota_charged`` back to :func:`refund_guild_quota` when the provider or delivery
+    fails, and only then. Owners/mistresses are exempt from the guild cap.
+    """
+    if check_user and user is not None:
+        kwargs = {"is_harem": is_harem}
+        if dry_run:
+            kwargs["dry_run"] = True
+        allowed, deny_reason = bot.quota.check_user_allowed(user, **kwargs)
+        if not allowed:
+            return False, deny_reason, False
+
+    exempt = is_mistress(user) if exempt_from_guild_quota is None else bool(exempt_from_guild_quota)
+    if not consume_guild or guild is None or exempt:
+        return True, None, False
+
+    db = getattr(bot, "db", None)
+    consume = getattr(db, "consume_guild_ai_quota", None)
+    if not callable(consume):
+        return True, None, False
+    try:
+        result = consume(guild.id)
+        if not inspect.isawaitable(result):
+            return True, None, False
+        allowed_g, used_g = await result
+    except Exception:
+        return False, "⚠️ تعذّر التحقق من حصة السيرفر الآن.", False
+    if not allowed_g:
+        refusal = (
+            f"⚠️ وصل السيرفر لحد استهلاك الذكاء الاصطناعي اليومي (`{used_g}`)."
+            if used_g else "⚠️ تعذّر التحقق من حصة السيرفر الآن."
+        )
+        return False, refusal, False
+    return True, None, True
+
+
+async def refund_guild_quota(db, guild_id: int, *, log=None) -> None:
+    """Give back a guild AI slot after a failed call, never masking the original error."""
+    refund = getattr(db, "refund_guild_ai_quota", None)
+    if not callable(refund):
+        return
+    try:
+        result = refund(guild_id)
+        if inspect.isawaitable(result):
+            await result
+    except Exception as exc:
+        (log or logger).warning("guild quota refund failed: %s: %s", type(exc).__name__, exc)

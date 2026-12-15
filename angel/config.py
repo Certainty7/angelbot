@@ -321,6 +321,9 @@ _ALLOWED_OWNER_IDS: Set[int] = {MISTRESS_INT_ID}
 if MISTRESS_USER_ID.isdigit():
   _ALLOWED_OWNER_IDS.add(int(MISTRESS_USER_ID))
 
+# Actions reserved for the sovereign owner; administrators must not bypass these.
+_OWNER_ONLY_ACTIONS: Set[str] = {"ADD_HAREM"}
+
 
 def is_mistress(user: discord.abc.User) -> bool:
   """Verify if the user is the Sovereign Owner strictly by immutable Discord User ID."""
@@ -349,9 +352,11 @@ def check_staff_action_permission(
   if not guild or not isinstance(user, discord.Member):
     return False
   p = user.guild_permissions
+  act = action_key.upper().strip()
+  if act in _OWNER_ONLY_ACTIONS:
+    return False
   if p.administrator:
     return True
-  act = action_key.upper().strip()
   if act in {
       "VOLUME", "STOP_MUSIC", "SKIP_MUSIC", "PAUSE_MUSIC", "RESUME_MUSIC", "LOOP_MUSIC",
       "LEAVE_VOICE", "JOIN_VOICE", "STAY_VOICE", "PLAY_MUSIC", "FILTER_AUDIO",
@@ -409,6 +414,7 @@ def check_staff_action_permission(
       "PLAY_MUSIC": True,
       "FILTER_AUDIO": True,
       "ADD_HAREM": is_mistress(user),
+      "FORGET_KEYWORD": True,
   }
   return bool(perm_map.get(act, False))
 
