@@ -1,5 +1,32 @@
 # Changelog
 
+## 1.1.3 - 2026-12-15
+
+Security and quota hardening for keyword deletion, snipe privacy and owner-only actions, reliability fixes for voice playback, memory prompts and queue shutdown, and clearer developer documentation.
+
+### Security
+
+- Forgetting a keyword now needs an explicit intent keyword, the target keyword in the triggering message and a confirmation, so a passing mention can no longer delete a rule.
+- Every AI entry point shares one quota gate (`admit_ai_request` / `refund_guild_quota`): main chat, `/imagine`, `/rules`, autonomy, `/chat`, context menus, summaries, `/translate` and catch-up, with the guild quota refunded when the provider or delivery fails.
+- `/snipe` and `/editsnipe` reply ephemerally, and their natural-language twins no longer republish deleted or edited content in public channels.
+- Owner-only actions such as `ADD_HAREM` are evaluated before the administrator bypass, so a guild administrator can no longer trigger them.
+- Natural-language knowledge-add and server-pulse now require `manage_guild`, matching their slash commands.
+
+### Fixes and improvements
+
+- Voice auto-advance survives an `Already playing audio` race, re-queues the track it popped and keeps the rest of the queue intact.
+- `get_context_data` caps rolling prompt rows at 50, and background summarisation failures log at `WARNING`.
+- `BoundedWorkQueue.drain` cancels and awaits its worker on timeout, so shutdown no longer races a running worker.
+- `/rank` and the natural-language rank card share one `xp_for_next_level` formula, so both show the same progress.
+- `tools/metrics.py` runs standalone from the repository root without `PYTHONPATH`.
+
+### Project
+
+- Rewrote `README.md` and `README.ar.md` as concise developer guides, including installing dependencies before the self-test and restart steps.
+- Fixed three moderate `css-what` Dependabot alerts through a `website/package.json` override (0 vulnerabilities).
+- Aligned permission and retention documentation in `docs/COMMANDS.md`, `docs/DATA_MODEL.md`, `docs/MEMORY.md`, `docs/ARCHITECTURE.md` and `SECURITY.md`.
+- `tests/website/site.spec.ts` now reads the command count from `website/src/data/commands.json` instead of a hard-coded number.
+
 ## 1.1.2 - 2026-12-14
 
 Security hardening of memory scoping, fetches, command authority, archive recall and media processes, with bug fixes and dependency updates.
