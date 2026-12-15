@@ -11,8 +11,22 @@ from ..config import logger
 from .helpers import _fts_query, _fuzzy_best, _like_escape
 
 
+def xp_for_next_level(level: int) -> int:
+  """XP needed to reach the next level, inverting `level = int(0.1 * sqrt(xp)) + 1`.
+
+  Level `L + 1` starts at `100 * L * L` XP, so a level-1 member needs 100 XP (not 400).
+  """
+  level = int(level)
+  if level <= 0:
+    return 0
+  return 100 * level * level
+
+
 class CommunityMixin:
   """Server settings, moderation records, community utilities, and usage counters."""
+
+  # Also reachable as `BotDatabase.xp_for_next_level` for callers holding a db instance.
+  xp_for_next_level = staticmethod(xp_for_next_level)
 
   # Matches `MAX_QUEUE` in cogs/music.py: one playlist cannot store more tracks than the
   # player can hold, so a guild cannot grow a single playlist without bound.

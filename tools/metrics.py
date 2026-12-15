@@ -18,7 +18,10 @@ import re
 import subprocess
 from pathlib import Path
 
-from tools import dbpath
+try:
+    import dbpath  # tools/ is sys.path[0] for `python tools/metrics.py` (see backfill_history.py)
+except ImportError:  # imported as tools.metrics with the repository root on sys.path
+    from tools import dbpath  # noqa: E402
 
 REPO = Path(__file__).resolve().parent.parent
 LOG = REPO / "tools" / "metrics.log"

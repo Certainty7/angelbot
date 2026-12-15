@@ -31,6 +31,7 @@ from angel.confirmations import (
     take_confirmation,
 )
 from angel.dashboard import build_server_pulse_embed
+from angel.db.community import xp_for_next_level
 from angel.media import perform_full_system_and_bot_update, perform_storage_cleanup
 from angel.persona import angel_spontaneous_confirm, normalize_arabic_text
 from angel.summarize import analyze_channel_history_deep
@@ -721,7 +722,7 @@ async def _handle_guild_info_and_config(
     if any(k in cmd_lower for k in ("كم لفلي", "كم مستواي", "رانكي", "رتبتي بالتفاعل", "بطاقتي", "مستوى ")):
         t_m = target_member or author
         xp, lvl, msgs, rank_pos, rep = await bot.db.get_user_rank(guild.id, t_m.id)
-        next_lvl_xp = int(((lvl) / 0.1) ** 2)
+        next_lvl_xp = xp_for_next_level(lvl)
         embed = discord.Embed(title=f"🏆 بطاقة {t_m.display_name}", color=0x2B2D31)
         embed.set_thumbnail(url=t_m.display_avatar.url)
         embed.add_field(name="الترتيب", value=f"`#{rank_pos}`" if rank_pos else "`—`", inline=True)

@@ -5,6 +5,7 @@ import discord
 from discord import app_commands
 from discord.ext import commands
 
+from angel.db.community import xp_for_next_level
 from angel.interactions import _safe_interaction_reply
 
 
@@ -20,7 +21,7 @@ class XpProfile(commands.Cog):
   async def rank_cmd(self, interaction: discord.Interaction, member: Optional[discord.Member] = None):
     target = member or interaction.user
     xp, lvl, msgs, rank_pos, rep = await self.bot.db.get_user_rank(interaction.guild.id, target.id)
-    next_lvl_xp = int(((lvl + 1) / 0.1) ** 2)
+    next_lvl_xp = xp_for_next_level(lvl)
     embed = discord.Embed(title=f"🏆 بطاقة {target.display_name}"[:256], color=0x2B2D31)
     embed.set_thumbnail(url=target.display_avatar.url)
     embed.add_field(name="الترتيب", value=f"`#{rank_pos}`" if rank_pos else "`—`", inline=True)

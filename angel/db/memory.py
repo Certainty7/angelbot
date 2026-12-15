@@ -9,6 +9,10 @@ import aiosqlite
 from ..config import logger
 from .helpers import _like_escape
 
+# Hard cap on rolling prompt rows: if background summarisation is down, the window must
+# not grow without bound (every reply would re-send an ever-longer history).
+CONTEXT_MESSAGE_LIMIT = 50
+
 
 class MemoryMixin:
   """Explicit member memory, rolling chat windows, and `/data delete` coverage."""
@@ -219,9 +223,12 @@ class MemoryMixin:
       ) as cur_sum:
         sum_row = await cur_sum.fetchone()
         summary = sum_row["summary"] if sum_row else None
+      # Latest CONTEXT_MESSAGE_LIMIT rows, re-ordered chronologically for the prompt.
       async with db.execute(
-          "SELECT id, role, content FROM messages WHERE channel_id = ? AND user_id = ? ORDER BY id ASC",
-          (channel_id, user_id),
+          "SELECT id, role, content FROM ("
+          "SELECT id, role, content FROM messages WHERE channel_id = ? AND user_id = ? "
+          "ORDER BY id DESC LIMIT ?) ORDER BY id ASC",
+          (channel_id, user_id, CONTEXT_MESSAGE_LIMIT),
       ) as cur_msg:
         rows = await cur_msg.fetchall()
         messages = [{"id": r["id"], "role": r["role"], "content": r["content"]} for r in rows]
