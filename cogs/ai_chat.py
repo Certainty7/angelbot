@@ -15,6 +15,7 @@ from discord.ext import commands
 from angel.brain import AI_ERRORS
 from angel.config import is_mistress, logger
 from angel.images import download_media_as_base64
+from angel.quota import admit_ai_request, refund_guild_quota
 from angel.summarize import analyze_channel_history_deep
 from angel.text import plan_reply_delivery
 from angel.ui import ArtStudioView
@@ -28,12 +29,7 @@ class AiChat(commands.Cog):
 
   async def _refund_guild_quota(self, guild_id: int) -> None:
     """Give back a guild AI slot after a provider/Discord failure, never masking the error."""
-    if not hasattr(self.bot.db, "refund_guild_ai_quota"):
-      return
-    try:
-      await self.bot.db.refund_guild_ai_quota(guild_id)
-    except Exception as exc:
-      logger.warning("guild quota refund failed: %s: %s", type(exc).__name__, exc)
+    await refund_guild_quota(self.bot.db, guild_id, log=logger)
 
   @app_commands.command(name="chat", description="التحدث مع أنجل (مع إمكانية إرفاق صورة أو GIF)")
   @app_commands.allowed_installs(guilds=True, users=True)
@@ -46,19 +42,16 @@ class AiChat(commands.Cog):
       image: Optional[discord.Attachment] = None,
   ):
     guild_quota_consumed = False
-    if interaction.guild and not is_mistress(interaction.user):
-      try:
-        allowed_g, used_g = await self.bot.db.consume_guild_ai_quota(interaction.guild.id)
-      except Exception:
-        allowed_g, used_g = False, 0
-      if not allowed_g:
-        refusal = (
-            f"⚠️ وصل السيرفر لحد استهلاك الذكاء الاصطناعي اليومي (`{used_g}`)."
-            if used_g else "⚠️ تعذّر التحقق من حصة السيرفر الآن."
-        )
-        await interaction.response.send_message(refusal, ephemeral=True)
-        return
-      guild_quota_consumed = True
+    allowed_g, refusal, guild_quota_consumed = await admit_ai_request(
+        self.bot,
+        interaction.user,
+        guild=interaction.guild,
+        check_user=False,
+        exempt_from_guild_quota=is_mistress(interaction.user),
+    )
+    if not allowed_g:
+      await interaction.response.send_message(refusal, ephemeral=True)
+      return
 
     async def _refund_guild_quota() -> None:
       nonlocal guild_quota_consumed
@@ -81,6 +74,7 @@ class AiChat(commands.Cog):
       turn = await self.bot.handle_conversation(
           interaction.user, message, media_items=media_items, cmd="chat",
           channel_id=interaction.channel_id, guild=interaction.guild,
+          guild_quota_precharged=guild_quota_consumed,
       )
       reply, gif_bytes, gif_url, img_bytes = turn.text, turn.gif_bytes, turn.gif_url, turn.image_bytes
 
@@ -136,23 +130,17 @@ class AiChat(commands.Cog):
       self,
       interaction: discord.Interaction, text: str, target_language: str
   ):
-    # Translation is a paid model call like any other; it used to skip both the user quota
-    # and the guild daily cap.
-    allowed, deny_reason = self.bot.quota.check_user_allowed(
-        interaction.user, is_harem=(self.bot.get_harem_title(interaction.user.id) is not None)
+    # Translation is a paid model call like any other; it uses the unified quota helper.
+    allowed, deny_reason, guild_quota_charged = await admit_ai_request(
+        self.bot,
+        interaction.user,
+        guild=interaction.guild,
+        is_harem=(self.bot.get_harem_title(interaction.user.id) is not None),
+        exempt_from_guild_quota=is_mistress(interaction.user),
     )
     if not allowed:
-      await interaction.response.send_message(f"⚠️ {deny_reason}", ephemeral=True)
+      await interaction.response.send_message(deny_reason if deny_reason.startswith("⚠️") else f"⚠️ {deny_reason}", ephemeral=True)
       return
-    guild_quota_charged = False
-    if interaction.guild and not is_mistress(interaction.user):
-      allowed_g, used_g = await self.bot.db.consume_guild_ai_quota(interaction.guild.id)
-      if not allowed_g:
-        await interaction.response.send_message(
-            f"⚠️ وصل السيرفر لحد استهلاك الذكاء الاصطناعي اليومي (`{used_g}`).", ephemeral=True
-        )
-        return
-      guild_quota_charged = True
     try:
       await interaction.response.defer(thinking=True)
       prompt = (
@@ -195,18 +183,29 @@ class AiChat(commands.Cog):
   )
   async def imagine_cmd(self, interaction: discord.Interaction, prompt: str, style: str = "anime"):
     harem_title = self.bot.get_harem_title(interaction.user.id)
-    allowed, deny_reason = self.bot.quota.check_user_allowed(
-        interaction.user, is_harem=(harem_title is not None)
+    allowed, deny_reason, guild_quota_charged = await admit_ai_request(
+        self.bot,
+        interaction.user,
+        guild=interaction.guild,
+        is_harem=(harem_title is not None),
+        exempt_from_guild_quota=is_mistress(interaction.user),
     )
     if not allowed:
       await interaction.response.send_message(deny_reason, ephemeral=True)
       return
 
-    await interaction.response.defer(thinking=True)
+    async def _refund() -> None:
+      nonlocal guild_quota_charged
+      if guild_quota_charged and interaction.guild:
+        guild_quota_charged = False
+        await self._refund_guild_quota(interaction.guild.id)
+
     try:
+      await interaction.response.defer(thinking=True)
       img_bytes, _ = await self.bot.ai.generate_image_bytes(
           prompt, style_Preset=style, user=interaction.user)
       if not img_bytes:
+        await _refund()
         await interaction.followup.send("⚠️ تعذر توليد الصورة الآن.", ephemeral=True)
         return
       mistress = is_mistress(interaction.user)
@@ -224,9 +223,11 @@ class AiChat(commands.Cog):
           allowed_mentions=discord.AllowedMentions.none(),
       )
     except AI_ERRORS as err:
+      await _refund()
       logger.warning("imagine AI error: %s: %s", type(err).__name__, err)
       await interaction.followup.send("⚠️ تعذر توليد الصورة الآن.", ephemeral=True)
     except Exception as exc:
+      await _refund()
       logger.exception(f"Error in /imagine: {exc}")
       await interaction.followup.send("⚠️ حدث خطأ غير متوقع.", ephemeral=True)
 
@@ -263,24 +264,19 @@ class AiChat(commands.Cog):
         await interaction.response.send_message(f"⏳ انتظر **{wait_s} ثانية** قبل تلخيص آخر.", ephemeral=True)
         return
       self.bot.summarize_cooldowns[interaction.user.id] = now_m
-      allowed_q, deny_q = self.bot.quota.check_user_allowed(
-          interaction.user, is_harem=(self.bot.get_harem_title(interaction.user.id) is not None)
+      allowed_q, deny_q, guild_quota_charged = await admit_ai_request(
+          self.bot,
+          interaction.user,
+          guild=interaction.guild,
+          is_harem=(self.bot.get_harem_title(interaction.user.id) is not None),
+          exempt_from_guild_quota=is_mistress(interaction.user),
       )
       if not allowed_q:
         # A refused request must not burn the cooldown window either.
         if self.bot.summarize_cooldowns.get(interaction.user.id) == now_m:
           self.bot.summarize_cooldowns.pop(interaction.user.id, None)
-        await interaction.response.send_message(f"⚠️ {deny_q}", ephemeral=True)
+        await interaction.response.send_message(deny_q if deny_q.startswith("⚠️") else f"⚠️ {deny_q}", ephemeral=True)
         return
-      allowed_g, used_g = await self.bot.db.consume_guild_ai_quota(interaction.guild.id)
-      if not allowed_g:
-        if self.bot.summarize_cooldowns.get(interaction.user.id) == now_m:
-          self.bot.summarize_cooldowns.pop(interaction.user.id, None)
-        await interaction.response.send_message(
-            f"⚠️ وصل السيرفر لحد استهلاك الذكاء الاصطناعي اليومي (`{used_g}`).", ephemeral=True
-        )
-        return
-      guild_quota_charged = True
     try:
       await interaction.response.defer(thinking=True)
       report = await analyze_channel_history_deep(

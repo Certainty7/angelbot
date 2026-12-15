@@ -40,7 +40,7 @@ from angel.net import close_shared_http_session
 from angel.nl_router import execute_ai_inferred_action
 from angel.output_filter import filter_outgoing
 from angel.persona import humanize as persona_humanize, humanize_reply, reply_directives, detect_reply_rhythm, trim_emoji
-from angel.quota import QuotaGuard
+from angel.quota import QuotaGuard, admit_ai_request, refund_guild_quota
 from angel.text import plan_reply_delivery
 from angel.ui import GiveawayJoinView, TicketCloseView, TicketPanelView
 
@@ -66,6 +66,118 @@ class ConversationTurn:
   is_dm: bool = False
   message_context: Optional[discord.Message] = None
   context_len: int = 0
+  guild_quota_charged: bool = False
+
+
+async def _generate_conversation_turn(
+    client,
+    *,
+    user,
+    prompt,
+    harem_title,
+    media_items,
+    ambient_context,
+    message_Context,
+    cmd,
+    effective_channel_id,
+    effective_guild,
+    effective_member,
+    guild_quota_charged,
+) -> ConversationTurn:
+  async with client.user_locks[user.id]:
+    session_expired = await client.db.check_and_expire_old_session(effective_channel_id, user.id, SESSION_TIMEOUT_HOURS)
+    summary, messages = await client.db.get_context_data(effective_channel_id, user.id)
+    prefs = await client.db.get_user_prefs(user.id)
+
+    # Archive recall is scoped to this guild and to the channels this member can read;
+    # a DM gets no archive at all (see archive.lookup).
+    knowledge_snippets = await archive.lookup(
+        prompt,
+        guild=effective_guild,
+        member=effective_member,
+    )
+    if knowledge_snippets:
+      knowledge_snippets = "【من أرشيف السيرفر — رسائل حقيقية بتواريخها】\n" + knowledge_snippets
+    if effective_guild and prompt:
+      _kb = await client.db.search_knowledge_for_prompt(effective_guild.id, prompt)
+      knowledge_snippets = ((knowledge_snippets or "") + "\n" + _kb).strip() if _kb else knowledge_snippets
+
+    # Automatic profiling is disabled; explicit /memory pin notes are passed via pinned_prefs.
+    profile_facts = []
+    allow_romantic = guard.romantic_allowed(user)
+
+    raw_reply = await client.ai.generate_angel_reply(
+        user=user,
+        summary=summary,
+        recent_messages=messages,
+        user_prompt=prompt,
+        media_items=media_items,
+        harem_title=harem_title,
+        ambient_context=ambient_context,
+        pinned_prefs=prefs.get("pinned_facts") or None,
+        style_mode=prefs.get("style_mode", "realistic"),
+        knowledge_snippets=knowledge_snippets,
+        profile_facts=profile_facts,
+        cmd=cmd,
+        culture=await persona_notes.current(getattr(effective_guild, "id", None)),
+        rhythm_hint=reply_directives(
+            detect_reply_rhythm(prompt),
+            client.guild_dialects.get(getattr(effective_guild, "id", 0) or 0),
+        ),
+    )
+
+    clean_reply, gif_action, image_prompt, exec_cmds = parse_ai_special_tags(
+        raw_reply, prompt,
+        is_female_tier=(is_mistress(user) or harem_title is not None),
+        allow_romantic=allow_romantic,
+    )
+    if not clean_reply:
+      # Reaching here means every model returned no visible text after the failover loop
+      # above. A confident "تم." hid a failed call; say nothing instead.
+      logger.warning("ai-empty after failover cmd=handle_conversation")
+      clean_reply = ""
+    clean_reply = humanize_reply(clean_reply)
+    clean_reply = trim_emoji(persona_humanize(clean_reply, client.settings), 1)
+
+    action_status = "pending" if (exec_cmds and message_Context and message_Context.guild) else "none"
+    # The model's prose is generated before the action gate runs, so a claim cannot be
+    # verified yet: `pending` replaces it with a promise instead of a false success. The
+    # actions themselves run in `commit_turn`, after the reply is delivered.
+    clean_reply = filter_outgoing(clean_reply, action_status=action_status)
+
+    is_female_tier = is_mistress(user) or harem_title is not None
+    gif_bytes: Optional[bytes] = None
+    gif_url: Optional[str] = None
+    if gif_action:
+      gif_bytes, gif_url = await client.ai.fetch_anime_gif_data(
+          gif_action, for_female_pair=is_female_tier, allow_romantic=allow_romantic
+      )
+
+    gen_image_bytes: Optional[bytes] = None
+    if image_prompt:
+      try:
+        gen_image_bytes, _ = await client.ai.generate_image_bytes(image_prompt)
+      except Exception as img_err:
+        logger.warning(f"Image generation error: {img_err}")
+
+    # Nothing is persisted here: the caller commits the turn only after every chunk and
+    # file is delivered, so a failed send cannot leave memory holding an unseen reply.
+    return ConversationTurn(
+        text=clean_reply,
+        gif_bytes=gif_bytes,
+        gif_url=gif_url,
+        image_bytes=gen_image_bytes,
+        session_expired=session_expired,
+        channel_id=effective_channel_id,
+        user_id=user.id,
+        prompt=prompt or "",
+        exec_cmds=list(exec_cmds or []),
+        opt_out=bool(prefs.get("opt_out")),
+        is_dm=bool(message_Context is not None and message_Context.guild is None),
+        message_context=message_Context,
+        context_len=len(messages),
+        guild_quota_charged=guild_quota_charged,
+    )
 
 
 class AngelDiscordBot(commands.Bot):
@@ -528,6 +640,7 @@ class AngelDiscordBot(commands.Bot):
       cmd: str = "message",
       channel_id: Optional[int] = None,
       guild: Optional[discord.Guild] = None,
+      guild_quota_precharged: bool = False,
   ) -> Tuple[str, Optional[bytes], Optional[str], Optional[bytes], bool]:
     harem_title = self.get_harem_title(user.id)
     # Rolling memory follows the conversation, so a DM line can never be quoted into a guild
@@ -541,103 +654,37 @@ class AngelDiscordBot(commands.Bot):
     effective_member = getattr(message_Context, "author", None) or (
         user if isinstance(user, discord.Member) else None
     )
-    allowed, deny_reason = self.quota.check_user_allowed(user, is_harem=(harem_title is not None))
+    owns_guild_quota = not guild_quota_precharged
+    allowed, deny_reason, guild_quota_charged = await admit_ai_request(
+        self,
+        user,
+        guild=effective_guild,
+        is_harem=(harem_title is not None),
+        consume_guild=owns_guild_quota,
+        exempt_from_guild_quota=is_mistress(user),
+    )
     if not allowed:
       raise AIServiceError(deny_reason)
 
-    async with self.user_locks[user.id]:
-      session_expired = await self.db.check_and_expire_old_session(effective_channel_id, user.id, SESSION_TIMEOUT_HOURS)
-      summary, messages = await self.db.get_context_data(effective_channel_id, user.id)
-      prefs = await self.db.get_user_prefs(user.id)
-
-      # Archive recall is scoped to this guild and to the channels this member can read;
-      # a DM gets no archive at all (see archive.lookup).
-      knowledge_snippets = await archive.lookup(
-          prompt,
-          guild=effective_guild,
-          member=effective_member,
-      )
-      if knowledge_snippets:
-        knowledge_snippets = "【من أرشيف السيرفر — رسائل حقيقية بتواريخها】\n" + knowledge_snippets
-      if effective_guild and prompt:
-        _kb = await self.db.search_knowledge_for_prompt(effective_guild.id, prompt)
-        knowledge_snippets = ((knowledge_snippets or "") + "\n" + _kb).strip() if _kb else knowledge_snippets
-
-      # Automatic profiling is disabled; explicit /memory pin notes are passed via pinned_prefs.
-      profile_facts = []
-      allow_romantic = guard.romantic_allowed(user)
-
-      raw_reply = await self.ai.generate_angel_reply(
+    try:
+      return await _generate_conversation_turn(
+          self,
           user=user,
-          summary=summary,
-          recent_messages=messages,
-          user_prompt=prompt,
-          media_items=media_items,
+          prompt=prompt,
           harem_title=harem_title,
+          media_items=media_items,
           ambient_context=ambient_context,
-          pinned_prefs=prefs.get("pinned_facts") or None,
-          style_mode=prefs.get("style_mode", "realistic"),
-          knowledge_snippets=knowledge_snippets,
-          profile_facts=profile_facts,
+          message_Context=message_Context,
           cmd=cmd,
-          culture=await persona_notes.current(getattr(effective_guild, "id", None)),
-          rhythm_hint=reply_directives(
-              detect_reply_rhythm(prompt),
-              self.guild_dialects.get(getattr(effective_guild, "id", 0) or 0),
-          ),
+          effective_channel_id=effective_channel_id,
+          effective_guild=effective_guild,
+          effective_member=effective_member,
+          guild_quota_charged=bool(guild_quota_charged and owns_guild_quota),
       )
-
-      clean_reply, gif_action, image_prompt, exec_cmds = parse_ai_special_tags(
-          raw_reply, prompt,
-          is_female_tier=(is_mistress(user) or harem_title is not None),
-          allow_romantic=allow_romantic,
-      )
-      if not clean_reply:
-        # Reaching here means every model returned no visible text after the failover loop
-        # above. A confident "تم." hid a failed call; say nothing instead.
-        logger.warning("ai-empty after failover cmd=handle_conversation")
-        clean_reply = ""
-      clean_reply = humanize_reply(clean_reply)
-      clean_reply = trim_emoji(persona_humanize(clean_reply, self.settings), 1)
-
-      action_status = "pending" if (exec_cmds and message_Context and message_Context.guild) else "none"
-      # The model's prose is generated before the action gate runs, so a claim cannot be
-      # verified yet: `pending` replaces it with a promise instead of a false success. The
-      # actions themselves run in `commit_turn`, after the reply is delivered.
-      clean_reply = filter_outgoing(clean_reply, action_status=action_status)
-
-      is_female_tier = is_mistress(user) or harem_title is not None
-      gif_bytes: Optional[bytes] = None
-      gif_url: Optional[str] = None
-      if gif_action:
-        gif_bytes, gif_url = await self.ai.fetch_anime_gif_data(
-            gif_action, for_female_pair=is_female_tier, allow_romantic=allow_romantic
-        )
-
-      gen_image_bytes: Optional[bytes] = None
-      if image_prompt:
-        try:
-          gen_image_bytes, _ = await self.ai.generate_image_bytes(image_prompt)
-        except Exception as img_err:
-          logger.warning(f"Image generation error: {img_err}")
-
-      # Nothing is persisted here: the caller commits the turn only after every chunk and
-      # file is delivered, so a failed send cannot leave memory holding an unseen reply.
-      return ConversationTurn(
-          text=clean_reply,
-          gif_bytes=gif_bytes,
-          gif_url=gif_url,
-          image_bytes=gen_image_bytes,
-          session_expired=session_expired,
-          channel_id=effective_channel_id,
-          user_id=user.id,
-          prompt=prompt or "",
-          exec_cmds=list(exec_cmds or []),
-          opt_out=bool(prefs.get("opt_out")),
-          is_dm=bool(message_Context is not None and message_Context.guild is None),
-          message_context=message_Context,
-          context_len=len(messages),
-      )
+    except Exception:
+      if owns_guild_quota and guild_quota_charged and effective_guild is not None:
+        await refund_guild_quota(self.db, effective_guild.id)
+      raise
 
   async def commit_turn(self, turn: ConversationTurn) -> str:
     """Record a delivered turn: actions, rolling memory, ambient state, owner forward.
@@ -706,6 +753,9 @@ class AngelDiscordBot(commands.Bot):
     )
     if sent is None:
       logger.warning("delivery failed: first chunk not accepted; turn not persisted")
+      if turn.guild_quota_charged and getattr(message, "guild", None) is not None:
+        turn.guild_quota_charged = False
+        await refund_guild_quota(self.db, message.guild.id)
       return False
     for chunk in rest_chunks:
       try:
@@ -717,6 +767,9 @@ class AngelDiscordBot(commands.Bot):
             f"delivery failed mid-turn: {type(chunk_err).__name__}: {chunk_err}; "
             f"turn not persisted"
         )
+        if turn.guild_quota_charged and getattr(message, "guild", None) is not None:
+          turn.guild_quota_charged = False
+          await refund_guild_quota(self.db, message.guild.id)
         return False
 
     await self.commit_turn(turn)

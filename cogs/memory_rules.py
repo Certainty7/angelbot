@@ -12,6 +12,7 @@ from discord.ext import commands
 from angel import context_acl, cost
 from angel import rules as rules_mod
 from angel.config import is_mistress, logger
+from angel.quota import admit_ai_request, refund_guild_quota
 
 
 class MemoryRules(commands.Cog):
@@ -300,15 +301,24 @@ class MemoryRules(commands.Cog):
               ephemeral=True,
           )
           return
-      allowed, deny_reason = self.bot.quota.check_user_allowed(
-          interaction.user, is_harem=(self.bot.get_harem_title(interaction.user.id) is not None)
+      allowed, deny_reason, guild_quota_charged = await admit_ai_request(
+          self.bot,
+          interaction.user,
+          guild=interaction.guild,
+          is_harem=(self.bot.get_harem_title(interaction.user.id) is not None),
+          exempt_from_guild_quota=is_mistress(interaction.user),
       )
       if not allowed:
-        await interaction.followup.send(f"⚠️ {deny_reason}", ephemeral=True)
+        await interaction.followup.send(deny_reason if deny_reason.startswith("⚠️") else f"⚠️ {deny_reason}", ephemeral=True)
         return
-      text = await rules_mod.answer(
-          self.bot.ai, self.bot.db, interaction.guild.id, question, user=interaction.user
-      )
+      try:
+        text = await rules_mod.answer(
+            self.bot.ai, self.bot.db, interaction.guild.id, question, user=interaction.user
+        )
+      except Exception:
+        if guild_quota_charged:
+          await refund_guild_quota(self.bot.db, interaction.guild.id, log=logger)
+        raise
     except Exception as exc:
       logger.warning(f"rules command failed: {exc}")
       text = "ما قدرت أطلع القوانين الآن."

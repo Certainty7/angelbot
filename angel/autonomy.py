@@ -10,6 +10,7 @@ import os
 import random
 import time
 from datetime import datetime
+from types import SimpleNamespace
 from typing import Dict, List, Optional
 
 from . import evolution, guard, memory, scoring
@@ -17,6 +18,7 @@ from .output_filter import filter_outgoing
 from .cache import BoundedDict
 from .config import ANGEL_TZ, logger
 from .persona import _local_hour_hint
+from .quota import admit_ai_request, refund_guild_quota
 from .registry import get_bot
 
 
@@ -203,25 +205,44 @@ class AutonomyEngine:
 
         uid = int(target["user_id"])
         name = str(target.get("name") or "").strip() or "عضو"
-        raw_entries = list(get_bot().recent_channel_msgs.get(channel_id, []))
+        client = get_bot()
+        raw_entries = list(client.recent_channel_msgs.get(channel_id, []))
         # Entries are (author_id, text) tuples; a plain string is a legacy line.
         recent_lines = [e[1] if isinstance(e, tuple) else str(e) for e in raw_entries]
         try:
           # Automatic profiling is disabled; keep autonomy grounded in recent channel lines.
           facts: List[str] = []
-          avoid = await get_bot().db.get_recent_ambient(guild.id, channel_id, 8)
+          avoid = await client.db.get_recent_ambient(guild.id, channel_id, 8)
         except Exception:
           facts, avoid = [], []
 
-        text = await get_bot().ai.generate_ambient_message(
-            display_name=name,
-            recent_lines=recent_lines,
-            facts=facts,
-            avoid_lines=avoid,
-            time_hint=_local_hour_hint(),
-            topic_hint=PATTERN_HINTS.get(pattern, ""),
+        target_member = guild.get_member(uid) if hasattr(guild, "get_member") else None
+        target_identity = target_member or SimpleNamespace(id=uid)
+        allowed_q, _refusal, guild_quota_charged = await admit_ai_request(
+            client,
+            target_identity,
+            guild=guild,
+            check_user=False,
         )
+        if not allowed_q:
+          continue
+        try:
+          text = await client.ai.generate_ambient_message(
+              display_name=name,
+              recent_lines=recent_lines,
+              facts=facts,
+              avoid_lines=avoid,
+              time_hint=_local_hour_hint(),
+              topic_hint=PATTERN_HINTS.get(pattern, ""),
+          )
+        except Exception as exc:
+          logger.warning("autonomy generation failed in %s: %s", channel_id, exc)
+          if guild_quota_charged:
+            await refund_guild_quota(client.db, guild.id)
+          continue
         if not text:
+          if guild_quota_charged:
+            await refund_guild_quota(client.db, guild.id)
           continue
 
         body, allowed = build_ambient_payload(uid, text)
@@ -229,6 +250,8 @@ class AutonomyEngine:
           await channel.send(body, allowed_mentions=allowed)
         except Exception as exc:
           logger.warning("autonomy send failed in %s: %s", channel_id, exc)
+          if guild_quota_charged:
+            await refund_guild_quota(client.db, guild.id)
           continue
 
         self.last_channel[channel_id] = now

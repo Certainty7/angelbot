@@ -13,6 +13,7 @@ from discord.ext import commands
 from angel.cache import sanitize_untrusted_line
 from angel.config import is_mistress, logger
 from angel.output_filter import redact_secrets
+from angel.quota import admit_ai_request, refund_guild_quota
 
 
 def build_safe_catchup_payload(lines) -> str:
@@ -219,15 +220,16 @@ class SetupAndCatchup(commands.Cog):
       return
 
     # Spend the guild quota only after real, non-opted-out messages exist.
-    try:
-      allowed, used = await self.bot.db.consume_guild_ai_quota(interaction.guild.id)
-    except Exception as exc:
-      logger.warning("catchup quota failed: %s: %s", type(exc).__name__, exc)
-      allowed, used = False, 0
+    allowed, refusal, guild_quota_charged = await admit_ai_request(
+        self.bot,
+        interaction.user,
+        guild=interaction.guild,
+        check_user=False,
+        exempt_from_guild_quota=is_mistress(interaction.user),
+    )
     if not allowed:
       await interaction.followup.send(
-          f"وصل السيرفر للحد اليومي لطلبات الذكاء الاصطناعي ({used})." if used else
-          "⚠️ تعذّر التحقق من حصة السيرفر الآن. حاولي بعد قليل.",
+          refusal,
           allowed_mentions=discord.AllowedMentions.none(),
       )
       return
@@ -236,10 +238,8 @@ class SetupAndCatchup(commands.Cog):
       summary = await self.bot.ai.summarize_catchup(build_safe_catchup_payload(lines), user=interaction.user)
     except Exception as exc:
       logger.warning("catchup summary failed: %s: %s", type(exc).__name__, exc)
-      try:
-        await self.bot.db.refund_guild_ai_quota(interaction.guild.id)
-      except Exception:
-        pass
+      if guild_quota_charged:
+        await refund_guild_quota(self.bot.db, interaction.guild.id, log=logger)
       await interaction.followup.send(
           "⚠️ تعذّر تلخيص الرسائل الآن. حاولي بعد قليل.",
           allowed_mentions=discord.AllowedMentions.none(),

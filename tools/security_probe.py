@@ -12,6 +12,9 @@ Run: PYTHONPATH=. ./venv/bin/python tools/security_probe.py
 import sys
 import types
 from pathlib import Path
+from unittest.mock import MagicMock
+
+import discord
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
@@ -41,6 +44,18 @@ def main() -> int:
         if check_staff_action_permission(fake_user(424242), types.SimpleNamespace(id=1), action):
             failures.append(f"non-member allowed {action}")
     print("[ok] non-Member refused for BAN/KICK/TIMEOUT/PURGE/SET_MODLOG/ADD_ROLE")
+
+    # 2b) owner-only actions stay closed to administrators; normal staff actions still work
+    admin = MagicMock(spec=discord.Member)
+    admin.id = 424243
+    admin.guild_permissions = discord.Permissions(administrator=True, ban_members=True)
+    fake_guild = types.SimpleNamespace(id=1)
+    if check_staff_action_permission(admin, fake_guild, "ADD_HAREM"):
+        failures.append("administrator bypassed owner-only ADD_HAREM")
+    print("[ok] administrator denied owner-only ADD_HAREM")
+    if not check_staff_action_permission(admin, fake_guild, "BAN"):
+        failures.append("administrator wrongly denied BAN")
+    print("[ok] administrator allowed BAN")
 
     # 3) the model really does surface tags, so execution must be gated, not the parser
     _, _, _, cmds = parse_ai_special_tags(

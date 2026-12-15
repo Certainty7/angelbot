@@ -111,21 +111,25 @@ class SnipeAuthorizationTest(unittest.TestCase):
         self.assertEqual(embeds, [])
         self.assertNotIn(CACHED_TEXT, replies)
 
-    def test_staff_with_channel_permission_still_gets_it(self):
-        _, replies, embeds = _run(
+    def test_staff_with_channel_permission_is_directed_to_ephemeral_slash(self):
+        handled, replies, embeds = _run(
             "انجل سنايب", _member(7, 50), _channel(manage_messages=True), _bot()
         )
 
-        self.assertEqual(len(embeds), 1)
-        self.assertEqual(embeds[0].description, CACHED_TEXT)
+        self.assertTrue(handled)
+        self.assertEqual(embeds, [])
+        self.assertNotIn(CACHED_TEXT, replies)
+        self.assertIn("/snipe", replies)
 
-    def test_the_owner_bypass_still_works(self):
-        _, _, embeds = _run(
+    def test_the_owner_is_also_directed_to_ephemeral_slash(self):
+        handled, replies, embeds = _run(
             "انجل سنايب", _member(42, 10), _channel(manage_messages=False), _bot()
         )
 
-        self.assertEqual(len(embeds), 1)
-        self.assertEqual(embeds[0].description, CACHED_TEXT)
+        self.assertTrue(handled)
+        self.assertEqual(embeds, [])
+        self.assertNotIn(CACHED_TEXT, replies)
+        self.assertIn("/snipe", replies)
 
 
 class EditSnipeAuthorizationTest(unittest.TestCase):
@@ -138,14 +142,15 @@ class EditSnipeAuthorizationTest(unittest.TestCase):
         self.assertEqual(embeds, [])
         self.assertNotIn(CACHED_TEXT, replies)
 
-    def test_staff_with_channel_permission_still_gets_it(self):
-        _, _, embeds = _run(
+    def test_staff_with_channel_permission_is_directed_to_ephemeral_slash(self):
+        handled, replies, embeds = _run(
             "انجل وش تعدل", _member(7, 50), _channel(manage_messages=True), _bot()
         )
 
-        self.assertEqual(len(embeds), 1)
-        fields = {f.name: f.value for f in embeds[0].fields}
-        self.assertEqual(fields["قبل"], CACHED_TEXT)
+        self.assertTrue(handled)
+        self.assertEqual(embeds, [])
+        self.assertNotIn(CACHED_TEXT, replies)
+        self.assertIn("/editsnipe", replies)
 
 
 class ChannelScopedPermissionTest(unittest.TestCase):
