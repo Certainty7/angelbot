@@ -44,8 +44,17 @@ test('a stored light preference wins on load, from a blocking head script', asyn
   await open(page, '/');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   expect(await page.locator('meta[data-theme-color]').getAttribute('content')).toBe('#F7F6F1');
-  // Before first paint means a classic script in <head>: no async, defer or module.
-  const init = page.locator('head > script[src="/theme-init.js"]');
+  // Before first paint means a classic inline script in <head>, ahead of the stylesheet: no src,
+  // async, defer or module, and nothing to wait for.
+  const init = page.locator('head > script[data-theme-init]');
   await expect(init).toHaveCount(1);
-  expect(await init.evaluate((s: HTMLScriptElement) => s.async || s.defer || s.type === 'module')).toBe(false);
+  expect(
+    await init.evaluate((s: HTMLScriptElement) => Boolean(s.src) || s.async || s.defer || s.type === 'module'),
+  ).toBe(false);
+  expect(
+    await init.evaluate((s) => {
+      const css = document.querySelector('head link[rel="stylesheet"]');
+      return Boolean(css && s.compareDocumentPosition(css) & Node.DOCUMENT_POSITION_FOLLOWING);
+    }),
+  ).toBe(true);
 });

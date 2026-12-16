@@ -3,7 +3,7 @@
 /*
  * Angel — "Halo" identity.
  *
- * One family (Readex Pro, variable 160–700) covers Arabic and Latin, so both languages share
+ * One family (Readex Pro, variable 400–700) covers Arabic and Latin, so both languages share
  * proportions and weight. Dark is the primary face; light mirrors it token for token.
  * The signature is the halo: a thin ring of warm light. It appears once in the mark, once
  * above the hero, and as the 60-second ring in the confirmation section. Nothing else glows.
@@ -13,7 +13,7 @@
 @font-face {
   font-family: "Readex Pro";
   src: url("/fonts/readex-lat.woff2") format("woff2");
-  font-weight: 160 700;
+  font-weight: 400 700;
   font-style: normal;
   font-display: swap;
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308,
@@ -22,7 +22,7 @@
 @font-face {
   font-family: "Readex Pro";
   src: url("/fonts/readex-ar.woff2") format("woff2");
-  font-weight: 160 700;
+  font-weight: 400 700;
   font-style: normal;
   font-display: swap;
   unicode-range: U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E,
@@ -44,18 +44,6 @@
 @theme {
   --font-sans: "Readex Pro", "Readex Fallback", system-ui, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
-  --animate-shine: shine var(--duration, 14s) infinite linear;
-  --animate-shiny-text: shiny-text 8s infinite;
-
-  @keyframes shine {
-    0% { background-position: 0% 0%; }
-    50% { background-position: 100% 100%; }
-    to { background-position: 0% 0%; }
-  }
-  @keyframes shiny-text {
-    0%, 90%, 100% { background-position: calc(-100% - var(--shiny-width)) 0, 0 0; }
-    30%, 60% { background-position: calc(100% + var(--shiny-width)) 0, 0 0; }
-  }
 }
 
 /* ------------------------------------------------------------------ tokens */
@@ -128,13 +116,17 @@
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
     scroll-padding-top: 88px;
+    /* Reserve the scrollbar's space from the first frame. Otherwise a first paint that comes
+       before the rest of the page appears without a scrollbar, and when it appears the whole
+       right-aligned Arabic layout moves sideways (a layout shift on desktop). */
+    scrollbar-gutter: stable;
   }
   body {
     min-height: 100dvh;
     font-family: var(--font-sans);
     font-size: 1rem;
     line-height: 1.65;
-    font-weight: 380;
+    font-weight: 400;
     background: var(--bg);
     color: var(--fg);
     -webkit-font-smoothing: antialiased;
@@ -464,7 +456,9 @@
     align-items: center;
     justify-content: center;
     min-height: 44px;
-    min-width: 44px;
+    /* Wide enough for "العربية" in either Readex or its fallback, so the late
+       Arabic font on English pages does not nudge the header. */
+    min-width: 4.5rem;
     padding: 6px 14px;
     border-radius: 999px;
     border: 1px solid var(--line);
@@ -536,6 +530,7 @@
   }
   @media (max-width: 380px) {
     .site-header__actions .lang-switch {
+      min-width: 4rem;
       padding-inline: 10px;
     }
   }
@@ -682,23 +677,34 @@
   :dir(rtl) .release-pill svg {
     transform: scaleX(-1);
   }
-  /* Magic UI "Animated Shiny Text", reduced to a class: a slow light sweep over muted text. */
-  /* The text colour is the second (solid) background layer, clipped to the glyphs, so the
-     highlight layer above it shows as it sweeps. An opaque `color` would paint over both. */
+  /* Magic UI "Animated Shiny Text", rebuilt for the compositor. The original swept a gradient
+     with `background-position` through `background-clip: text`, which repaints on every frame.
+     Here a bright copy of the text sits behind a gradient window: the window slides one way and
+     the copy slides back by the same amount, so the copy stays on top of the muted text and only
+     `transform` changes. At rest the window is off to the side and nothing shows. */
   .shiny-text {
-    --shiny-width: 90px;
+    position: relative;
     color: var(--fg-muted);
-    background-image: linear-gradient(90deg, transparent, var(--fg) 50%, transparent), linear-gradient(var(--fg-muted), var(--fg-muted));
-    background-size: var(--shiny-width) 100%, 100% 100%;
-    background-position: 0 0, 0 0;
-    background-repeat: no-repeat;
   }
-  @supports (background-clip: text) or (-webkit-background-clip: text) {
-    .shiny-text {
-      color: transparent;
-      -webkit-background-clip: text;
-      background-clip: text;
-    }
+  .shiny-text__sweep {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 50%, transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 50%, transparent);
+    -webkit-mask-size: 90px 100%;
+    mask-size: 90px 100%;
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    transform: translateX(-100%);
+  }
+  .shiny-text__bright {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--fg);
+    transform: translateX(100%);
   }
 
   /* ---------------------------------------------------------------- demo */
@@ -718,12 +724,21 @@
     border-radius: inherit;
     padding: 1px;
     pointer-events: none;
-    background-image: radial-gradient(transparent, transparent, var(--halo), var(--dawn), transparent, transparent);
-    background-size: 300% 300%;
+    overflow: hidden;
     -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
     -webkit-mask-composite: xor;
     mask: linear-gradient(#fff 0 0) content-box exclude, linear-gradient(#fff 0 0);
     opacity: 0.9;
+  }
+  /* The light that travels round the border. It was a 300% background moved by
+     `background-position`, which repaints every frame; this layer is the same 300% gradient moved
+     by `transform`, so the compositor animates it. 33.333% of the layer is one box width. */
+  .shine-border::before {
+    content: "";
+    position: absolute;
+    inset: -100%;
+    background-image: radial-gradient(transparent, transparent, var(--halo), var(--dawn), transparent, transparent);
+    transform: translate(33.333%, 33.333%);
   }
   .demo__bar {
     display: flex;
@@ -1656,6 +1671,12 @@
   .chip[aria-pressed="true"] .num {
     color: inherit;
   }
+  .icon-sprite {
+    position: absolute;
+    inline-size: 0;
+    block-size: 0;
+    overflow: hidden;
+  }
   .cmd-list {
     display: grid;
     gap: 8px;
@@ -1669,6 +1690,15 @@
     border: 1px solid var(--line);
     background: var(--surface);
     transition: border-color 0.15s ease;
+    /* 71 rows: the browser skips style and layout for the ones off screen until they come near.
+       `auto` keeps each row's real height once it has been drawn. */
+    content-visibility: auto;
+    /* Measured height of a closed row from 760 px up (EN 77, AR 83). */
+    contain-intrinsic-size: auto 80px;
+  }
+  /* The row now clips its own paint, so the summary's focus ring goes inside the border. */
+  .cmd__summary:focus-visible {
+    outline-offset: -3px;
   }
   .cmd:hover {
     border-color: var(--line-strong);
@@ -1839,7 +1869,12 @@
       margin: 0 0 14px;
       margin-inline-start: 66px;
     }
-    .cmd__details[open] .cmd__summary {
+    .cmd {
+      /* Measured median of a closed row at 390 px (EN 155, AR 163). */
+      contain-intrinsic-size: auto 160px;
+    }
+    .cmd__details[open] .cmd__summary,
+    .cmd--no-copy .cmd__summary {
       padding-block-end: 12px;
     }
     .cmd__body {
@@ -2159,17 +2194,52 @@
 /* ------------------------------------------------------------------ motion */
 /* Decorative only. Nothing starts hidden, so fast scrolling or no JavaScript shows everything. */
 @media (prefers-reduced-motion: no-preference) {
-  .shine-border {
+  .shine-border::before {
     animation: shine 14s infinite linear;
   }
-  .shiny-text {
-    animation: shiny-text 8s infinite;
+  .shiny-text__sweep {
+    animation: shiny-sweep 8s infinite;
+  }
+  .shiny-text__bright {
+    animation: shiny-counter 8s infinite;
   }
   .hero__halo {
     animation: halo-breathe 9s ease-in-out infinite;
   }
   .btn--primary:hover {
     transform: translateY(-1px);
+  }
+}
+/* Only `transform` and `opacity` move, so none of these needs the main thread once started. */
+@keyframes shine {
+  0%,
+  100% {
+    transform: translate(33.333%, 33.333%);
+  }
+  50% {
+    transform: translate(-33.333%, -33.333%);
+  }
+}
+@keyframes shiny-sweep {
+  0%,
+  90%,
+  100% {
+    transform: translateX(-100%);
+  }
+  30%,
+  60% {
+    transform: translateX(100%);
+  }
+}
+@keyframes shiny-counter {
+  0%,
+  90%,
+  100% {
+    transform: translateX(100%);
+  }
+  30%,
+  60% {
+    transform: translateX(-100%);
   }
 }
 @keyframes halo-breathe {
@@ -2254,4 +2324,28 @@ hr.divider.shell {
   margin-inline: auto;
   width: calc(100% - 2 * clamp(20px, 4vw, 40px));
   max-width: calc(1200px - 2 * clamp(20px, 4vw, 40px));
+}
+
+/* ---------------------------------------------------------------- pipeline diagram
+   Lives here rather than in PipelineDiagram.astro: a component <style> becomes its own render-
+   blocking file on every inner page. Unlayered, as it was inside the component. */
+.pipeline { inline-size: 100%; block-size: auto; color: var(--fg); font-family: var(--font-sans); }
+.pipeline .link { fill: none; stroke: var(--line-strong); stroke-width: 1.2; }
+.pipeline .link__head { fill: var(--line-strong); }
+.pipeline .stage__ring { fill: none; stroke: var(--line-strong); stroke-width: 1; }
+.pipeline .stage__disc { fill: var(--surface); stroke: var(--line); }
+.pipeline .stage__num { font-family: var(--font-mono); font-size: 17px; font-weight: 500; fill: var(--halo-text); }
+.pipeline .stage__title { font-weight: 600; font-size: 19px; fill: var(--fg); }
+.pipeline--en .stage__title { font-size: 17px; }
+.pipeline .stage__module { font-family: var(--font-mono); font-size: 11.5px; fill: var(--fg-subtle); }
+.pipeline .gate__mark { fill: var(--halo-soft); stroke: var(--halo); stroke-width: 1.6; }
+.pipeline .gate__label { font-size: 12.5px; font-weight: 600; fill: var(--halo-text); }
+.pipeline .return { fill: none; stroke: var(--halo); stroke-width: 1.2; stroke-dasharray: 3 5; opacity: .6; }
+.pipeline .return__head { fill: var(--halo); opacity: .6; }
+.pipeline .return__label,
+.pipeline .pipeline__foot { font-size: 12px; fill: var(--fg-muted); }
+/* Below 640 px the diagram would be 6 px type, so it is hidden. The page that uses it must give
+   the five stages in its own accessible list. */
+@media (max-width: 640px) {
+  .pipeline { display: none; }
 }

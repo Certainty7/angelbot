@@ -221,10 +221,18 @@ test.describe('reduced motion', () => {
   test('the hero and below-fold content settle without animation', async ({ page }) => {
     await open(page, '/');
     await expect(page.locator('.hero__title')).toBeVisible();
-    for (const selector of ['.shine-border', '.shiny-text', '.hero__halo']) {
+    for (const [selector, pseudo] of [
+      ['.shine-border', '::before'],
+      ['.shiny-text__sweep', null],
+      ['.shiny-text__bright', null],
+      ['.hero__halo', null],
+    ] as const) {
       expect(
-        await page.locator(selector).first().evaluate((element) => getComputedStyle(element).animationName),
-        selector,
+        await page
+          .locator(selector)
+          .first()
+          .evaluate((element, pseudo) => getComputedStyle(element, pseudo).animationName, pseudo),
+        `${selector}${pseudo ?? ''}`,
       ).toBe('none');
     }
     await expect(page.locator('.bento .feature').first()).toHaveCSS('opacity', '1');

@@ -23,8 +23,8 @@ which the static host honours.
 
 ## 2. What is enforced
 
-- **CSP hashes**: `astro build` emits a few small inline blocks (the island loader and its
-  `display: contents` rule). `website/scripts/csp-hashes.mjs` hashes each one into the
+- **CSP hashes**: the built pages carry a few small inline blocks (the theme bootstrap, the
+  speculation rules, the island loader and its `display: contents` rule). `website/scripts/csp-hashes.mjs` hashes each one into the
   `dist/_headers` copy of the policy after the build, and fails the build on any inline `style=`
   attribute or `on*=` handler. `tests/website/policy.spec.ts` loads pages under the built policy
   and fails on any violation. It drops `upgrade-insecure-requests` first, because `astro preview`

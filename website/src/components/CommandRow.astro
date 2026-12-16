@@ -12,6 +12,7 @@ import type { Lang } from '../i18n/ui';
 import { ui } from '../i18n/ui';
 import { ChevronDown, Copy } from 'lucide-react';
 import { categoryIcon } from '../lib/categories';
+import SpriteIcon from './SpriteIcon.astro';
 
 interface Props {
   command: {
@@ -41,7 +42,7 @@ const description =
     : command.description_en;
 ---
 
-<li class="cmd" data-command data-category={command.category} data-owner={command.owner_only ? 'true' : undefined} data-search={[
+<li class:list={['cmd', command.kind !== 'slash' && 'cmd--no-copy']} data-command data-category={command.category} data-owner={command.owner_only ? 'true' : undefined} data-search={[
   command.name,
   command.description_ar,
   command.description_en,
@@ -51,7 +52,7 @@ const description =
 ].filter(Boolean).join(' ')}>
   <details class="cmd__details">
     <summary class="cmd__summary">
-      <span class="cmd__icon" aria-hidden="true"><Icon /></span>
+      <span class="cmd__icon" aria-hidden="true"><SpriteIcon icon={Icon} /></span>
       <span class="cmd__head">
         {command.kind === 'slash' ? (
           <code class="cmd__name" dir="ltr">/{command.name}</code>
@@ -68,7 +69,7 @@ const description =
         ))}
       </span>
       <span class="cmd__chevron" aria-hidden="true">
-        <ChevronDown />
+        <SpriteIcon icon={ChevronDown} />
       </span>
     </summary>
     <div class="cmd__body">
@@ -95,7 +96,7 @@ const description =
   </details>
   {command.kind === 'slash' && (
     <button class="cmd__copy" type="button" data-copy={`/${command.name}`} aria-label={`${ui.copy[lang]} /${command.name}`}>
-      <Copy aria-hidden="true" />
+      <SpriteIcon icon={Copy} />
       <span data-copy-label>{ui.copy[lang]}</span>
     </button>
   )}

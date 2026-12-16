@@ -1,12 +1,13 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
-import react from '@astrojs/react';
+import preact from '@astrojs/preact';
 import sitemap from '@astrojs/sitemap';
 import tailwindcss from '@tailwindcss/vite';
 
 // Static site: `astro build` writes website/dist, which is what Cloudflare Pages publishes.
-// No adapter, no SSR, no server runtime. React only hydrates the few islands that need it
-// (the hero demo, the hero grid and the feature cards); everything else ships as HTML and CSS.
+// No adapter, no SSR, no server runtime. The islands are written as React components and run on
+// Preact's compatibility layer: same API, about a tenth of React DOM's size in the browser. Only
+// the hero demo, the hero grid and the feature cards hydrate; everything else is HTML and CSS.
 export default defineConfig({
   site: 'https://angel.aetherisnode.cloud',
   output: 'static',
@@ -18,7 +19,7 @@ export default defineConfig({
     routing: { prefixDefaultLocale: false },
   },
   integrations: [
-    react(),
+    preact({ compat: true }),
     sitemap({
       filter: (page) => !page.includes('/404'),
       i18n: { defaultLocale: 'en', locales: { en: 'en', ar: 'ar' } },

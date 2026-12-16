@@ -14,7 +14,7 @@ function syncThemeUi(): void {
     if (label) button.setAttribute('aria-label', label);
   }
   const meta = document.querySelector<HTMLMetaElement>('meta[data-theme-color]');
-  // The two colours live on the meta element (Base.astro), so theme-init.js and this file share them.
+  // The two colours live on the meta element (Base.astro), so theme-init.inline.js and this file share them.
   const color = meta?.dataset[theme];
   if (meta && color) meta.content = color;
 }

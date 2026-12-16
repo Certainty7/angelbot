@@ -13,19 +13,18 @@
     "test:e2e": "NODE_PATH=node_modules playwright test"
   },
   "dependencies": {
-    "@astrojs/react": "7.1.10",
+    "@astrojs/preact": "6.1.7",
     "@astrojs/sitemap": "3.7.8",
     "astro": "7.5.2",
     "lucide-react": "1.93.0",
-    "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "preact": "11.3.0",
+    "react": "npm:@preact/compat@18.3.2",
+    "react-dom": "npm:@preact/compat@18.3.2"
   },
   "devDependencies": {
     "@astrojs/check": "0.9.12",
     "@playwright/test": "1.65.2",
     "@tailwindcss/vite": "4.3.5",
-    "@types/react": "19.3.4",
-    "@types/react-dom": "19.3.0",
     "tailwindcss": "4.3.5",
     "typescript": "~6.0.3"
   },

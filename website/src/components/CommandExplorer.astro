@@ -2,8 +2,10 @@
 import commands from '../data/commands.json';
 import { ui, type Lang } from '../i18n/ui';
 import CommandRow from './CommandRow.astro';
-import { Search, LayoutGrid, Crown } from 'lucide-react';
+import { Search, LayoutGrid, Crown, ChevronDown, Copy } from 'lucide-react';
 import { categoryIcon } from '../lib/categories';
+import IconSprite from './IconSprite.astro';
+import SpriteIcon from './SpriteIcon.astro';
 
 interface Props {
   lang: Lang;
@@ -44,6 +46,7 @@ const meta =
     : `${commands.totals.slash} slash · ${commands.totals.context_menu} context menus`;
 ---
 <div class="explorer" data-explorer data-label-copy={ui.copy[lang]} data-label-copied={ui.copied[lang]}>
+  <IconSprite icons={[ChevronDown, Copy, ...categories.map(({ Icon }) => Icon)]} />
   <h2 class="block-heading" id="catalogue">{heading}</h2>
   <p class="explorer__meta">{meta}</p>
 
@@ -74,7 +77,7 @@ const meta =
     </button>
     {categories.map(({ key, count, Icon, ...names }) => (
       <button type="button" class="chip" data-cat={key} aria-pressed="false">
-        <Icon aria-hidden="true" />
+        <SpriteIcon icon={Icon} />
         {names[lang]} <span class="num">{count}</span>
       </button>
     ))}

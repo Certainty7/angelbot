@@ -4,6 +4,7 @@ import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import { site, ui, href, type Lang } from '../i18n/ui';
 import facts from '../data/site.json';
+import themeInit from '../scripts/theme-init.inline.js?raw';
 
 interface Props {
   lang: Lang;
@@ -22,6 +23,21 @@ const dir = lang === 'ar' ? 'rtl' : 'ltr';
 const other: Lang = lang === 'ar' ? 'en' : 'ar';
 const path = canonicalPath ?? href(lang, slug);
 const otherPath = switchTo ?? href(other, slug);
+
+// Same-origin pages only; skip downloads and links that open a new tab.
+const SPECULATION_RULES = {
+  prerender: [
+    {
+      where: {
+        and: [
+          { href_matches: '/*' },
+          { not: { selector_matches: '[download], [target="_blank"], [rel~="nofollow"]' } },
+        ],
+      },
+      eagerness: 'moderate',
+    },
+  ],
+};
 const canonical = new URL(path, site.origin).href;
 const alternate = new URL(otherPath, site.origin).href;
 // x-default is the English URL, and both locales name the same one.
@@ -87,8 +103,15 @@ const ogAlt =
     <link rel="preload" href="/fonts/readex-lat.woff2" as="font" type="font/woff2" crossorigin />
     {lang === 'ar' && <link rel="preload" href="/fonts/readex-ar.woff2" as="font" type="font/woff2" crossorigin />}
 
-    {/* Theme before first paint. External so the CSP needs no hash for it (see public/_headers). */}
-    <script is:inline src="/theme-init.js"></script>
+    {/* Theme before first paint: dark unless the visitor stored "light". Inline, so a first visit
+        waits on no extra request, and placed before the stylesheet so it never waits on CSS either.
+        It reads the theme colours from the meta tag above. The CSP allows it by hash. */}
+    <script is:inline data-theme-init set:html={themeInit.trim()} />
+
+    {/* Near-instant page changes with no JavaScript: when a visitor holds the pointer on an internal
+        link (or starts to tap it), Chromium browsers prerender that page. Other browsers ignore the
+        block. The CSP allows it by hash, like Astro's inline blocks. */}
+    <script is:inline type="speculationrules" set:html={JSON.stringify(SPECULATION_RULES)} />
   </head>
   <body>
     <a class="skip-link" href="#main">{ui.skip[lang]}</a>

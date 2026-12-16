@@ -48,8 +48,8 @@ permissions-policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
 `_astro/*` is cached `public, max-age=31536000, immutable`; HTML is revalidated.
 
 That measurement predates this site version. From this version on, `script-src` and `style-src`
-also list the `sha256` hashes of the inline blocks Astro emits (the island loader and its
-`display: contents` rule). `website/scripts/csp-hashes.mjs` writes them into `dist/_headers` after
+also list the `sha256` hashes of the inline blocks in the built pages (the theme bootstrap, the
+speculation rules, the island loader and its `display: contents` rule). `website/scripts/csp-hashes.mjs` writes them into `dist/_headers` after
 `astro build`; `public/_headers` keeps only `'self'`, and `build.sh` fails if the hashes are
 missing.
 

@@ -83,26 +83,3 @@ const GATE = 240;
 </svg>
   <figcaption>{label ?? copy.caption}</figcaption>
 </figure>
-
-<style is:global>
-  .pipeline { inline-size: 100%; block-size: auto; color: var(--fg); font-family: var(--font-sans); }
-  .pipeline .link { fill: none; stroke: var(--line-strong); stroke-width: 1.2; }
-  .pipeline .link__head { fill: var(--line-strong); }
-  .pipeline .stage__ring { fill: none; stroke: var(--line-strong); stroke-width: 1; }
-  .pipeline .stage__disc { fill: var(--surface); stroke: var(--line); }
-  .pipeline .stage__num { font-family: var(--font-mono); font-size: 17px; font-weight: 500; fill: var(--halo-text); }
-  .pipeline .stage__title { font-weight: 600; font-size: 19px; fill: var(--fg); }
-  .pipeline--en .stage__title { font-size: 17px; }
-  .pipeline .stage__module { font-family: var(--font-mono); font-size: 11.5px; fill: var(--fg-subtle); }
-  .pipeline .gate__mark { fill: var(--halo-soft); stroke: var(--halo); stroke-width: 1.6; }
-  .pipeline .gate__label { font-size: 12.5px; font-weight: 600; fill: var(--halo-text); }
-  .pipeline .return { fill: none; stroke: var(--halo); stroke-width: 1.2; stroke-dasharray: 3 5; opacity: .6; }
-  .pipeline .return__head { fill: var(--halo); opacity: .6; }
-  .pipeline .return__label,
-  .pipeline .pipeline__foot { font-size: 12px; fill: var(--fg-muted); }
-  /* Below 640 px the diagram would be 6 px type, so it is hidden. The page that uses it must give
-     the five stages in its own accessible list. */
-  @media (max-width: 640px) {
-    .pipeline { display: none; }
-  }
-</style>

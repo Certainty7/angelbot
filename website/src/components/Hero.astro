@@ -26,7 +26,7 @@ const points = [hero.points.noAdmin, hero.points.license, hero.points.generated]
     <div class="hero__copy">
       <a class="release-pill" href={href(lang, 'changelog')}>
         <span class="release-pill__tag" dir="ltr">v{release.version}</span>
-        <span class="release-pill__text shiny-text">{ui.whatsNew[lang]}</span>
+        <span class="release-pill__text shiny-text">{ui.whatsNew[lang]}<span class="shiny-text__sweep" aria-hidden="true"><span class="shiny-text__bright">{ui.whatsNew[lang]}</span></span></span>
         <ArrowRight aria-hidden="true" />
       </a>
       <h1 class="display hero__title" id="hero-title">{hero.title[lang]}</h1>

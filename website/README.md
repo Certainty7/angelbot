@@ -1,7 +1,7 @@
 # Angel website
 
 Static bilingual site for the Angel Discord bot: English at `/`, Arabic at `/ar/`. Astro 7 with
-React islands and Tailwind 4. No adapter, no runtime backend, no client tracking.
+React-API islands on Preact and Tailwind 4. No adapter, no runtime backend, no client tracking.
 
 ```
 website/
@@ -59,7 +59,11 @@ they carry no `hreflang`, and their switch opens the other language's home page.
 
 ## Islands and performance
 
-React runs only where the page is interactive:
+Islands are written against the React API and run on Preact through its compatibility layer
+(`@astrojs/preact` with `compat: true`; `react` and `react-dom` resolve to `@preact/compat`).
+That keeps shadcn, React Bits and Magic UI code working as written while the browser loads about
+16 KB of compressed JavaScript instead of about 72 KB for React DOM. They hydrate only where the page
+is interactive:
 
 | Island | Directive | Why |
 |---|---|---|
@@ -67,9 +71,22 @@ React runs only where the page is interactive:
 | `HeroGrid` | `client:media="(hover: hover) and (pointer: fine)"` | pointer-follow light on the hero grid; touch screens never load it |
 | `SpotlightCard` | `client:visible` | cursor glow on the bento cards, below the fold |
 
-Everything else is static HTML. The command explorer is rendered at build time and filtered by a
-small vanilla script. No WebGL or canvas. One variable font (Readex Pro) in two subsets, Latin and
-Arabic, with `font-display: swap` and measured fallback metrics so the swap does not shift layout.
+Everything else is static HTML. Rules that keep it fast:
+
+- **One stylesheet.** Every page links the same CSS file and nothing else blocks rendering. Do not
+  add `<style>` blocks to components: Astro splits them into an extra render-blocking file. Put
+  the rules in `src/styles/global.css`.
+- **Fonts.** One variable font (Readex Pro), cut to weights 400–700, in a Latin and an Arabic
+  subset, with `font-display: swap` and measured fallback metrics so the swap does not shift
+  layout. The Latin file is preloaded everywhere and the Arabic one on Arabic pages.
+- **Command catalogue.** Icons are drawn once per page in `IconSprite.astro` and reused with
+  `<use>`; rows use `content-visibility: auto`, so rows off screen cost no style or layout work.
+- **Motion.** Looping animations change only `transform` or `opacity`, so the compositor runs them
+  without the main thread. Do not animate `background-position`, colours or sizes in a loop.
+- **Navigation.** Speculation rules (eagerness `moderate`) prerender a same-site page just before
+  its link is followed, so the next page is usually ready on click.
+- No WebGL or canvas.
+
 Run `bash website/scripts/lighthouse.sh` for mobile and desktop reports.
 
 Content never waits for JavaScript: no section starts hidden, so nothing stays invisible with JS
@@ -100,8 +117,9 @@ taken from them are adapted to the site's tokens and CSP; nothing is imported at
 
 ## Themes
 
-`public/theme-init.js` applies the stored theme before first paint (external, so the CSP needs no
-hash for it). Dark unless `localStorage['angel-theme']` is `light`.
+`src/scripts/theme-init.inline.js` is inlined at the top of `<head>` and applies the stored theme
+before first paint, with no extra request; the CSP allows it by hash. Dark unless
+`localStorage['angel-theme']` is `light`.
 
 ## Content Security Policy
 
