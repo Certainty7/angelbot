@@ -1,5 +1,6 @@
-import { Fragment, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { Fragment, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import type { Choice, DemoCopy, Reply, Scenario } from '../i18n/home';
+import { MARK } from '../lib/mark';
 
 /*
  * Live preview of a Discord channel. The server render shows the first scenario in full, so the
@@ -17,12 +18,14 @@ function rich(text: string): ReactNode[] {
   );
 }
 
+// The avatar sits on the dark tile of a Discord message in both themes, so the letter stays light.
 function BotMark() {
+  const { viewBox, halo, letter, bar } = MARK;
   return (
-    <svg viewBox="0 0 64 64" aria-hidden="true" focusable="false">
-      <ellipse className="mark__halo" cx="32" cy="12.5" rx="14.5" ry="4.6" fill="none" stroke="#F4C463" strokeWidth="3.4" />
-      <path d="M14.5 54 32 23.5 49.5 54" fill="none" stroke="#EEF0F6" strokeWidth="6.2" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M23.4 43.2h17.2" fill="none" stroke="#EEF0F6" strokeWidth="5" strokeLinecap="round" />
+    <svg viewBox={viewBox} aria-hidden="true" focusable="false">
+      <ellipse className="mark__halo" cx={halo.cx} cy={halo.cy} rx={halo.rx} ry={halo.ry} fill="none" stroke={halo.stroke} strokeWidth={halo.width} />
+      <path d={letter.d} fill="none" stroke="#EEF0F6" strokeWidth={letter.width} strokeLinecap="round" strokeLinejoin="round" />
+      <path d={bar.d} fill="none" stroke="#EEF0F6" strokeWidth={bar.width} strokeLinecap="round" />
     </svg>
   );
 }
@@ -141,8 +144,19 @@ export default function HeroDemo({ copy, dir }: Props) {
   const [outcome, setOutcome] = useState<Outcome>(null);
   const [touched, setTouched] = useState(false);
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
+  const panel = useRef<HTMLDivElement>(null);
+  // A choice or Replay remounts the conversation (its key changes), which removes the focused
+  // button. After either, focus moves to the first button of the new state: Replay after a choice,
+  // the first choice after Replay.
+  const refocus = useRef(false);
   const base = useId();
   const scenario = copy.scenarios[active];
+
+  useEffect(() => {
+    if (!refocus.current) return;
+    refocus.current = false;
+    panel.current?.querySelector<HTMLButtonElement>('.demo__choice')?.focus();
+  }, [outcome]);
 
   const select = (index: number, focus = false) => {
     const count = copy.scenarios.length;
@@ -201,7 +215,7 @@ export default function HeroDemo({ copy, dir }: Props) {
           </button>
         ))}
       </div>
-      <div className="demo__body" role="tabpanel" id={`${base}-panel`} aria-labelledby={`${base}-tab-${scenario.id}`} aria-live="polite">
+      <div ref={panel} className="demo__body" role="tabpanel" id={`${base}-panel`} aria-labelledby={`${base}-tab-${scenario.id}`}>
         <Conversation
           key={`${scenario.id}-${outcome ? 'done' : 'open'}`}
           copy={copy}
@@ -209,11 +223,16 @@ export default function HeroDemo({ copy, dir }: Props) {
           outcome={outcome}
           fresh={touched}
           onChoose={(choice) => {
+            refocus.current = true;
             setTouched(true);
             setOutcome(choice);
           }}
         />
       </div>
+      {/* Only the bot's answer to a choice is announced; switching tabs is announced by the tabs. */}
+      <p className="visually-hidden" aria-live="polite">
+        {outcome ? outcome.reply.replace(/\*\*/g, '') : ''}
+      </p>
       <p className="demo__foot">{copy.foot}</p>
     </div>
   );

@@ -53,9 +53,9 @@ test('no advertised URL is one Cloudflare Pages redirects', async ({ page }) => 
   }
 });
 
-test('the 404 pages advertise no translation pair and a served canonical', async ({ page }) => {
-  // A missing URL has no translation, so the 404s carry no hreflang. Their canonical must still be
-  // a path Pages serves directly: /404.html would be a 308 to /404.
+test('the 404 pages advertise no translation pair and no .html canonical', async ({ page }) => {
+  // A missing URL has no translation, so the 404s carry no hreflang. Their canonical must not end in
+  // .html: Pages answers /404.html with a 308 to /404, so that canonical would point at a redirect.
   for (const path of ['/404.html', '/ar/404/']) {
     await page.goto(path);
     await expect(page.locator('link[rel="alternate"][hreflang]')).toHaveCount(0);

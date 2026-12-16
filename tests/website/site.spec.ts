@@ -26,7 +26,9 @@ test.describe('pages', () => {
         `${ORIGIN}/og-image-${sitePage.lang}.png`,
       );
       expect(await page.locator('meta[name="twitter:card"]').getAttribute('content')).toBe('summary_large_image');
-      expect(await page.locator('link[rel="manifest"]').getAttribute('href')).toBe('/site.webmanifest');
+      expect(await page.locator('link[rel="manifest"]').getAttribute('href')).toBe(
+        sitePage.lang === 'ar' ? '/ar/site.webmanifest' : '/site.webmanifest',
+      );
 
       // hreflang: both locales point at each other, and x-default is always the English URL.
       const english = sitePage.lang === 'en' ? sitePage.path : counterpart(sitePage.path);
@@ -75,7 +77,7 @@ test('primary navigation, language switch, invite and footer', async ({ page }) 
   await expect(page.locator('h1')).toContainText('كل أمر مسجَّل');
 
   await page.locator('header .lang-switch:visible').click();
-  await expect(page).toHaveURL(/127\.0\.0\.1:4321\/commands\/$/);
+  await expect(page).toHaveURL((url) => url.pathname === '/commands/');
 
   // Every invite link points at the live application, asks for scopes only, and never
   // requests Administrator (bit 3). A mask with that bit is a real security bug.
@@ -120,12 +122,18 @@ for (const { path, confirm, cancel, done, cancelled } of [
 
     await tabs.nth(3).click();
     await expect(demo.locator('.msg__text').last()).toContainText('BAN');
+    // The reply shows in the channel and is announced once through the live region. Focus moves to
+    // the next choice, so a keyboard user is not dropped on the page body.
+    const live = demo.locator('[aria-live="polite"]');
     await demo.locator('.demo__choice', { hasText: confirm }).click();
-    await expect(demo.getByText(done)).toBeVisible();
+    await expect(demo.locator('.msg__text', { hasText: done })).toBeVisible();
+    await expect(live).toContainText(done);
+    await expect(demo.locator('.demo__choice').first()).toBeFocused();
 
     await demo.locator('.demo__choice').last().click();
     await demo.locator('.demo__choice', { hasText: cancel }).click();
-    await expect(demo.getByText(cancelled)).toBeVisible();
+    await expect(demo.locator('.msg__text', { hasText: cancelled })).toBeVisible();
+    await expect(live).toContainText(cancelled);
 
     expect(errors).toEqual([]);
   });

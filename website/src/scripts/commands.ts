@@ -82,14 +82,20 @@ export function initCommands(): void {
     });
   }
 
+  // One reset timer per button: a second click cancels the first timer, so its reset cannot clear
+  // the newer "copied" state early.
+  const resets = new WeakMap<HTMLButtonElement, number>();
+
   root.addEventListener('click', async (event) => {
     const button = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-copy]');
     if (!button) return;
     const value = button.dataset.copy ?? '';
     const label = button.querySelector<HTMLElement>('[data-copy-label]');
 
+    let copied = false;
     try {
       await navigator.clipboard.writeText(value);
+      copied = true;
     } catch {
       const area = document.createElement('textarea');
       area.value = value;
@@ -99,19 +105,26 @@ export function initCommands(): void {
       document.body.appendChild(area);
       area.select();
       try {
-        document.execCommand('copy');
+        copied = document.execCommand('copy');
       } catch {
-        /* clipboard is unavailable; the label still confirms the attempt */
+        copied = false;
       }
       area.remove();
     }
+    // Without a confirmed copy the button keeps its label: "Copied" would be a false claim.
+    if (!copied) return;
 
     button.dataset.state = 'copied';
     if (label) label.textContent = copiedLabel;
-    window.setTimeout(() => {
-      delete button.dataset.state;
-      if (label) label.textContent = copyLabel;
-    }, 1500);
+    window.clearTimeout(resets.get(button));
+    resets.set(
+      button,
+      window.setTimeout(() => {
+        delete button.dataset.state;
+        if (label) label.textContent = copyLabel;
+        resets.delete(button);
+      }, 1500),
+    );
   });
 
   apply();

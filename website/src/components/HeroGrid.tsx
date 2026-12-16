@@ -20,13 +20,16 @@ export default function HeroGrid() {
   useEffect(() => {
     const node = svg.current;
     const host = node?.closest<HTMLElement>('[data-hero]');
-    if (!node || !host) return;
+    // Reduced motion keeps the static grid: the trail is movement that follows the pointer.
+    if (!node || !host || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const cells = Array.from(node.querySelectorAll<SVGRectElement>('.grid-cell'));
     let frame = 0;
     let next = 0;
     let last = '';
     let point: { x: number; y: number } | null = null;
-    const timers = new Set<number>();
+    // One pending fade per cell: reusing a cell cancels its old timer, so an earlier fade cannot
+    // switch off the newer highlight.
+    const timers = new Map<SVGRectElement, number>();
 
     const paint = () => {
       frame = 0;
@@ -42,11 +45,14 @@ export default function HeroGrid() {
       cell.setAttribute('x', String(col * CELL + 1));
       cell.setAttribute('y', String(row * CELL + 1));
       cell.setAttribute('data-on', '');
-      const timer = window.setTimeout(() => {
-        cell.removeAttribute('data-on');
-        timers.delete(timer);
-      }, 140);
-      timers.add(timer);
+      window.clearTimeout(timers.get(cell));
+      timers.set(
+        cell,
+        window.setTimeout(() => {
+          cell.removeAttribute('data-on');
+          timers.delete(cell);
+        }, 140),
+      );
     };
 
     const onMove = (event: PointerEvent) => {
@@ -65,7 +71,7 @@ export default function HeroGrid() {
       host.removeEventListener('pointermove', onMove);
       host.removeEventListener('pointerleave', onLeave);
       cancelAnimationFrame(frame);
-      for (const timer of timers) window.clearTimeout(timer);
+      for (const timer of timers.values()) window.clearTimeout(timer);
     };
   }, []);
 

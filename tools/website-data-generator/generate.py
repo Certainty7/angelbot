@@ -408,6 +408,7 @@ def site_facts(repo: pathlib.Path, release_data: dict) -> dict:
         "release_url": "https://github.com/Certainty7/angelbot/releases",
         "default_branch": "master",
         "media_platforms": media_platforms,
+        "confirmation": confirmation_facts(repo),
         "latest_release": (
             {
                 "version": latest["version"],
@@ -491,6 +492,29 @@ _PLATFORM_HOSTS = (
     ("x", ("x.com", "twitter.com")),
     ("reddit", ("reddit.com", "redd.it")),
 )
+
+
+def confirmation_facts(repo: pathlib.Path) -> dict:
+    """The typed-confirmation window and words, read from `angel/confirmations.py`.
+
+    Parsed with `ast`, not imported: the module needs discord.py, and the site must show what the
+    router accepts, not a hand-copied list that drifts.
+    """
+    tree = ast.parse((repo / "angel" / "confirmations.py").read_text(encoding="utf-8"))
+    found: dict = {}
+    for node in tree.body:
+        if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
+            name = node.targets[0].id
+            if name in ("CONFIRM_TTL", "CONFIRM_WORDS", "CANCEL_WORDS"):
+                found[name] = ast.literal_eval(node.value)
+    missing = {"CONFIRM_TTL", "CONFIRM_WORDS", "CANCEL_WORDS"} - set(found)
+    if missing:
+        raise SystemExit(f"angel/confirmations.py no longer defines {sorted(missing)}")
+    return {
+        "seconds": int(found["CONFIRM_TTL"]),
+        "confirm_words": list(found["CONFIRM_WORDS"]),
+        "cancel_words": list(found["CANCEL_WORDS"]),
+    }
 
 
 def count_media_platforms(repo: pathlib.Path) -> int:

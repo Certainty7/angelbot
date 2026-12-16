@@ -14,5 +14,7 @@
   }
   root.dataset.theme = theme;
   const meta = document.querySelector('meta[data-theme-color]');
-  if (meta) meta.setAttribute('content', theme === 'light' ? '#F7F6F1' : '#08090E');
+  // The colours are read from the meta element (Base.astro), the one place they are defined.
+  const color = meta && meta.getAttribute(theme === 'light' ? 'data-light' : 'data-dark');
+  if (color) meta.setAttribute('content', color);
 })();

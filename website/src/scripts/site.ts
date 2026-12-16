@@ -1,8 +1,6 @@
 const THEME_KEY = 'angel-theme';
 const root = document.documentElement;
-const THEME_COLOR = { dark: '#08090E', light: '#F7F6F1' } as const;
-
-type Theme = keyof typeof THEME_COLOR;
+type Theme = 'dark' | 'light';
 
 function currentTheme(): Theme {
   return root.dataset.theme === 'light' ? 'light' : 'dark';
@@ -11,12 +9,14 @@ function currentTheme(): Theme {
 function syncThemeUi(): void {
   const theme = currentTheme();
   for (const button of document.querySelectorAll<HTMLButtonElement>('[data-theme-toggle]')) {
-    button.setAttribute('aria-pressed', String(theme === 'dark'));
+    // The name says what a press does; no aria-pressed, which would contradict a changing name.
     const label = theme === 'dark' ? button.dataset.labelLight : button.dataset.labelDark;
     if (label) button.setAttribute('aria-label', label);
   }
   const meta = document.querySelector<HTMLMetaElement>('meta[data-theme-color]');
-  if (meta) meta.content = THEME_COLOR[theme];
+  // The two colours live on the meta element (Base.astro), so theme-init.js and this file share them.
+  const color = meta?.dataset[theme];
+  if (meta && color) meta.content = color;
 }
 
 function setupTheme(): void {

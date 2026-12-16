@@ -23,8 +23,8 @@ for (const theme of themes) {
         const toggle = page.locator('[data-theme-toggle]');
         await expect(toggle).toBeVisible();
         const box = await toggle.boundingBox();
-        expect(box?.width).toBeGreaterThanOrEqual(40);
-        expect(box?.height).toBeGreaterThanOrEqual(40);
+        expect(box?.width).toBeGreaterThanOrEqual(44);
+        expect(box?.height).toBeGreaterThanOrEqual(44);
 
         if (width < MENU_BREAKPOINT) {
           await expect(page.locator('[data-menu-toggle]')).toBeVisible();
@@ -68,11 +68,15 @@ test('the hero puts the copy first on mobile and beside the preview on desktop',
   }
 });
 
-// The headline uses the brand face and keeps a compact shape at every desktop width. A fallback
-// face keeps the page working and quietly drops the identity; a token change can add lines.
-for (const path of ['/', '/ar/']) {
-  for (const width of [1024, 1280, 1440]) {
-    test(`hero headline ${path} stays within three lines at ${width}px`, async ({ page }) => {
+// The headline uses the brand face and keeps its measured shape at every desktop width. A fallback
+// face keeps the page working and quietly drops the identity; a token or copy change moves lines.
+const HEADLINE_LINES: Record<string, Record<number, number>> = {
+  '/': { 1024: 3, 1280: 3, 1440: 3 },
+  '/ar/': { 1024: 2, 1280: 3, 1440: 3 },
+};
+for (const [path, byWidth] of Object.entries(HEADLINE_LINES)) {
+  for (const [width, expected] of Object.entries(byWidth).map(([w, n]) => [Number(w), n])) {
+    test(`hero headline ${path} sets on ${expected} lines at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });
       await open(page, path);
       const shape = await page.locator('.hero__title').evaluate((element) => {
@@ -83,8 +87,7 @@ for (const path of ['/', '/ar/']) {
           family: style.fontFamily.toLowerCase(),
         };
       });
-      expect(shape.lines).toBeGreaterThanOrEqual(2);
-      expect(shape.lines).toBeLessThanOrEqual(3);
+      expect(shape.lines).toBe(expected);
       expect(shape.family).toContain('readex pro');
       expect(await page.evaluate(() => document.fonts.check('600 56px "Readex Pro"'))).toBe(true);
     });

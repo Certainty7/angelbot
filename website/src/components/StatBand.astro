@@ -1,7 +1,7 @@
 ---
 /**
- * Numbers band. Every value is read from the generated data at build time; the catalogue test
- * (tests/website/test_command_catalog.py) fails if a count is typed in by hand.
+ * Numbers band. Every value is read from the generated data at build time. The catalogue test
+ * (tests/website/test_command_catalog.py) checks that each of the four values names its data source.
  */
 import commands from '../data/commands.json';
 import facts from '../data/site.json';
@@ -21,7 +21,7 @@ const stats = [
   { value: invite.permissions.length, label: copy.permissions[lang] },
 ];
 ---
-<section class="section--tight" aria-label={copy.caption[lang]}>
+<section class="section--tight">
   <div class="shell">
     <dl class="stats">
       {stats.map((stat) => (

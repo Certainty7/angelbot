@@ -34,7 +34,7 @@ The static host applies `website/public/_headers`. Measured live on 2026-11-19:
 
 ```
 strict-transport-security: max-age=31536000; includeSubDomains; preload
-content-security-policy: default-src 'self'; script-src 'self' 'sha256-…'; style-src 'self' 'sha256-…';
+content-security-policy: default-src 'self'; script-src 'self'; style-src 'self';
   img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self';
   form-action 'none'; frame-ancestors 'none'; base-uri 'none'; object-src 'none';
   upgrade-insecure-requests
@@ -45,14 +45,20 @@ cross-origin-opener-policy: same-origin
 permissions-policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
 ```
 
-`_astro/*` is cached `public, max-age=31536000, immutable`; HTML is revalidated. The `sha256`
-hashes are written into `dist/_headers` by `website/scripts/csp-hashes.mjs` after `astro build`;
-`public/_headers` keeps only `'self'`.
+`_astro/*` is cached `public, max-age=31536000, immutable`; HTML is revalidated.
+
+That measurement predates this site version. From this version on, `script-src` and `style-src`
+also list the `sha256` hashes of the inline blocks Astro emits (the island loader and its
+`display: contents` rule). `website/scripts/csp-hashes.mjs` writes them into `dist/_headers` after
+`astro build`; `public/_headers` keeps only `'self'`, and `build.sh` fails if the hashes are
+missing.
 
 ## 4a. Routes and redirects
 
 English is served at the root (`/`, `/commands/`, …) and Arabic under `/ar/`. The previous
-`/en/…` URLs are permanent redirects to the root pages, declared in `website/public/_redirects`:
+`/en/…` URLs are permanent redirects to the root pages, declared in `website/public/_redirects`.
+The old Arabic pages lived at the root, so their URLs (for example `/commands/`) now serve the
+English page without a redirect; its header links to the Arabic one under `/ar/`.
 
 ```
 /en      /         301

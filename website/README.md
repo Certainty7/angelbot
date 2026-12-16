@@ -52,8 +52,10 @@ PLAYWRIGHT_BROWSERS_PATH="$HOME/.cache/ms-playwright" npm run test:e2e
 | `/en/…` | 301 to the same page at the root (`public/_redirects`) |
 | anything else | English `404.html`; the Arabic 404 is `/ar/404/` |
 
-Every page links its pair with `hreflang`; `x-default` is the English URL. The header switch keeps
-the reader on the same page in the other language. Each language has its own OG image.
+Every content page links its pair with `hreflang`; `x-default` is the English URL. The header and
+footer switches keep the reader on the same page in the other language. Each language has its own
+OG image and web manifest. The 404 pages are the exception: a missing URL has no translation, so
+they carry no `hreflang`, and their switch opens the other language's home page.
 
 ## Islands and performance
 
@@ -77,9 +79,11 @@ off or during a fast scroll. `prefers-reduced-motion: reduce` turns every animat
 
 - `src/data/*.json` is generated from `cogs/`, `bot.py`, `angel/`, `CHANGELOG.md` and
   `CHANGELOG.ar.md` by `tools/website-data-generator/generate.py`. Never hand-edit it: the build
-  regenerates and fails on a one-byte difference.
-- No invented counts, testimonials or uptime claims. Every number on the site comes from the
-  catalogue or the invite mask.
+  regenerates it first, so a hand edit is overwritten, then `--check` fails if a second run differs.
+  CI runs `generate.py --check` against the committed files, which catches stale data.
+- No invented counts, testimonials or uptime claims. Catalogue and invite numbers come from the
+  generated data; so do the media platforms and the confirmation window and words, which are read
+  from `angel/`.
 
 ## Design system
 
@@ -88,7 +92,8 @@ blue base, a warm halo accent and a cool dawn accent, mirrored token for token i
 Dark is the default. Tailwind provides the reset and utilities; components are plain CSS in
 `@layer components`. Brand colours and type are documented in `src/assets/brand/README.md`.
 
-Inline Latin terms in Arabic copy are wrapped as `<bdi dir="ltr">` by `src/lib/inline.ts`.
+Latin terms in Arabic copy must be marked with backticks; `src/lib/inline.ts` renders each
+backtick span as `<bdi dir="ltr">`. Unmarked Latin text is not wrapped.
 
 `components.json` configures the shadcn CLI with the React Bits and Magic UI registries. Components
 taken from them are adapted to the site's tokens and CSP; nothing is imported at runtime.

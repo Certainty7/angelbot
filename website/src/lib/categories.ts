@@ -36,5 +36,6 @@ const ICONS: Record<string, LucideIcon> = {
 };
 
 export function categoryIcon(category: string): LucideIcon {
-  return ICONS[category] ?? ListChecks;
+  // Own keys only: `constructor` or `toString` must not resolve to Object.prototype members.
+  return Object.hasOwn(ICONS, category) ? ICONS[category] : ListChecks;
 }

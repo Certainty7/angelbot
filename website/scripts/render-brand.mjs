@@ -2,7 +2,7 @@
 // Usage: node scripts/render-brand.mjs   (set CHROMIUM_PATH to use a specific Chromium build)
 // The command count on the share cards is read from src/data/commands.json, so rerun this after
 // the command list changes.
-import { readFileSync } from 'node:fs';
+import { copyFileSync, readFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { chromium } from '@playwright/test';
 
@@ -23,14 +23,18 @@ try {
     await page.screenshot({ path: `${out}og-image-${lang}.png` });
     await page.close();
   }
+  copyFileSync(`${brand}favicon.svg`, `${out}favicon.svg`);
   const svg = readFileSync(`${brand}favicon.svg`, 'utf8');
   for (const size of [32, 180, 192, 512]) {
+    // iOS fills a transparent apple-touch icon with its own colour, so the 180 icon is opaque on the
+    // dark page background. The others keep their transparent corners.
+    const opaque = size === 180;
     const page = await browser.newPage({ viewport: { width: size, height: size } });
     await page.setContent(
-      `<style>html,body{margin:0;background:transparent}svg{display:block;width:${size}px;height:${size}px}</style>${svg}`,
+      `<style>html,body{margin:0;background:${opaque ? '#08090E' : 'transparent'}}svg{display:block;width:${size}px;height:${size}px}</style>${svg}`,
     );
     const name = size >= 192 ? `icon-${size}.png` : `favicon-${size}.png`;
-    await page.screenshot({ path: `${out}${name}`, omitBackground: true });
+    await page.screenshot({ path: `${out}${name}`, omitBackground: !opaque });
     await page.close();
   }
 } finally {

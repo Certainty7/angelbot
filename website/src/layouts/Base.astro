@@ -75,12 +75,15 @@ const ogAlt =
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png" />
     <link rel="apple-touch-icon" href="/favicon-180.png" />
-    <link rel="manifest" href="/site.webmanifest" />
-    <meta name="theme-color" content="#08090E" data-theme-color />
+    {/* One manifest per locale, so an installed Arabic site opens /ar/ with Arabic metadata. */}
+    <link rel="manifest" href={lang === 'ar' ? '/ar/site.webmanifest' : '/site.webmanifest'} />
+    <meta name="theme-color" content="#08090E" data-theme-color data-dark="#08090E" data-light="#F7F6F1" />
     <meta name="color-scheme" content="dark light" />
 
-    {/* One variable family covers both scripts. English pages paint Latin first; Arabic pages
-        paint both (Latin appears in command names and numbers). */}
+    {/* One variable family covers both scripts. English pages preload only Latin: their Arabic text
+        (the language switch, the Arabic confirmation words) is small and not the LCP element, so a
+        late swap there costs less than competing with the headline font. Arabic pages preload both
+        (Latin appears in command names and numbers). */}
     <link rel="preload" href="/fonts/readex-lat.woff2" as="font" type="font/woff2" crossorigin />
     {lang === 'ar' && <link rel="preload" href="/fonts/readex-ar.woff2" as="font" type="font/woff2" crossorigin />}
 
@@ -93,7 +96,7 @@ const ogAlt =
     <main id="main" tabindex="-1">
       <slot />
     </main>
-    <Footer lang={lang} />
+    <Footer lang={lang} switchHref={otherPath} />
     <script>
       import { initSite } from '../scripts/site';
       initSite();

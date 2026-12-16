@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
-import { open } from './helpers';
+import { counterpart, open } from './helpers';
 
 // `astro preview` serves dist/ but ignores the Cloudflare files, so these tests read the
 // built `_redirects` and `_headers` and apply them the way Cloudflare Pages does.
@@ -109,7 +109,11 @@ test('the sitemap lists both locales with hreflang pairs and no /en/ or 404 URLs
   const locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => new URL(match[1]).pathname);
   expect(locs).toContain('/');
   expect(locs).toContain('/ar/');
-  expect(locs.filter((path) => path.startsWith('/ar/')).length).toBe(locs.length / 2);
+  // Every English URL has its Arabic twin, and the other way round.
+  const arabic = locs.filter((path) => path.startsWith('/ar/'));
+  const english = locs.filter((path) => !path.startsWith('/ar/'));
+  expect(arabic.length).toBe(english.length);
+  for (const path of english) expect(locs, path).toContain(counterpart(path));
   expect(locs.some((path) => path.startsWith('/en'))).toBe(false);
   expect(locs.some((path) => path.includes('404'))).toBe(false);
   expect(xml).toContain('hreflang="ar" href="https://angel.aetherisnode.cloud/ar/commands/"');

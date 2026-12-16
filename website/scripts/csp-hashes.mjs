@@ -29,15 +29,19 @@ for (const file of htmlFiles(dist)) {
   const html = readFileSync(file, 'utf8');
   // End tags may carry whitespace or junk before '>' (`</script >`); HTML still closes the element there.
   for (const [, attrs, body] of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\b[^>]*>/gi)) {
-    if (/\bsrc\s*=/.test(attrs)) continue;
-    if (/type\s*=\s*"application\/(ld\+)?json"/.test(attrs)) continue;
+    if (/\bsrc\s*=/i.test(attrs)) continue;
+    if (/\btype\s*=\s*["']?application\/(ld\+)?json\b/i.test(attrs)) continue;
     scripts.add(sha(body));
   }
   for (const [, body] of html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style\b[^>]*>/gi)) styles.add(sha(body));
-  // Attributes only: look inside tags, not in text.
-  for (const [tag] of html.matchAll(/<[a-z][^>]*>/gi)) {
-    if (/\sstyle\s*=/.test(tag)) problems.push(`${file}: style attribute in ${tag.slice(0, 80)}`);
-    if (/\son[a-z]+\s*=/.test(tag)) problems.push(`${file}: inline event handler in ${tag.slice(0, 80)}`);
+  // Attributes only: look inside tags, not in text. Script and style bodies go first, so code such as
+  // `a<b ...>` inside them is never read as a tag.
+  const markup = html
+    .replace(/<script\b[^>]*>[\s\S]*?<\/script\b[^>]*>/gi, '')
+    .replace(/<style\b[^>]*>[\s\S]*?<\/style\b[^>]*>/gi, '');
+  for (const [tag] of markup.matchAll(/<[a-z][^>]*>/gi)) {
+    if (/\sstyle\s*=/i.test(tag)) problems.push(`${file}: style attribute in ${tag.slice(0, 80)}`);
+    if (/\son[a-z]+\s*=/i.test(tag)) problems.push(`${file}: inline event handler in ${tag.slice(0, 80)}`);
   }
 }
 

@@ -53,8 +53,8 @@
     to { background-position: 0% 0%; }
   }
   @keyframes shiny-text {
-    0%, 90%, 100% { background-position: calc(-100% - var(--shiny-width)) 0; }
-    30%, 60% { background-position: calc(100% + var(--shiny-width)) 0; }
+    0%, 90%, 100% { background-position: calc(-100% - var(--shiny-width)) 0, 0 0; }
+    30%, 60% { background-position: calc(100% + var(--shiny-width)) 0, 0 0; }
   }
 }
 
@@ -295,7 +295,8 @@
     block-size: 18px;
     flex: none;
   }
-  :dir(rtl) .btn .icon-flip {
+  /* Arrows point along the reading direction everywhere: buttons and text links alike. */
+  :dir(rtl) .icon-flip {
     transform: scaleX(-1);
   }
   .btn--primary {
@@ -487,7 +488,8 @@
     .site-header__inner {
       flex-wrap: wrap;
     }
-    .menu-toggle {
+    /* The toggle needs its script; without JS the menu stays open and the button stays hidden. */
+    .js .menu-toggle {
       display: inline-grid;
       order: 3;
     }
@@ -681,15 +683,22 @@
     transform: scaleX(-1);
   }
   /* Magic UI "Animated Shiny Text", reduced to a class: a slow light sweep over muted text. */
+  /* The text colour is the second (solid) background layer, clipped to the glyphs, so the
+     highlight layer above it shows as it sweeps. An opaque `color` would paint over both. */
   .shiny-text {
     --shiny-width: 90px;
     color: var(--fg-muted);
-    background-image: linear-gradient(90deg, transparent, var(--fg) 50%, transparent);
-    background-size: var(--shiny-width) 100%;
-    background-position: 0 0;
+    background-image: linear-gradient(90deg, transparent, var(--fg) 50%, transparent), linear-gradient(var(--fg-muted), var(--fg-muted));
+    background-size: var(--shiny-width) 100%, 100% 100%;
+    background-position: 0 0, 0 0;
     background-repeat: no-repeat;
-    -webkit-background-clip: text;
-    background-clip: text;
+  }
+  @supports (background-clip: text) or (-webkit-background-clip: text) {
+    .shiny-text {
+      color: transparent;
+      -webkit-background-clip: text;
+      background-clip: text;
+    }
   }
 
   /* ---------------------------------------------------------------- demo */
@@ -1013,12 +1022,19 @@
     .bento {
       grid-template-columns: repeat(6, minmax(0, 1fr));
     }
-    /* Islands render as display:contents, so the card inside each one is the grid item. */
-    .bento > :nth-child(-n + 2) > .spot-card {
-      grid-column: span 3;
+    /* Rows of 4+2, 4+2 and 3+3 columns. Each card carries its position as a class: Astro can put
+       a loader <script> inside the grid before the first island, so :nth-child would count it. */
+    .bento__cell--1,
+    .bento__cell--3 {
+      grid-column: span 4;
     }
-    .bento > :nth-child(n + 3) > .spot-card {
+    .bento__cell--2,
+    .bento__cell--4 {
       grid-column: span 2;
+    }
+    .bento__cell--5,
+    .bento__cell--6 {
+      grid-column: span 3;
     }
   }
   .spot-card {
@@ -1666,14 +1682,15 @@
   .cmd__details > summary::-webkit-details-marker {
     display: none;
   }
+  /* The copy button sits outside <summary> (a button inside it would toggle the row), absolutely
+     placed over the empty fourth column, between the badges and the chevron. */
   .cmd__summary {
     display: grid;
-    grid-template-columns: 36px minmax(0, 1fr) auto 20px;
+    grid-template-columns: 36px minmax(0, 1fr) auto 104px 20px;
     align-items: center;
     gap: 14px;
     min-height: 60px;
     padding: 12px 16px;
-    padding-inline-end: 92px;
     cursor: pointer;
     border-radius: 14px;
   }
@@ -1762,9 +1779,14 @@
     font-size: 0.9rem;
     color: var(--fg-muted);
   }
+  .cmd__chevron {
+    grid-column: 5;
+  }
   .cmd__copy {
     position: absolute;
-    inset-inline-end: 52px;
+    /* 16px padding + 20px chevron + 14px gap */
+    inset-inline-end: 50px;
+    max-inline-size: 104px;
     top: 12px;
     display: inline-flex;
     align-items: center;
@@ -2226,7 +2248,10 @@
 .home-cta {
   padding-block: clamp(24px, 4vw, 48px) clamp(64px, 9vw, 120px);
 }
+/* A divider as wide as the .shell content box: .divider's margin:0 would undo the centring. */
 hr.divider.shell {
   padding: 0;
+  margin-inline: auto;
   width: calc(100% - 2 * clamp(20px, 4vw, 40px));
+  max-width: calc(1200px - 2 * clamp(20px, 4vw, 40px));
 }

@@ -24,7 +24,7 @@ const ICONS = { archive: Archive, confirm: ShieldCheck, media: Link2, community:
       {features.items.map((item, index) => {
         const Icon = ICONS[item.icon];
         return (
-          <SpotlightCard client:visible>
+          <SpotlightCard client:visible className={`bento__cell bento__cell--${index + 1}`}>
             <article class="feature" id={`feature-${item.id}`}>
               <span class={index % 3 === 1 ? 'feature__icon feature__icon--dawn' : 'feature__icon'} aria-hidden="true"><Icon /></span>
               <h3 class="feature__title">{item.title[lang]}</h3>

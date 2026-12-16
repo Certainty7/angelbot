@@ -6,9 +6,11 @@ import facts from '../data/site.json';
 
 interface Props {
   lang: Lang;
+  /** The same target as the header switch: this page in the other locale. */
+  switchHref: string;
 }
 
-const { lang } = Astro.props;
+const { lang, switchHref } = Astro.props;
 const other: Lang = lang === 'ar' ? 'en' : 'ar';
 const year = new Date().getFullYear();
 const product = nav.slice(0, 4);
@@ -52,7 +54,7 @@ const trust = nav.slice(4);
           <li><a href={href(lang, 'changelog')}><bdi>v{facts.version}</bdi></a></li>
           <li><a href={facts.license_url} rel="noopener">MIT</a></li>
           <li><a href={invite.invite_url}>{ui.inviteShort[lang]}</a></li>
-          <li><a href={href(other)} lang={other} hreflang={other}>{ui.language[lang]}</a></li>
+          <li><a href={switchHref} lang={other} hreflang={other}>{ui.language[lang]}</a></li>
         </ul>
       </div>
     </div>

@@ -62,7 +62,10 @@ DIST="website/dist"
 [ -f "$DIST/ar/404/index.html" ]  || die "$DIST/ar/404/index.html is missing: the Arabic 404 route did not build"
 cp "$DIST/ar/404/index.html" "$DIST/ar/404.html"
 [ -f "$DIST/_redirects" ]         || die "$DIST/_redirects is missing: old /en/ links would break"
-grep -q "sha256-" "$DIST/_headers" || die "$DIST/_headers has no CSP hashes: the islands would be blocked"
+grep -Eq '^/en/\*[[:space:]]+/:splat[[:space:]]+301' "$DIST/_redirects" \
+  || die "$DIST/_redirects has no /en/* rule: old English deep links would break"
+grep -Eq "script-src 'self'( 'sha256-[A-Za-z0-9+/=]+')+" "$DIST/_headers" \
+  || die "$DIST/_headers has no script-src hashes: the islands would be blocked"
 
 files=$(find "$DIST" -type f | wc -l | tr -d ' ')
 [ "$files" -le 20000 ] || die "$files files exceeds the Cloudflare Pages limit of 20,000"

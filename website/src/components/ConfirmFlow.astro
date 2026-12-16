@@ -1,15 +1,17 @@
 ---
 import { flow } from '../i18n/home';
 import type { Lang } from '../i18n/ui';
+import facts from '../data/site.json';
 
 interface Props {
   lang: Lang;
 }
 const { lang } = Astro.props;
 
-// The words the router accepts (angel/confirmations.py: CONFIRM_WORDS, CANCEL_WORDS).
-const confirmWords = ['تأكيد', 'تاكيد', 'confirm', 'نفذي'];
-const cancelWords = ['إلغاء', 'الغاء', 'كنسل', 'cancel'];
+// The window and the words the router accepts, generated from angel/confirmations.py.
+const { seconds, confirm_words: confirmWords, cancel_words: cancelWords } = facts.confirmation;
+// The word lists mix scripts; each word carries its own language so screen readers pronounce it.
+const wordLang = (word: string) => (/[\u0600-\u06FF]/.test(word) ? 'ar' : 'en');
 // The 60-second window drawn as a ring: circumference of r=46 in a 100×100 box.
 const C = 2 * Math.PI * 46;
 ---
@@ -21,7 +23,7 @@ const C = 2 * Math.PI * 46;
         <circle class="ring-arc" cx="50" cy="50" r="46" stroke-dasharray={`${(C * 0.72).toFixed(2)} ${C.toFixed(2)}`} transform="rotate(-90 50 50)" />
       </svg>
       <div class="flow__count">
-        <strong>60</strong>
+        <strong>{seconds}</strong>
         <span>{flow.seconds[lang]}</span>
       </div>
     </div>
@@ -31,7 +33,7 @@ const C = 2 * Math.PI * 46;
         <h2 class="title-2" id="flow-title">{flow.title[lang]}</h2>
         <p class="lede">{flow.lede[lang]}</p>
       </div>
-      <ol class="flow__steps" role="list">
+      <ol class="flow__steps">
         {flow.steps.map((step) => (
           <li class="flow__step">
             <div>
@@ -43,11 +45,11 @@ const C = 2 * Math.PI * 46;
       </ol>
       <p class="words">
         <span>{flow.confirmWords[lang]}</span>
-        {confirmWords.map((word) => <code>{word}</code>)}
+        {confirmWords.map((word) => <code lang={wordLang(word)}>{word}</code>)}
       </p>
       <p class="words">
         <span>{flow.cancelWords[lang]}</span>
-        {cancelWords.map((word) => <code>{word}</code>)}
+        {cancelWords.map((word) => <code lang={wordLang(word)}>{word}</code>)}
       </p>
     </div>
   </div>

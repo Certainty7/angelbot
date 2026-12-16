@@ -212,6 +212,12 @@ class CatalogueTest(unittest.TestCase):
         self.assertEqual(facts["media_platforms"], platforms)
         self.assertEqual(facts["media_platforms"], 4)
         self.assertIn("version", facts["latest_release"])
+        # The confirmation facts must be the router's own values, not a copy.
+        guards = (REPO / "angel" / "router" / "guards.py").read_text(encoding="utf-8")
+        confirm = facts["confirmation"]
+        self.assertEqual(confirm["seconds"], 60)
+        for word in confirm["confirm_words"] + confirm["cancel_words"]:
+            self.assertIn(f'"{word}"', guards)
 
     def test_changelog_is_bilingual_and_release_based(self):
         data = json.loads((DATA / "changelog.json").read_text(encoding="utf-8"))
@@ -236,6 +242,10 @@ class CatalogueTest(unittest.TestCase):
         self.assertIn("commands.totals.all", stat_band)
         self.assertIn("commands.totals.categories", stat_band)
         self.assertIn("facts.media_platforms", stat_band)
+        self.assertIn("invite.permissions.length", stat_band)
+        confirm_flow = (REPO / "website" / "src" / "components" / "ConfirmFlow.astro").read_text(encoding="utf-8")
+        self.assertIn("facts.confirmation", confirm_flow)
+        self.assertNotIn("'تأكيد'", confirm_flow)
         self.assertNotRegex(stat_band, r"value:\s*69\b")
         self.assertNotRegex(stat_band, r"value:\s*13\b")
 

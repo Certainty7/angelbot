@@ -100,8 +100,8 @@ const GATE = 240;
   .pipeline .return__head { fill: var(--halo); opacity: .6; }
   .pipeline .return__label,
   .pipeline .pipeline__foot { font-size: 12px; fill: var(--fg-muted); }
-  /* Below 640 px the diagram would be 6 px type; the ordered list next to it carries the same
-     five stages. */
+  /* Below 640 px the diagram would be 6 px type, so it is hidden. The page that uses it must give
+     the five stages in its own accessible list. */
   @media (max-width: 640px) {
     .pipeline { display: none; }
   }
