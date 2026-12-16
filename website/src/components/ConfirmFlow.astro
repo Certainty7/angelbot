@@ -1,0 +1,54 @@
+---
+import { flow } from '../i18n/home';
+import type { Lang } from '../i18n/ui';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+
+// The words the router accepts (angel/confirmations.py: CONFIRM_WORDS, CANCEL_WORDS).
+const confirmWords = ['تأكيد', 'تاكيد', 'confirm', 'نفذي'];
+const cancelWords = ['إلغاء', 'الغاء', 'كنسل', 'cancel'];
+// The 60-second window drawn as a ring: circumference of r=46 in a 100×100 box.
+const C = 2 * Math.PI * 46;
+---
+<section class="section" aria-labelledby="flow-title">
+  <div class="shell flow">
+    <div class="flow__ring" aria-hidden="true">
+      <svg viewBox="0 0 100 100">
+        <circle class="ring-track" cx="50" cy="50" r="46" />
+        <circle class="ring-arc" cx="50" cy="50" r="46" stroke-dasharray={`${(C * 0.72).toFixed(2)} ${C.toFixed(2)}`} transform="rotate(-90 50 50)" />
+      </svg>
+      <div class="flow__count">
+        <strong>60</strong>
+        <span>{flow.seconds[lang]}</span>
+      </div>
+    </div>
+    <div>
+      <div class="section__head">
+        <p class="eyebrow">{flow.eyebrow[lang]}</p>
+        <h2 class="title-2" id="flow-title">{flow.title[lang]}</h2>
+        <p class="lede">{flow.lede[lang]}</p>
+      </div>
+      <ol class="flow__steps" role="list">
+        {flow.steps.map((step) => (
+          <li class="flow__step">
+            <div>
+              <h3>{step.title[lang]}</h3>
+              <p>{step.body[lang]}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+      <p class="words">
+        <span>{flow.confirmWords[lang]}</span>
+        {confirmWords.map((word) => <code>{word}</code>)}
+      </p>
+      <p class="words">
+        <span>{flow.cancelWords[lang]}</span>
+        {cancelWords.map((word) => <code>{word}</code>)}
+      </p>
+    </div>
+  </div>
+</section>

@@ -34,7 +34,7 @@ The static host applies `website/public/_headers`. Measured live on 2026-11-19:
 
 ```
 strict-transport-security: max-age=31536000; includeSubDomains; preload
-content-security-policy: default-src 'self'; script-src 'self'; style-src 'self';
+content-security-policy: default-src 'self'; script-src 'self' 'sha256-…'; style-src 'self' 'sha256-…';
   img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self';
   form-action 'none'; frame-ancestors 'none'; base-uri 'none'; object-src 'none';
   upgrade-insecure-requests
@@ -45,7 +45,22 @@ cross-origin-opener-policy: same-origin
 permissions-policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
 ```
 
-`_astro/*` is cached `public, max-age=31536000, immutable`; HTML is revalidated.
+`_astro/*` is cached `public, max-age=31536000, immutable`; HTML is revalidated. The `sha256`
+hashes are written into `dist/_headers` by `website/scripts/csp-hashes.mjs` after `astro build`;
+`public/_headers` keeps only `'self'`.
+
+## 4a. Routes and redirects
+
+English is served at the root (`/`, `/commands/`, …) and Arabic under `/ar/`. The previous
+`/en/…` URLs are permanent redirects to the root pages, declared in `website/public/_redirects`:
+
+```
+/en      /         301
+/en/     /         301
+/en/*    /:splat   301
+```
+
+Unknown URLs get the English `404.html`; the Arabic one is at `/ar/404/`.
 
 ## 5. Verification
 
@@ -54,10 +69,11 @@ curl -sI https://angel.aetherisnode.cloud/ | grep -Ei \
   'strict-transport-security|x-frame-options|content-security-policy'
 curl -s https://angel.aetherisnode.cloud/ | grep -o 'data-count="[0-9]*"'
 curl -sI https://angel.aetherisnode.cloud/privacy/ | head -1
+curl -sI https://angel.aetherisnode.cloud/en/commands/ | grep -Ei '^(HTTP|location)'
 ```
 
-Expected: `200 OK`, the security headers, and `data-count="71"` / `data-count="14"` on the
-home page.
+Expected: `200 OK`, the security headers, `data-count="71"` / `data-count="14"` on the
+home page, and a `301` from `/en/commands/` to `/commands/`.
 
 The same checks run in CI (`website` workflow) against a local build along with the Playwright
 end-to-end suite covering every page in Arabic and English.

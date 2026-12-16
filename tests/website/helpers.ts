@@ -2,26 +2,32 @@ import { expect, type Page } from '@playwright/test';
 
 export type SitePage = { path: string; lang: 'ar' | 'en'; dir: 'rtl' | 'ltr'; title: RegExp };
 
+// English is the root locale; Arabic lives under /ar/.
 export const sitePages: SitePage[] = [
-  { path: '/', lang: 'ar', dir: 'rtl', title: /أنجل/ },
-  { path: '/features/', lang: 'ar', dir: 'rtl', title: /المزايا/ },
-  { path: '/commands/', lang: 'ar', dir: 'rtl', title: /الأوامر/ },
-  { path: '/permissions/', lang: 'ar', dir: 'rtl', title: /الصلاحيات/ },
-  { path: '/how-it-works/', lang: 'ar', dir: 'rtl', title: /كيف يعمل/ },
-  { path: '/security/', lang: 'ar', dir: 'rtl', title: /الأمان/ },
-  { path: '/privacy/', lang: 'ar', dir: 'rtl', title: /الخصوصية/ },
-  { path: '/faq/', lang: 'ar', dir: 'rtl', title: /الأسئلة/ },
-  { path: '/changelog/', lang: 'ar', dir: 'rtl', title: /سجل التغييرات/ },
-  { path: '/en/', lang: 'en', dir: 'ltr', title: /Angel/ },
-  { path: '/en/features/', lang: 'en', dir: 'ltr', title: /Features/ },
-  { path: '/en/commands/', lang: 'en', dir: 'ltr', title: /Commands/ },
-  { path: '/en/permissions/', lang: 'en', dir: 'ltr', title: /Permissions/ },
-  { path: '/en/how-it-works/', lang: 'en', dir: 'ltr', title: /How it works/ },
-  { path: '/en/security/', lang: 'en', dir: 'ltr', title: /Security/ },
-  { path: '/en/privacy/', lang: 'en', dir: 'ltr', title: /Privacy/ },
-  { path: '/en/faq/', lang: 'en', dir: 'ltr', title: /FAQ/ },
-  { path: '/en/changelog/', lang: 'en', dir: 'ltr', title: /Changelog/ },
+  { path: '/', lang: 'en', dir: 'ltr', title: /Angel/ },
+  { path: '/features/', lang: 'en', dir: 'ltr', title: /Features/ },
+  { path: '/commands/', lang: 'en', dir: 'ltr', title: /Commands/ },
+  { path: '/permissions/', lang: 'en', dir: 'ltr', title: /Permissions/ },
+  { path: '/how-it-works/', lang: 'en', dir: 'ltr', title: /How it works/ },
+  { path: '/security/', lang: 'en', dir: 'ltr', title: /Security/ },
+  { path: '/privacy/', lang: 'en', dir: 'ltr', title: /Privacy/ },
+  { path: '/faq/', lang: 'en', dir: 'ltr', title: /FAQ/ },
+  { path: '/changelog/', lang: 'en', dir: 'ltr', title: /Changelog/ },
+  { path: '/ar/', lang: 'ar', dir: 'rtl', title: /أنجل/ },
+  { path: '/ar/features/', lang: 'ar', dir: 'rtl', title: /المزايا/ },
+  { path: '/ar/commands/', lang: 'ar', dir: 'rtl', title: /الأوامر/ },
+  { path: '/ar/permissions/', lang: 'ar', dir: 'rtl', title: /الصلاحيات/ },
+  { path: '/ar/how-it-works/', lang: 'ar', dir: 'rtl', title: /كيف يعمل/ },
+  { path: '/ar/security/', lang: 'ar', dir: 'rtl', title: /الأمان/ },
+  { path: '/ar/privacy/', lang: 'ar', dir: 'rtl', title: /الخصوصية/ },
+  { path: '/ar/faq/', lang: 'ar', dir: 'rtl', title: /الأسئلة/ },
+  { path: '/ar/changelog/', lang: 'ar', dir: 'rtl', title: /سجل التغييرات/ },
 ];
+
+/** The same page in the other locale: `/x/` <-> `/ar/x/`. */
+export function counterpart(path: string): string {
+  return path.startsWith('/ar/') ? path.slice(3) : `/ar${path}`;
+}
 
 /** Collects real console errors and uncaught page errors for a flow. */
 export function trackErrors(page: Page): string[] {

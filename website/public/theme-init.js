@@ -1,23 +1,18 @@
 /*
- * Theme bootstrap — loaded synchronously in <head> so the stored palette applies
- * before the first paint. Kept as an external file (not inline) so the deployed
- * Content-Security-Policy can stay `script-src 'self'` with no hash to maintain.
+ * Theme bootstrap, loaded synchronously in <head> so the stored theme applies before the first
+ * paint. Dark is the default face; a visitor who picked light keeps it. External rather than
+ * inline so the CSP needs no hash for it (see public/_headers).
  */
 (() => {
   const root = document.documentElement;
   root.classList.add('js');
+  let theme = 'dark';
   try {
-    const stored = localStorage.getItem('angel-theme');
-    const dark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-    const theme = stored === 'rose-night' || stored === 'dark'
-      ? 'rose-night'
-      : stored === 'light'
-        ? 'light'
-        : dark
-          ? 'rose-night'
-          : 'light';
-    root.dataset.theme = theme;
+    if (localStorage.getItem('angel-theme') === 'light') theme = 'light';
   } catch {
-    root.dataset.theme = 'light';
+    /* storage blocked: keep the default */
   }
+  root.dataset.theme = theme;
+  const meta = document.querySelector('meta[data-theme-color]');
+  if (meta) meta.setAttribute('content', theme === 'light' ? '#F7F6F1' : '#08090E');
 })();

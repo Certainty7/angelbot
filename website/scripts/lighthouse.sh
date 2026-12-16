@@ -20,13 +20,18 @@ CHROME_PATH="${CHROME_PATH:-$(find "$HOME/.cache/ms-playwright" "${PLAYWRIGHT_BR
 mkdir -p "$OUT"
 export CHROME_PATH
 
-for page in "home:/" "en:/en/" "commands:/commands/"; do
+# Mobile is Lighthouse's default (Moto G Power, slow 4G, 4x CPU); desktop uses its preset.
+for page in "home:/" "ar:/ar/" "commands:/commands/" "ar-commands:/ar/commands/"; do
   name="${page%%:*}"
   path="${page#*:}"
-  echo "[lighthouse] $path -> $OUT/$name"
-  npx --yes "lighthouse@$LH_VERSION" "http://127.0.0.1:$PORT$path" --quiet \
-    --chrome-flags='--headless=new --no-sandbox --disable-dev-shm-usage' \
-    --output=json --output=html --output-path="$OUT/$name" >/dev/null
+  for form in mobile desktop; do
+    preset=()
+    [ "$form" = desktop ] && preset=(--preset=desktop)
+    echo "[lighthouse] $path ($form) -> $OUT/$name-$form"
+    npx --yes "lighthouse@$LH_VERSION" "http://127.0.0.1:$PORT$path" --quiet "${preset[@]}" \
+      --chrome-flags='--headless=new --no-sandbox --disable-dev-shm-usage' \
+      --output=json --output=html --output-path="$OUT/$name-$form" >/dev/null
+  done
 done
 
 python3 - "$OUT" <<'PY'
@@ -35,5 +40,9 @@ out = pathlib.Path(sys.argv[1])
 for path in sorted(out.glob('*.report.json')):
     data = json.loads(path.read_text())
     scores = {k: round(v['score'] * 100) for k, v in data['categories'].items() if v['score'] is not None}
-    print(path.stem.replace('.report', ''), scores)
+    audits = data['audits']
+    lcp = audits['largest-contentful-paint']['numericValue']
+    cls = audits['cumulative-layout-shift']['numericValue']
+    tbt = audits['total-blocking-time']['numericValue']
+    print(f"{path.stem.replace('.report', ''):<22} {scores}  LCP {lcp / 1000:.2f}s  CLS {cls:.3f}  TBT {tbt:.0f}ms")
 PY

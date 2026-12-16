@@ -1,11 +1,12 @@
 export type Lang = 'ar' | 'en';
 export type Loc = { ar: string; en: string };
 
-export const LANGS: Lang[] = ['ar', 'en'];
+export const LANGS: Lang[] = ['en', 'ar'];
 
-/** Arabic is the primary locale and lives at the root; English mirrors it under /en/. */
+/** English lives at the root; Arabic mirrors every page under /ar/. Old /en/ URLs 301 to the root
+ *  (see public/_redirects). */
 export function href(lang: Lang, slug = ''): string {
-  const prefix = lang === 'en' ? '/en/' : '/';
+  const prefix = lang === 'ar' ? '/ar/' : '/';
   return slug ? `${prefix}${slug}/` : prefix;
 }
 
@@ -38,8 +39,8 @@ export const ui = {
   openMenu: { ar: 'فتح القائمة', en: 'Open menu' },
   closeMenu: { ar: 'إغلاق القائمة', en: 'Close menu' },
   theme: { ar: 'المظهر', en: 'Theme' },
-  themeToDark: { ar: 'التبديل إلى مظهر الليل الوردي', en: 'Switch to Rose Night' },
-  themeToLight: { ar: 'التبديل إلى مظهر اللؤلؤة', en: 'Switch to Pearl Light' },
+  themeToDark: { ar: 'التبديل إلى المظهر الداكن', en: 'Switch to dark theme' },
+  themeToLight: { ar: 'التبديل إلى المظهر الفاتح', en: 'Switch to light theme' },
   language: { ar: 'English', en: 'العربية' },
   languageHint: { ar: 'عرض الصفحة بالإنجليزية', en: 'View this page in Arabic' },
   invite: { ar: 'أضف أنجل إلى سيرفرك', en: 'Add Angel to your server' },
@@ -50,20 +51,25 @@ export const ui = {
   footerPrivacy: { ar: 'الخصوصية', en: 'Privacy' },
   footerChangelog: { ar: 'سجل التغييرات', en: 'Changelog' },
   footerNote: {
-    ar: 'موقع ثابت بلا تتبّع ولا إعلانات. الخطوط والأصول مستضافة ذاتيًا.',
-    en: 'A static site with no tracking and no ads. Fonts and assets are self-hosted.',
+    ar: 'موقع ثابت بلا تتبّع ولا إعلانات ولا ملفات تعريف ارتباط. الخطوط مستضافة هنا.',
+    en: 'A static site. No tracking, no ads, no cookies. Fonts are served from here.',
+  },
+  footerTagline: {
+    ar: 'بوت ديسكورد عربي يدير السيرفر معك، ويسألك قبل أي إجراء لا رجعة فيه.',
+    en: 'An Arabic Discord bot that helps run your server and asks before anything it cannot undo.',
   },
   copyright: {
-    ar: 'أنجل — مفتوح المصدر تحت رخصة MIT.',
-    en: 'Angel — open source under the MIT license.',
+    ar: 'أنجل. مفتوح المصدر برخصة MIT.',
+    en: 'Angel. Open source under the MIT license.',
   },
   browse: { ar: 'تصفّح الأوامر', en: 'Browse the commands' },
-  heroNote: { ar: 'مفتوح للإضافة — لا حساب مطلوب.', en: 'Open to invite — no account needed.' },
-  ctaTitle: { ar: 'أضف أنجل، أو اقرأ الأوامر أولًا.', en: 'Add Angel, or read the commands first.' },
+  ctaTitle: { ar: 'جرّب أنجل في سيرفرك، أو تصفّح الأوامر أولًا.', en: 'Try Angel on your server, or read the commands first.' },
   ctaBody: {
-    ar: 'رابط الدعوة لا يطلب `administrator`، والصلاحيات منشورة قبل الإضافة.',
-    en: 'The invite link does not request `administrator`, and every permission is published before you add it.',
+    ar: 'رابط الدعوة لا يطلب `administrator`، وكل صلاحية يطلبها مشروحة قبل أن تضيفه.',
+    en: 'The invite link does not ask for `administrator`, and every permission it does ask for is explained before you add it.',
   },
+  readPermissions: { ar: 'اقرأ الصلاحيات', en: 'Read the permissions' },
+  whatsNew: { ar: 'ما الجديد في هذا الإصدار', en: "What's new in this release" },
   search: { ar: 'ابحث في الأوامر', en: 'Search commands' },
   searchPlaceholder: { ar: 'اسم الأمر أو وصفه أو صلاحية', en: 'Command name, description or permission' },
   filterLabel: { ar: 'تصفية حسب الفئة', en: 'Filter by category' },

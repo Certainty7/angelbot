@@ -1,0 +1,6 @@
+# Cloudflare Pages redirects. English moved from /en/ to the root; Arabic moved from the root to /ar/.
+# Old English links keep working. Old Arabic root links now open the English page, which links to
+# the Arabic one in the header.
+/en      /           301
+/en/     /           301
+/en/*    /:splat     301

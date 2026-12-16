@@ -1,0 +1,35 @@
+---
+import Base from '../layouts/Base.astro';
+import { href, ui, type Lang } from '../i18n/ui';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const other: Lang = lang === 'ar' ? 'en' : 'ar';
+const copy = {
+  title: { ar: 'الصفحة غير موجودة · أنجل', en: 'Page not found · Angel' },
+  description: { ar: 'الرابط المطلوب غير موجود على موقع أنجل.', en: 'The page you asked for is not on the Angel website.' },
+  h1: { ar: 'لا توجد صفحة بهذا الرابط.', en: 'There’s no page at this address.' },
+  body: {
+    ar: 'ربما تغيّر الرابط أو كُتب بخطأ. ابدأ من الصفحة الرئيسية، أو افتح قائمة الأوامر مباشرة.',
+    en: 'The link may have changed or been mistyped. Start from the home page, or go straight to the commands.',
+  },
+};
+// The English 404 is served from /404.html, the Arabic one from /ar/404.html (scripts/build.sh).
+const canonicalPath = lang === 'en' ? '/404' : '/ar/404/';
+// The header switch leads to the other locale's home: a missing page has no translation.
+const switchTo = href(other);
+---
+<Base lang={lang} title={copy.title[lang]} description={copy.description[lang]} slug="404" noindex canonicalPath={canonicalPath} switchTo={switchTo}>
+  <section class="not-found shell">
+    <p class="not-found__code" aria-hidden="true">404</p>
+    <h1 class="title-2 not-found__title">{copy.h1[lang]}</h1>
+    <p class="not-found__body">{copy.body[lang]}</p>
+    <div class="not-found__actions">
+      <a class="btn btn--primary" href={href(lang)}>{ui.home[lang]}</a>
+      <a class="btn btn--ghost" href={href(lang, 'commands')}>{ui.browse[lang]}</a>
+      <a class="btn btn--ghost" href={href(other)} lang={other} hreflang={other}>{ui.language[lang]}</a>
+    </div>
+  </section>
+</Base>

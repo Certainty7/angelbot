@@ -1,38 +1,43 @@
 import { test, expect } from '@playwright/test';
 import { open } from './helpers';
 
-test('theme toggles, persists across reloads and updates the address bar colour', async ({ page }) => {
+const DARK = 'rgb(8, 9, 14)';
+const LIGHT = 'rgb(247, 246, 241)';
+
+test('dark is the default, the toggle switches to light, and the choice persists', async ({ page }) => {
   await open(page, '/');
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(253, 251, 250)');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(page.locator('body')).toHaveCSS('background-color', DARK);
+  expect(await page.locator('meta[data-theme-color]').getAttribute('content')).toBe('#08090E');
 
   const toggle = page.locator('[data-theme-toggle]');
-  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
-  await toggle.click();
-
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'rose-night');
-  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(20, 16, 15)');
-  expect(await page.evaluate(() => localStorage.getItem('angel-theme'))).toBe('rose-night');
   await expect(toggle).toHaveAttribute('aria-pressed', 'true');
-  expect(await page.locator('meta[data-theme-color]').getAttribute('content')).toBe('#14100F');
-
-  // The next document paints the stored theme before first paint.
-  await page.reload();
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'rose-night');
-  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(20, 16, 15)');
-
+  await expect(toggle).toHaveAttribute('aria-label', 'Switch to light theme');
   await toggle.click();
+
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await expect(page.locator('body')).toHaveCSS('background-color', LIGHT);
   expect(await page.evaluate(() => localStorage.getItem('angel-theme'))).toBe('light');
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+  expect(await page.locator('meta[data-theme-color]').getAttribute('content')).toBe('#F7F6F1');
+
+  // The next document paints the stored theme before first paint, in either locale.
+  await open(page, '/ar/');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await expect(page.locator('body')).toHaveCSS('background-color', LIGHT);
+
+  await page.locator('[data-theme-toggle]').click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  expect(await page.evaluate(() => localStorage.getItem('angel-theme'))).toBe('dark');
 });
 
-test('the system preference is the default when nothing is stored', async ({ page }) => {
-  await page.emulateMedia({ colorScheme: 'dark' });
+test('a light system preference does not override the dark default', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' });
   await open(page, '/');
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'rose-night');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 });
 
-test('a stored preference wins over the system preference', async ({ page }) => {
+test('a stored light preference wins on first paint', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('angel-theme', 'light'));
   await page.emulateMedia({ colorScheme: 'dark' });
   await open(page, '/');

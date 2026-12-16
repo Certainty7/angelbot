@@ -1,11 +1,8 @@
 ---
-import '../styles/fonts.css';
-import '../styles/tokens.css';
-import '../styles/base.css';
-import '../styles/site.css';
+import '../styles/global.css';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
-import { site, ui, type Lang } from '../i18n/ui';
+import { site, ui, href, type Lang } from '../i18n/ui';
 import facts from '../data/site.json';
 
 interface Props {
@@ -14,40 +11,34 @@ interface Props {
   description: string;
   slug: string;
   noindex?: boolean;
+  /** Overrides the canonical path for pages that are not plain slugs (the 404s). */
   canonicalPath?: string;
-  /** Where the language switch goes when this page has no equivalent in the other locale. */
+  /** Where the language switch goes when this page has no plain-slug counterpart. */
   switchTo?: string;
 }
 
 const { lang, title, description, slug, noindex = false, canonicalPath, switchTo } = Astro.props;
 const dir = lang === 'ar' ? 'rtl' : 'ltr';
 const other: Lang = lang === 'ar' ? 'en' : 'ar';
-const path = canonicalPath ?? (lang === 'en' ? (slug ? `/en/${slug}/` : '/en/') : (slug ? `/${slug}/` : '/'));
+const path = canonicalPath ?? href(lang, slug);
+const otherPath = switchTo ?? href(other, slug);
 const canonical = new URL(path, site.origin).href;
-// `switchTo` also settles hreflang: a page with no true counterpart (the 404s) must not advertise a
-// URL the build never emits.
-const alternate = new URL(
-  switchTo ?? (other === 'en' ? (slug ? `/en/${slug}/` : '/en/') : (slug ? `/${slug}/` : '/')),
-  site.origin,
-).href;
-// x-default must name one path the build actually serves, and the same one on both
-// locales. An explicit canonicalPath (e.g. /404) would otherwise yield /404/, which
-// Pages 308-redirects, and /en/404/ on the English page, which splits the cluster.
-const xDefaultPath = canonicalPath
-  ? canonicalPath.replace(/^\/en\//, '/').replace(/\/$/, '') || '/'
-  : slug ? `/${slug}/` : '/';
-const defaultHref = new URL(xDefaultPath, site.origin).href;
-// Each locale shares its own card; both are rendered from editable sources in src/assets/brand/.
-const ogImage = new URL(lang === 'ar' ? '/og-image.png' : '/og-image-en.png', site.origin).href;
-const ogAlt = lang === 'ar' ? 'بطاقة أنجل: علامة اللؤلؤة داخل فتحة دائرية' : 'Angel share card: the pearl mark inside a circular aperture';
+const alternate = new URL(otherPath, site.origin).href;
+// x-default is the English URL, and both locales name the same one.
+const xDefault = lang === 'en' ? canonical : alternate;
+const ogImage = new URL(lang === 'ar' ? '/og-image-ar.png' : '/og-image-en.png', site.origin).href;
+const ogAlt =
+  lang === 'ar'
+    ? 'شعار أنجل: هالة ذهبية فوق حرف A، مع عبارة «بوت ديسكورد عربي يستأذنك قبل أن ينفّذ»'
+    : 'The Angel mark, a gold halo over the letter A, with the line “The Arabic Discord bot that asks before it acts”';
 ---
 <!doctype html>
-<html lang={lang} dir={dir} data-theme="light">
+<html lang={lang} dir={dir} data-theme="dark">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <!-- Response headers (CSP, HSTS, XFO, COOP, Permissions-Policy) come from
-         public/_headers on Cloudflare Pages; a meta copy would only diverge from them. -->
+    <!-- Response headers (CSP, HSTS, XFO, COOP, Permissions-Policy) come from public/_headers on
+         Cloudflare Pages; a meta copy would only drift from them. -->
     <meta name="referrer" content="strict-origin-when-cross-origin" />
     <title>{title}</title>
     <meta name="description" content={description} />
@@ -56,9 +47,14 @@ const ogAlt = lang === 'ar' ? 'بطاقة أنجل: علامة اللؤلؤة د
     <link rel="license" href={facts.license_url} />
     {noindex && <meta name="robots" content="noindex, follow" />}
 
-    <link rel="alternate" hreflang="ar" href={lang === 'ar' ? canonical : alternate} />
-    <link rel="alternate" hreflang="en" href={lang === 'en' ? canonical : alternate} />
-    <link rel="alternate" hreflang="x-default" href={defaultHref} />
+    {/* A noindex page (the 404s) has no translation pair to advertise. */}
+    {!noindex && (
+      <>
+        <link rel="alternate" hreflang="en" href={lang === 'en' ? canonical : alternate} />
+        <link rel="alternate" hreflang="ar" href={lang === 'ar' ? canonical : alternate} />
+        <link rel="alternate" hreflang="x-default" href={xDefault} />
+      </>
+    )}
 
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Angel" />
@@ -80,24 +76,15 @@ const ogAlt = lang === 'ar' ? 'بطاقة أنجل: علامة اللؤلؤة د
     <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png" />
     <link rel="apple-touch-icon" href="/favicon-180.png" />
     <link rel="manifest" href="/site.webmanifest" />
-    <meta name="theme-color" content="#FDFBFA" data-theme-color />
-    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#08090E" data-theme-color />
+    <meta name="color-scheme" content="dark light" />
 
-    {/* Preload only the faces the first screen paints with, per locale. */}
-    {lang === 'ar' ? (
-      <>
-        <link rel="preload" href="/fonts/amiri-700.woff2" as="font" type="font/woff2" crossorigin />
-        <link rel="preload" href="/fonts/plex-ar-400.woff2" as="font" type="font/woff2" crossorigin />
-      </>
-    ) : (
-      <>
-        <link rel="preload" href="/fonts/iserif-400.woff2" as="font" type="font/woff2" crossorigin />
-        <link rel="preload" href="/fonts/plex-lat-400.woff2" as="font" type="font/woff2" crossorigin />
-      </>
-    )}
+    {/* One variable family covers both scripts. English pages paint Latin first; Arabic pages
+        paint both (Latin appears in command names and numbers). */}
+    <link rel="preload" href="/fonts/readex-lat.woff2" as="font" type="font/woff2" crossorigin />
+    {lang === 'ar' && <link rel="preload" href="/fonts/readex-ar.woff2" as="font" type="font/woff2" crossorigin />}
 
-    {/* Theme before first paint: localStorage → system preference → light. No flash.
-        External so the CSP stays `script-src 'self'` (see public/_headers). */}
+    {/* Theme before first paint. External so the CSP needs no hash for it (see public/_headers). */}
     <script is:inline src="/theme-init.js"></script>
   </head>
   <body>

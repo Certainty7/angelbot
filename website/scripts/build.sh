@@ -55,11 +55,14 @@ DIST="website/dist"
 [ -d "$DIST" ]            || die "$DIST was not produced"
 [ -f "$DIST/index.html" ] || die "$DIST/index.html is missing"
 
-# Pages answers an unknown path from the closest 404.html, walking up to the root; Astro emits a
-# nested 404 route as a directory. Ship the file Pages asks for so English visitors get the
-# English 404 instead of falling back to the Arabic root one.
-[ -f "$DIST/en/404/index.html" ] || die "$DIST/en/404/index.html is missing — the English 404 route did not build"
-cp "$DIST/en/404/index.html" "$DIST/en/404.html"
+# Pages answers an unknown path from the closest 404.html, walking up to the root. English lives at
+# the root, so /404.html covers it; Astro emits the Arabic 404 as a directory, so ship the file Pages
+# asks for and Arabic visitors get the Arabic page.
+[ -f "$DIST/404.html" ]           || die "$DIST/404.html is missing: the English 404 route did not build"
+[ -f "$DIST/ar/404/index.html" ]  || die "$DIST/ar/404/index.html is missing: the Arabic 404 route did not build"
+cp "$DIST/ar/404/index.html" "$DIST/ar/404.html"
+[ -f "$DIST/_redirects" ]         || die "$DIST/_redirects is missing: old /en/ links would break"
+grep -q "sha256-" "$DIST/_headers" || die "$DIST/_headers has no CSP hashes: the islands would be blocked"
 
 files=$(find "$DIST" -type f | wc -l | tr -d ' ')
 [ "$files" -le 20000 ] || die "$files files exceeds the Cloudflare Pages limit of 20,000"

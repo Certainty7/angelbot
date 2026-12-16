@@ -1,0 +1,64 @@
+<!doctype html>
+<!-- Source for public/og-image-en.png and public/og-image-ar.png (1200x630).
+     Rendered by scripts/render-brand.mjs: og.src.html?lang=en and ?lang=ar. -->
+<html>
+<head>
+<meta charset="utf-8" />
+<style>
+  @font-face { font-family: 'Readex'; src: url('../../../public/fonts/readex-lat.woff2') format('woff2'); font-weight: 160 700; unicode-range: U+0000-00FF, U+2010-2027; }
+  @font-face { font-family: 'Readex'; src: url('../../../public/fonts/readex-ar.woff2') format('woff2'); font-weight: 160 700; unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFF; }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 1200px; height: 630px; overflow: hidden; }
+  body {
+    position: relative; overflow: hidden; font-family: 'Readex', sans-serif; color: #EEF0F6;
+    background:
+      radial-gradient(60% 70% at 78% 0%, rgba(244,196,99,.20), transparent 70%),
+      radial-gradient(50% 60% at 0% 100%, rgba(142,148,255,.16), transparent 70%),
+      #08090E;
+  }
+  .grid { position: absolute; inset: 0; opacity: .5;
+    background-image: linear-gradient(rgba(255,255,255,.05) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.05) 1px, transparent 1px);
+    background-size: 44px 44px; -webkit-mask: radial-gradient(70% 80% at 70% 30%, #000, transparent); }
+  .halo { position: absolute; width: 820px; height: 200px; top: -70px; right: -120px; border-radius: 50%;
+    border: 2px solid rgba(244,196,99,.55); box-shadow: 0 0 60px rgba(244,196,99,.25), inset 0 0 40px rgba(244,196,99,.12); }
+  .wrap { position: absolute; inset: 0; padding: 72px 80px; display: flex; flex-direction: column; justify-content: space-between; }
+  .brand { display: flex; align-items: center; gap: 18px; font-size: 40px; font-weight: 600; }
+  h1 { font-size: 68px; line-height: 1.08; font-weight: 600; letter-spacing: -0.02em; max-width: 920px; }
+  [dir=rtl] h1 { letter-spacing: 0; line-height: 1.35; font-size: 70px; }
+  .foot { display: flex; gap: 14px; font-size: 24px; color: #A9AEC0; }
+  .pill { padding: 8px 18px; border: 1px solid rgba(255,255,255,.14); border-radius: 999px; background: rgba(18,20,29,.7); }
+  .pill b { color: #F4C463; font-weight: 600; }
+</style>
+</head>
+<body>
+  <div class="grid"></div>
+  <div class="halo"></div>
+  <div class="wrap">
+    <div class="brand">
+      <svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true">
+        <ellipse cx="32" cy="12.5" rx="14.5" ry="4.6" fill="none" stroke="#F4C463" stroke-width="3.4"/>
+        <path d="M14.5 54 32 23.5 49.5 54" fill="none" stroke="#EEF0F6" stroke-width="6.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M23.4 43.2h17.2" fill="none" stroke="#EEF0F6" stroke-width="5" stroke-linecap="round"/>
+      </svg>
+      <span data-name></span>
+    </div>
+    <h1 data-title></h1>
+    <div class="foot" data-foot></div>
+  </div>
+<script>
+  const copy = {
+    en: { name: 'Angel', title: 'The Arabic Discord bot that asks before it acts.',
+          foot: ['<b>71</b> commands', 'No administrator', 'MIT licensed'] },
+    ar: { name: 'أنجل', title: 'بوت ديسكورد عربي يستأذنك قبل أن ينفّذ.',
+          foot: ['<b>71</b> أمرًا', 'بلا صلاحية administrator', 'مفتوح المصدر'] },
+  };
+  const lang = new URLSearchParams(location.search).get('lang') === 'ar' ? 'ar' : 'en';
+  const c = copy[lang];
+  document.documentElement.lang = lang;
+  document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+  document.querySelector('[data-name]').textContent = c.name;
+  document.querySelector('[data-title]').textContent = c.title;
+  document.querySelector('[data-foot]').innerHTML = c.foot.map((t) => `<span class="pill">${t}</span>`).join('');
+</script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+---
+/**
+ * The Angel mark: a halo of warm light over a geometric "A". The halo takes the theme's gold,
+ * the letter takes the text colour, so one inline SVG serves both themes with no extra request.
+ * Standalone copies (favicon, icons, share cards) live in src/assets/brand/.
+ */
+interface Props {
+  size?: number;
+  class?: string;
+}
+const { size = 34, class: className } = Astro.props;
+---
+<svg class:list={['mark', className]} viewBox="0 0 64 64" width={size} height={size} aria-hidden="true" focusable="false">
+  <ellipse class="mark__halo" cx="32" cy="12.5" rx="14.5" ry="4.6" fill="none" stroke="#F4C463" stroke-width="3.4" />
+  <path d="M14.5 54 32 23.5 49.5 54" fill="none" stroke="currentColor" stroke-width="6.2" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M23.4 43.2h17.2" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" />
+</svg>

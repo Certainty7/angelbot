@@ -106,12 +106,12 @@ export function initCommands(): void {
       area.remove();
     }
 
-    if (label) {
-      label.textContent = copiedLabel;
-      window.setTimeout(() => {
-        label.textContent = copyLabel;
-      }, 1500);
-    }
+    button.dataset.state = 'copied';
+    if (label) label.textContent = copiedLabel;
+    window.setTimeout(() => {
+      delete button.dataset.state;
+      if (label) label.textContent = copyLabel;
+    }, 1500);
   });
 
   apply();

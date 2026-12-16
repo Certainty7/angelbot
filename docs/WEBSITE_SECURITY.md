@@ -10,7 +10,7 @@ in `website/public/_headers`.
 | Header | Value |
 |---|---|
 | `Strict-Transport-Security` | `max-age=31536000; includeSubDomains; preload` |
-| `Content-Security-Policy` | `default-src 'self'`; no inline script/style; `frame-ancestors 'none'`; `base-uri 'none'`; `object-src 'none'`; `upgrade-insecure-requests` |
+| `Content-Security-Policy` | `default-src 'self'`; inline script/style only by `sha256` hash, no `unsafe-inline`; `frame-ancestors 'none'`; `base-uri 'none'`; `object-src 'none'`; `upgrade-insecure-requests` |
 | `X-Frame-Options` | `DENY` |
 | `X-Content-Type-Options` | `nosniff` |
 | `Referrer-Policy` | `strict-origin-when-cross-origin` |
@@ -23,6 +23,11 @@ which the static host honours.
 
 ## 2. What is enforced
 
+- **CSP hashes**: `astro build` emits a few small inline blocks (the island loader and its
+  `display: contents` rule). `website/scripts/csp-hashes.mjs` hashes each one into the
+  `dist/_headers` copy of the policy after the build, and fails the build on any inline `style=`
+  attribute or `on*=` handler. `tests/website/policy.spec.ts` loads pages under the built policy
+  and fails on any violation.
 - **CSP** is a real response header now, so `frame-ancestors` and
   `upgrade-insecure-requests` are enforced (a `<meta>` CSP cannot express them).
 - **TLS**: host-managed certificate for the public domain, HTTP redirected to HTTPS.

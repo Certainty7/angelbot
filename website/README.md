@@ -1,21 +1,22 @@
 # Angel website
 
-Static, Arabic-first site for the Angel Discord bot. Astro 7 + TypeScript, no adapter, no
-runtime backend, no client tracking.
+Static bilingual site for the Angel Discord bot: English at `/`, Arabic at `/ar/`. Astro 7 with
+React islands and Tailwind 4. No adapter, no runtime backend, no client tracking.
 
 ```
 website/
   src/
-    pages/        route files (AR at the root, EN under /en/)
-    layouts/      Base.astro — head, theme boot, header/footer
-    components/   Hero, Header, Footer, Blocks, CommandExplorer, …
-    i18n/         ui.ts (labels), content.ts (every page, AR + EN), permission-notes.ts
-    data/         commands.json, invite.json (generated), changelog.json
-    styles/       fonts.css → tokens.css → base.css → site.css
-    scripts/      site.ts (theme, menu, reveals), commands.ts (search/filter/copy)
-    assets/brand/ the identity artwork
-  public/         fonts, icons, robots.txt, manifest, _headers
-  scripts/        build.sh (Pages entry point), lighthouse.sh
+    pages/        English routes at the root, Arabic routes under pages/ar/
+    layouts/      Base.astro: head, hreflang, theme boot, header and footer
+    components/   .astro for static markup; .tsx only for the three islands
+    i18n/         ui.ts (labels), home.ts (home page), content.ts (inner pages), permission-notes.ts
+    data/         commands.json, invite.json, changelog.json, site.json (all generated)
+    styles/       global.css: fonts, tokens, base, components, motion
+    scripts/      site.ts (theme, menu), commands.ts (search, filter, copy)
+    lib/          inline.ts (copy formatter), categories.ts (category icons)
+    assets/brand/ mark, favicon and OG image sources (see its README)
+  public/         fonts, icons, OG images, robots.txt, manifest, _headers, _redirects
+  scripts/        build.sh (Pages entry point), csp-hashes.mjs, render-brand.mjs, lighthouse.sh
 ```
 
 ## Commands
@@ -24,58 +25,83 @@ website/
 cd website
 npm ci
 npm run dev        # local dev server
-npm run build      # astro build → dist/
+npm run build      # astro build, then CSP hashes into dist/_headers
 npm run preview    # serve dist/
 npm run typecheck  # astro check
 npm run test:e2e   # Playwright, Chromium only, serves dist/ itself
+npm run brand      # re-render favicons and OG images from src/assets/brand/
 ```
 
-The deploy path is **`bash website/scripts/build.sh`** from the repository root — the exact
+The deploy path is **`bash website/scripts/build.sh`** from the repository root: the exact
 Cloudflare Pages command. It runs the data generator, `npm ci`, the build, then the publish-output
 guards. CI runs the same script; do not add a second build path.
 
-In this development container Playwright browsers live outside the repo, so point the runner at them:
+The suite lives in `tests/website/` (outside this package), so `test:e2e` sets `NODE_PATH` to this
+directory's `node_modules`. In a container where browsers live outside the repo:
 
 ```bash
 PLAYWRIGHT_BROWSERS_PATH="$HOME/.cache/ms-playwright" npm run test:e2e
 ```
 
-The suite lives in `tests/website/` (outside this package), so `test:e2e` sets `NODE_PATH` to this
-directory's `node_modules`; that is why the npm script is not a bare `playwright test`.
+## Routes
+
+| Path | Page |
+|---|---|
+| `/`, `/commands/`, … | English, `dir="ltr"` |
+| `/ar/`, `/ar/commands/`, … | Arabic, `dir="rtl"` |
+| `/en/…` | 301 to the same page at the root (`public/_redirects`) |
+| anything else | English `404.html`; the Arabic 404 is `/ar/404/` |
+
+Every page links its pair with `hreflang`; `x-default` is the English URL. The header switch keeps
+the reader on the same page in the other language. Each language has its own OG image.
+
+## Islands and performance
+
+React runs only where the page is interactive:
+
+| Island | Directive | Why |
+|---|---|---|
+| `HeroDemo` | `client:idle` | the live command preview; its first reply is server-rendered |
+| `HeroGrid` | `client:media="(hover: hover) and (pointer: fine)"` | pointer-follow light on the hero grid; touch screens never load it |
+| `SpotlightCard` | `client:visible` | cursor glow on the bento cards, below the fold |
+
+Everything else is static HTML. The command explorer is rendered at build time and filtered by a
+small vanilla script. No WebGL or canvas. One variable font (Readex Pro) in two subsets, Latin and
+Arabic, with `font-display: swap` and measured fallback metrics so the swap does not shift layout.
+Run `bash website/scripts/lighthouse.sh` for mobile and desktop reports.
+
+Content never waits for JavaScript: no section starts hidden, so nothing stays invisible with JS
+off or during a fast scroll. `prefers-reduced-motion: reduce` turns every animation off.
 
 ## Data and accuracy
 
-- `src/data/commands.json` and `invite.json` are generated from `cogs/`, `bot.py` and
-  `angel/client.py` by `tools/website-data-generator/generate.py`. Never hand-edit them: the
-  build regenerates and fails on a one-byte difference.
-- The command explorer renders the JSON at build time; the client script only filters the DOM.
-- `src/data/changelog.json` and `src/data/site.json` are generated alongside `commands.json`
-  from `CHANGELOG.md`, `CHANGELOG.ar.md`, and `angel/__init__.py` by
-  `tools/website-data-generator/generate.py`.
-- No invented counts, testimonials or uptime claims. The only numbers on the site come from the
-  catalogue (`71` registered: `68` slash — `64` eager + `4` lazy music — and `3` context menus)
-  and the invite mask.
+- `src/data/*.json` is generated from `cogs/`, `bot.py`, `angel/`, `CHANGELOG.md` and
+  `CHANGELOG.ar.md` by `tools/website-data-generator/generate.py`. Never hand-edit it: the build
+  regenerates and fails on a one-byte difference.
+- No invented counts, testimonials or uptime claims. Every number on the site comes from the
+  catalogue or the invite mask.
 
 ## Design system
 
-`tokens.css`, `base.css` and `src/assets/brand/` define the shared visual system. This package
-composes them in `site.css` without redefining palette values. Page copy lives in
-`src/i18n/content.ts` as `{ ar, en }` pairs.
+The identity ("Halo") lives in `src/styles/global.css` as CSS custom properties: a near-black
+blue base, a warm halo accent and a cool dawn accent, mirrored token for token in light mode.
+Dark is the default. Tailwind provides the reset and utilities; components are plain CSS in
+`@layer components`. Brand colours and type are documented in `src/assets/brand/README.md`.
 
-Arabic is the document language: `dir="rtl"` on `<html>`, logical CSS properties, and inline Latin
-terms wrapped as `<bdi dir="ltr">` by the content formatter (`src/lib/inline.ts`).
+Inline Latin terms in Arabic copy are wrapped as `<bdi dir="ltr">` by `src/lib/inline.ts`.
 
-## Themes and motion
+`components.json` configures the shadcn CLI with the React Bits and Magic UI registries. Components
+taken from them are adapted to the site's tokens and CSP; nothing is imported at runtime.
 
-The theme is applied before first paint by `public/theme-init.js` (external, so the CSP stays
-`script-src 'self'` without a hash) from `localStorage` → `prefers-color-scheme` → light.
-Every animation is CSS or IntersectionObserver-based; `prefers-reduced-motion: reduce` removes
-entrance animations, hides the hero sheen, and renders revealed content in its final state.
-Content is visible with JavaScript disabled — the observer only *adds* motion.
+## Themes
+
+`public/theme-init.js` applies the stored theme before first paint (external, so the CSP needs no
+hash for it). Dark unless `localStorage['angel-theme']` is `light`.
 
 ## Content Security Policy
 
-`public/_headers` ships a strict CSP (`default-src 'self'`, no `unsafe-inline`). Two build
-settings keep it valid: `build.inlineStylesheets: 'never'` and `vite.build.assetsInlineLimit: 0`
-so Astro never inlines a stylesheet or a script. Do not add inline `style=` attributes or inline
-scripts without updating the policy; `public/theme-init.js` is the only hand-written client file.
+`public/_headers` ships a strict CSP (`default-src 'self'`, no `unsafe-inline`). Astro emits a few
+small inline blocks for the islands; `scripts/csp-hashes.mjs` adds their `sha256` hashes to the
+policy in `dist/_headers` and fails the build on any inline `style=` attribute or `on*=` handler.
+Components set dynamic values through `element.style.setProperty`, which the policy allows.
+`tests/website/policy.spec.ts` loads pages under the built policy and fails on any violation.

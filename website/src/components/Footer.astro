@@ -1,26 +1,28 @@
 ---
+import Mark from './Mark.astro';
 import { nav, ui, href, site, type Lang } from '../i18n/ui';
 import invite from '../data/invite.json';
 import facts from '../data/site.json';
-import markMono from '../assets/brand/angel-mark-mono.svg?raw';
 
 interface Props {
   lang: Lang;
 }
 
 const { lang } = Astro.props;
+const other: Lang = lang === 'ar' ? 'en' : 'ar';
 const year = new Date().getFullYear();
 const product = nav.slice(0, 4);
 const trust = nav.slice(4);
 ---
 <footer class="site-footer">
-  <div class="container">
+  <div class="shell">
     <div class="site-footer__grid">
       <div class="site-footer__brand">
-        <span class="site-footer__mark" aria-hidden="true" set:html={markMono} />
-        <p class="site-footer__name">{site.name[lang]}</p>
-        <p class="site-footer__tagline">{site.tagline[lang]}</p>
-        <a class="btn btn--primary btn--sm" href={invite.invite_url}>{ui.inviteShort[lang]}</a>
+        <a class="brand" href={href(lang)}>
+          <Mark />
+          <span>{site.name[lang]}</span>
+        </a>
+        <p>{ui.footerTagline[lang]}</p>
       </div>
 
       <nav class="site-footer__col" aria-label={ui.footerProduct[lang]}>
@@ -46,11 +48,11 @@ const trust = nav.slice(4);
       <div class="site-footer__col">
         <h2 class="site-footer__heading">{ui.footerRepo[lang]}</h2>
         <ul role="list">
-          <li><a href={facts.repository} rel="noopener">Certainty7/angelbot</a></li>
-          <li><a href={href(lang, 'changelog')}>v{facts.version}</a></li>
+          <li><a href={facts.repository} rel="noopener"><bdi>Certainty7/angelbot</bdi></a></li>
+          <li><a href={href(lang, 'changelog')}><bdi>v{facts.version}</bdi></a></li>
           <li><a href={facts.license_url} rel="noopener">MIT</a></li>
           <li><a href={invite.invite_url}>{ui.inviteShort[lang]}</a></li>
-          <li><a href={href(lang === 'ar' ? 'en' : 'ar')} lang={lang === 'ar' ? 'en' : 'ar'} hreflang={lang === 'ar' ? 'en' : 'ar'}>{ui.language[lang]}</a></li>
+          <li><a href={href(other)} lang={other} hreflang={other}>{ui.language[lang]}</a></li>
         </ul>
       </div>
     </div>

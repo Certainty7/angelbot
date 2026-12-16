@@ -4,7 +4,7 @@
 
 **An Arabic-first Discord bot for community servers.**
 
-[**Website**](https://angel.aetherisnode.cloud/en/) · [العربية](README.ar.md)
+[**Website**](https://angel.aetherisnode.cloud/) · [العربية](README.ar.md)
 
 [![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)](https://www.python.org/) [![discord.py](https://img.shields.io/badge/discord.py-2.7.1-5865F2?logo=discord&logoColor=white)](https://discordpy.readthedocs.io/) [![SQLite](https://img.shields.io/badge/SQLite-FTS5-003B57?logo=sqlite&logoColor=white)](https://www.sqlite.org/fts5.html) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE) [![Release](https://img.shields.io/badge/release-v1.1.3-E9A9B6)](https://github.com/Certainty7/angelbot/releases/tag/v1.1.3) [![CI](https://github.com/Certainty7/angelbot/actions/workflows/checks.yml/badge.svg?branch=master)](https://github.com/Certainty7/angelbot/actions/workflows/checks.yml)
 
@@ -18,7 +18,7 @@
 
 Angel is a lightweight, self-hosted Discord bot that speaks Arabic first. It runs as one Python process with one SQLite database, keeps only the member memory people explicitly pin, and asks for typed in-channel confirmation before irreversible moderation actions.
 
-<p align="center"><a href="https://angel.aetherisnode.cloud/en/"><img src="docs/screenshots/website-home.png" alt="Angel website home page" width="880"></a></p>
+<p align="center"><a href="https://angel.aetherisnode.cloud/"><img src="docs/screenshots/website-home.png" alt="Angel website home page" width="880"></a></p>
 
 ## Features
 
@@ -148,13 +148,13 @@ flowchart LR
 ## Documentation
 
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — system components, request path, and trust boundaries.
-- [docs/COMMANDS.md](docs/COMMANDS.md) — command parameters and permission gates (also on the [website catalogue](https://angel.aetherisnode.cloud/en/commands/)).
+- [docs/COMMANDS.md](docs/COMMANDS.md) — command parameters and permission gates (also on the [website catalogue](https://angel.aetherisnode.cloud/commands/)).
 - [SECURITY.md](SECURITY.md) — security policy and data-handling model.
 - [KNOWN_ISSUES.md](KNOWN_ISSUES.md) — known limitations and platform notes.
 - [CONTRIBUTING.md](CONTRIBUTING.md) — local checks, style, and commit conventions.
 - [docs/README.md](docs/README.md) — full documentation index, including data model, memory, gallery, and ADRs.
 
-<p align="center"><a href="https://angel.aetherisnode.cloud/en/commands/"><img src="docs/screenshots/website-commands.png" alt="Command catalogue on the Angel website" width="880"></a></p>
+<p align="center"><a href="https://angel.aetherisnode.cloud/commands/"><img src="docs/screenshots/website-commands.png" alt="Command catalogue on the Angel website" width="880"></a></p>
 
 ## Testing
 

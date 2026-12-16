@@ -14,7 +14,7 @@ test.describe('command explorer', () => {
 
   test('renders the full catalogue from the generated JSON', async ({ page }) => {
     const errors = trackErrors(page);
-    await open(page, '/commands/');
+    await open(page, '/ar/commands/');
 
     await expect(page.locator('[data-command]')).toHaveCount(total);
     await expect(page.locator('[data-visible]')).toHaveText(String(total));
@@ -26,7 +26,7 @@ test.describe('command explorer', () => {
   });
 
   test('Arabic search normalises letter variants and narrows the list', async ({ page }) => {
-    await open(page, '/commands/');
+    await open(page, '/ar/commands/');
     const search = page.locator('[data-command-search]');
 
     await search.fill('حظر');
@@ -52,7 +52,7 @@ test.describe('command explorer', () => {
   });
 
   test('category filter and search compose, and reset cleanly', async ({ page }) => {
-    await open(page, '/commands/');
+    await open(page, '/ar/commands/');
     const music = page.locator('[data-cat="music"]');
     await music.click();
     await expect(music).toHaveAttribute('aria-pressed', 'true');
@@ -77,7 +77,7 @@ test.describe('command explorer', () => {
   test('rows expand by keyboard, expose permissions, and copy the command', async ({ page }) => {
     const errors = trackErrors(page);
     await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
-    await open(page, '/commands/');
+    await open(page, '/ar/commands/');
 
     const ban = page.locator('[data-command]').filter({
       has: page.locator('code.cmd__name', { hasText: /^\/ban$/ }),
@@ -105,7 +105,7 @@ test.describe('command explorer', () => {
 });
 
 test('the built page never prints administrator as a permission', async ({ page }) => {
-  await open(page, '/commands/');
+  await open(page, '/ar/commands/');
   // `administrator` gates the invoking member; showing it beside kick_members would imply the bot
   // requests it at invite time, which is the opposite of what the permissions page states.
   const text = await page.locator('[data-explorer]').innerText();
@@ -116,7 +116,7 @@ test.describe('owner tools section', () => {
   test.use({ viewport: { width: 1440, height: 1000 } });
 
   test('is a native collapsed group that holds every owner-only command', async ({ page }) => {
-    await open(page, '/commands/');
+    await open(page, '/ar/commands/');
     const group = page.locator('[data-owner-group]');
     await expect(group).toHaveCount(1);
     await expect(group).not.toHaveAttribute('open', '');
@@ -134,7 +134,7 @@ test.describe('owner tools section', () => {
   });
 
   test('searching an owner command opens the group so the hit is visible', async ({ page }) => {
-    await open(page, '/commands/');
+    await open(page, '/ar/commands/');
     const group = page.locator('[data-owner-group]');
     await page.locator('[data-command-search]').fill('sovereign');
     await expect(group).toHaveAttribute('open', '');
@@ -145,11 +145,29 @@ test.describe('owner tools section', () => {
   });
 
   test('the owner filter chip isolates them and the headline states their count', async ({ page }) => {
-    await open(page, '/commands/');
+    await open(page, '/ar/commands/');
     await expect(page.locator('.block-heading')).toContainText(String(total));
     await expect(page.locator('.block-heading')).toContainText(String(ownerCount));
     await page.locator('[data-cat="__owner__"]').click();
     await expect(page.locator('[data-visible]')).toHaveText(String(ownerCount));
     await expect(page.locator('[data-command]:visible')).toHaveCount(ownerCount);
   });
+});
+
+test('the English catalogue uses English labels and copies the same command', async ({ page }) => {
+  const errors = trackErrors(page);
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await open(page, '/commands/');
+  await expect(page.locator('[data-command]')).toHaveCount(total);
+  await expect(page.locator('.block-heading')).toContainText(`${total} commands`);
+  await expect(page.locator('[data-owner-group] .owner-group__summary')).toContainText('Owner-only commands');
+
+  await page.locator('[data-command-search]').fill('ban');
+  const ban = page.locator('[data-command]').filter({ has: page.locator('code.cmd__name', { hasText: /^\/ban$/ }) });
+  await expect(ban).toBeVisible();
+  const copy = ban.locator('[data-copy]');
+  await copy.click();
+  await expect(copy.locator('[data-copy-label]')).toHaveText('Copied');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('/ban');
+  expect(errors).toEqual([]);
 });

@@ -4,7 +4,7 @@
 
 **بوت ديسكورد عربي لسيرفرات المجتمع.**
 
-[**الموقع**](https://angel.aetherisnode.cloud/) · [English](README.md)
+[**الموقع**](https://angel.aetherisnode.cloud/ar/) · [English](README.md)
 
 [![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)](https://www.python.org/) [![discord.py](https://img.shields.io/badge/discord.py-2.7.1-5865F2?logo=discord&logoColor=white)](https://discordpy.readthedocs.io/) [![SQLite](https://img.shields.io/badge/SQLite-FTS5-003B57?logo=sqlite&logoColor=white)](https://www.sqlite.org/fts5.html) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE) [![Release](https://img.shields.io/badge/release-v1.1.3-E9A9B6)](https://github.com/Certainty7/angelbot/releases/tag/v1.1.3) [![CI](https://github.com/Certainty7/angelbot/actions/workflows/checks.yml/badge.svg?branch=master)](https://github.com/Certainty7/angelbot/actions/workflows/checks.yml)
 
@@ -18,7 +18,7 @@
 
 أنجل بوت ديسكورد خفيف يعمل باستضافة ذاتية ويتحدث العربية أولًا. يعمل كعملية بايثون واحدة مع قاعدة SQLite واحدة، ولا يحفظ من ذاكرة الأعضاء إلا ما يثبتونه بأنفسهم، ويطلب تأكيدًا مكتوبًا داخل القناة قبل أي إجراء إشرافي لا رجعة فيه.
 
-<p align="center"><a href="https://angel.aetherisnode.cloud/"><img src="docs/screenshots/website-home.png" alt="الصفحة الرئيسية لموقع أنجل" width="880"></a></p>
+<p align="center"><a href="https://angel.aetherisnode.cloud/ar/"><img src="docs/screenshots/website-home.png" alt="الصفحة الرئيسية لموقع أنجل" width="880"></a></p>
 
 ## المزايا
 
@@ -148,13 +148,13 @@ flowchart LR
 ## الوثائق
 
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — مكونات النظام ومسار الطلب وحدود الثقة.
-- [docs/COMMANDS.md](docs/COMMANDS.md) — معاملات الأوامر وصلاحياتها (وأيضًا في [فهرس الموقع](https://angel.aetherisnode.cloud/commands/)).
+- [docs/COMMANDS.md](docs/COMMANDS.md) — معاملات الأوامر وصلاحياتها (وأيضًا في [فهرس الموقع](https://angel.aetherisnode.cloud/ar/commands/)).
 - [SECURITY.md](SECURITY.md) — سياسة الأمان ونموذج التعامل مع البيانات.
 - [KNOWN_ISSUES.md](KNOWN_ISSUES.md) — القيود المعروفة وملاحظات المنصات.
 - [CONTRIBUTING.md](CONTRIBUTING.md) — الفحوص المحلية والأسلوب وصيغة الإيداع.
 - [docs/README.md](docs/README.md) — فهرس الوثائق الكامل، بما فيه نموذج البيانات والذاكرة والوسائط وسجلات القرارات.
 
-<p align="center"><a href="https://angel.aetherisnode.cloud/commands/"><img src="docs/screenshots/website-commands.png" alt="فهرس الأوامر على موقع أنجل" width="880"></a></p>
+<p align="center"><a href="https://angel.aetherisnode.cloud/ar/commands/"><img src="docs/screenshots/website-commands.png" alt="فهرس الأوامر على موقع أنجل" width="880"></a></p>
 
 ## الاختبار
 
