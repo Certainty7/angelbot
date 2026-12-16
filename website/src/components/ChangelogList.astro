@@ -21,7 +21,11 @@ const releases = changelog.releases;
           <time class="release__date" datetime={release.date}>{release.date}</time>
         </h2>
         <a class="release__link" href={site.release_url} rel="noopener">
-          {lang === 'ar' ? 'الإصدار على GitHub' : 'Release on GitHub'}
+          {lang === 'ar' ? (
+            <>الإصدار على <bdi dir="ltr">GitHub</bdi></>
+          ) : (
+            'Release on GitHub'
+          )}
         </a>
       </header>
 

@@ -31,7 +31,7 @@ try {
     const opaque = size === 180;
     const page = await browser.newPage({ viewport: { width: size, height: size } });
     await page.setContent(
-      `<style>html,body{margin:0;background:${opaque ? '#08090E' : 'transparent'}}svg{display:block;width:${size}px;height:${size}px}</style>${svg}`,
+      `<style>html,body{margin:0;background:${opaque ? '#120E10' : 'transparent'}}svg{display:block;width:${size}px;height:${size}px}</style>${svg}`,
     );
     const name = size >= 192 ? `icon-${size}.png` : `favicon-${size}.png`;
     await page.screenshot({ path: `${out}${name}`, omitBackground: !opaque });

@@ -12,7 +12,7 @@ const { lang } = Astro.props;
 const { seconds, confirm_words: confirmWords, cancel_words: cancelWords } = facts.confirmation;
 // The word lists mix scripts; each word carries its own language so screen readers pronounce it.
 const wordLang = (word: string) => (/[\u0600-\u06FF]/.test(word) ? 'ar' : 'en');
-// The 60-second window drawn as a ring: circumference of r=46 in a 100×100 box.
+// The 60-second window drawn as a crisp geometric arc: circumference of r=46 in a 100×100 box.
 const C = 2 * Math.PI * 46;
 ---
 <section class="section" aria-labelledby="flow-title">
@@ -20,7 +20,7 @@ const C = 2 * Math.PI * 46;
     <div class="flow__ring" aria-hidden="true">
       <svg viewBox="0 0 100 100">
         <circle class="ring-track" cx="50" cy="50" r="46" />
-        <circle class="ring-arc" cx="50" cy="50" r="46" stroke-dasharray={`${(C * 0.72).toFixed(2)} ${C.toFixed(2)}`} transform="rotate(-90 50 50)" />
+        <circle class="ring-arc" cx="50" cy="50" r="46" stroke-linecap="square" stroke-dasharray={`${(C * 0.72).toFixed(2)} ${C.toFixed(2)}`} transform="rotate(-90 50 50)" />
       </svg>
       <div class="flow__count">
         <strong>{seconds}</strong>

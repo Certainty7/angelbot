@@ -18,14 +18,13 @@ function rich(text: string): ReactNode[] {
   );
 }
 
-// The avatar sits on the dark tile of a Discord message in both themes, so the letter stays light.
+// The avatar sits on the dark tile of a Discord message in both themes, so the mark stays light.
 function BotMark() {
-  const { viewBox, halo, letter, bar } = MARK;
   return (
-    <svg viewBox={viewBox} aria-hidden="true" focusable="false">
-      <ellipse className="mark__halo" cx={halo.cx} cy={halo.cy} rx={halo.rx} ry={halo.ry} fill="none" strokeWidth={halo.width} />
-      <path d={letter.d} fill="none" stroke="#EEF0F6" strokeWidth={letter.width} strokeLinecap="round" strokeLinejoin="round" />
-      <path d={bar.d} fill="none" stroke="#EEF0F6" strokeWidth={bar.width} strokeLinecap="round" />
+    <svg className="mark" viewBox={MARK.viewBox} width={24} height={24} aria-hidden="true" focusable="false">
+      <path d={MARK.leftLeg} fill="currentColor" />
+      <path d={MARK.rightLeg} fill="currentColor" />
+      <circle className="mark__dot" cx={MARK.dot.cx} cy={MARK.dot.cy} r={MARK.dot.r} />
     </svg>
   );
 }
@@ -180,13 +179,8 @@ export default function HeroDemo({ copy, dir }: Props) {
 
   return (
     <div className="demo">
-      <span className="shine-border" aria-hidden="true" />
       <div className="demo__bar">
-        <span className="demo__dots" aria-hidden="true">
-          <i />
-          <i />
-          <i />
-        </span>
+        <span className="demo__tag" aria-hidden="true">{copy.liveTag}</span>
         <span className="demo__channel">
           <span aria-hidden="true">#</span>
           {copy.channel}

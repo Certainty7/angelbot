@@ -36,7 +36,7 @@ for (const theme of themes) {
 
       await open(page, '/');
       const body = await page.locator('body').evaluate((element) => getComputedStyle(element).backgroundColor);
-      expect(body).toBe(theme === 'light' ? 'rgb(247, 246, 241)' : 'rgb(8, 9, 14)');
+      expect(body).toBe(theme === 'light' ? 'rgb(247, 243, 238)' : 'rgb(18, 14, 16)');
 
       if (width === 1920) {
         const container = await page.locator('main .shell').first().evaluate((element) => element.getBoundingClientRect().width);
@@ -72,7 +72,7 @@ test('the hero puts the copy first on mobile and beside the preview on desktop',
 // face keeps the page working and quietly drops the identity; a token or copy change moves lines.
 const HEADLINE_LINES: Record<string, Record<number, number>> = {
   '/': { 1024: 3, 1280: 3, 1440: 3 },
-  '/ar/': { 1024: 2, 1280: 3, 1440: 3 },
+  '/ar/': { 1024: 3, 1280: 3, 1440: 3 },
 };
 for (const [path, byWidth] of Object.entries(HEADLINE_LINES)) {
   for (const [width, expected] of Object.entries(byWidth).map(([w, n]) => [Number(w), n])) {
@@ -89,7 +89,7 @@ for (const [path, byWidth] of Object.entries(HEADLINE_LINES)) {
       });
       expect(shape.lines).toBe(expected);
       expect(shape.family).toContain('readex pro');
-      expect(await page.evaluate(() => document.fonts.check('600 56px "Readex Pro"'))).toBe(true);
+      expect(await page.evaluate(() => document.fonts.check('700 56px "Readex Pro"'))).toBe(true);
     });
   }
 }

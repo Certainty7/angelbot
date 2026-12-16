@@ -59,13 +59,13 @@ export const ui = {
     en: 'An Arabic Discord bot that helps run your server and asks before anything it cannot undo.',
   },
   copyright: {
-    ar: 'أنجل. مفتوح المصدر برخصة MIT.',
+    ar: 'أنجل. مفتوح المصدر برخصة `MIT`.',
     en: 'Angel. Open source under the MIT license.',
   },
   browse: { ar: 'تصفّح الأوامر', en: 'Browse the commands' },
   ctaTitle: { ar: 'جرّب أنجل في سيرفرك، أو تصفّح الأوامر أولًا.', en: 'Try Angel on your server, or read the commands first.' },
   ctaBody: {
-    ar: 'رابط الدعوة لا يطلب `administrator`، وكل صلاحية يطلبها مشروحة قبل أن تضيفه.',
+    ar: 'رابط الدعوة لا يطلب صلاحية المسؤول، وكل صلاحية يطلبها مشروحة قبل أن تضيفه.',
     en: 'The invite link does not ask for `administrator`, and every permission it does ask for is explained before you add it.',
   },
   readPermissions: { ar: 'اقرأ الصلاحيات', en: 'Read the permissions' },

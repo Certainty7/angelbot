@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect } from '@playwright/test';
 import { counterpart, open, sitePages, trackErrors } from './helpers';
 
 const ORIGIN = 'https://angel.aetherisnode.cloud';
@@ -215,32 +215,44 @@ test('fast scrolling never leaves a section hidden', async ({ page }) => {
   }
 });
 
-// Each decorative animation, with the pseudo-element that carries it.
-const DECORATIVE_MOTION = [
-  ['.shine-border', '::before'],
-  ['.shiny-text__sweep', null],
-  ['.shiny-text__sweep', '::before'],
-  ['.hero__halo', null],
+// The Editorial Neo-Brutalism redesign is tactile, not perpetual: the old glow animations
+// (halo, release pill, hero checklist, shine border, shiny text) are gone from the DOM.
+const REMOVED_DECOR = [
+  '.hero__halo',
+  '.release-pill',
+  '.hero__note',
+  '.shine-border',
+  '.shiny-text',
+  '.shiny-text__sweep',
 ] as const;
 
-async function animationNames(page: Page) {
-  const names: Record<string, string> = {};
-  for (const [selector, pseudo] of DECORATIVE_MOTION) {
-    names[`${selector}${pseudo ?? ''}`] = await page
-      .locator(selector)
-      .first()
-      .evaluate((element, pseudo) => getComputedStyle(element, pseudo).animationName, pseudo);
-  }
-  return names;
+/** Computed transition durations arrive as a comma-separated list, in `s` or `ms`. */
+function durationsInSeconds(value: string): number[] {
+  return value.split(',').map((part) => {
+    const trimmed = part.trim();
+    const number = Number.parseFloat(trimmed);
+    if (Number.isNaN(number)) return 0;
+    return trimmed.endsWith('ms') ? number / 1000 : number;
+  });
 }
 
 test.describe('default motion', () => {
   test.use({ reducedMotion: 'no-preference' });
 
-  // Control for the reduced-motion test below: each selector must really carry an animation.
-  test('the decorative animations run', async ({ page }) => {
+  test('controls carry a compositor transition and decorative motion is gone', async ({ page }) => {
     await open(page, '/');
-    for (const [name, value] of Object.entries(await animationNames(page))) expect(value, name).not.toBe('none');
+    for (const selector of REMOVED_DECOR) {
+      await expect(page.locator(selector), selector).toHaveCount(0);
+    }
+
+    const button = page.locator('.hero__actions .btn--primary');
+    await expect(button).toBeVisible();
+    const transition = await button.evaluate((element) => {
+      const style = getComputedStyle(element);
+      return { property: style.transitionProperty, duration: style.transitionDuration };
+    });
+    expect(transition.property).toContain('transform');
+    expect(Math.max(...durationsInSeconds(transition.duration))).toBeGreaterThan(0.01);
   });
 });
 
@@ -250,7 +262,23 @@ test.describe('reduced motion', () => {
   test('the hero and below-fold content settle without animation', async ({ page }) => {
     await open(page, '/');
     await expect(page.locator('.hero__title')).toBeVisible();
-    for (const [name, value] of Object.entries(await animationNames(page))) expect(value, name).toBe('none');
+
+    const button = page.locator('.hero__actions .btn--primary');
+    await expect(button).toBeVisible();
+    const buttonMotion = await button.evaluate((element) => {
+      const style = getComputedStyle(element);
+      return { animation: style.animationName, duration: style.transitionDuration };
+    });
+    expect(Math.max(...durationsInSeconds(buttonMotion.duration))).toBeLessThanOrEqual(0.001);
+    expect(buttonMotion.animation).toBe('none');
+
+    for (const selector of ['.hero__title', '.bento .feature']) {
+      const animation = await page
+        .locator(selector)
+        .first()
+        .evaluate((element) => getComputedStyle(element).animationName);
+      expect(animation, selector).toBe('none');
+    }
     await expect(page.locator('.bento .feature').first()).toHaveCSS('opacity', '1');
   });
 });

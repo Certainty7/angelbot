@@ -70,7 +70,7 @@ export const pages: PageDef[] = [
           {
             title: { ar: 'استخراج وسائط', en: 'Media extraction' },
             body: {
-              ar: 'روابط `TikTok` و`X` تُحلّ عبر الواجهات العامة، و`Instagram` يعود بالـ embed أو بشرائح المصدر، و`Reddit` يُعاد كتابته إلى embed. التنزيلات محكومة بالوقت والحجم، والملفات المؤقتة تُحذف بعد الإرسال.',
+              ar: 'روابط `TikTok` و`X` تُحلّ عبر الواجهات العامة، و`Instagram` يعود بالبطاقة المضمّنة أو بشرائح المصدر، و`Reddit` يُعاد كتابته ليعرض بطاقته المضمّنة. التنزيلات محكومة بالوقت والحجم، والملفات المؤقتة تُحذف بعد الإرسال.',
               en: '`TikTok` and `X` links resolve through public interfaces; `Instagram` returns its embed or the source slides, and `Reddit` is rewritten to the embed. Downloads are bounded by time and size, and temporary files are deleted after sending.',
             },
           },
@@ -98,14 +98,14 @@ export const pages: PageDef[] = [
           {
             title: { ar: 'شبكة صادرة محمية', en: 'A guarded outbound network' },
             body: {
-              ar: 'كل طلب خارجي يمر عبر طبقة واحدة ترفض العناوين الخاصة وloopback وبيانات metadata، وتعيد التحقق من كل قفزة إعادة توجيه وعند الاتصال نفسه؛ و`yt-dlp` وFFmpeg مقيّدان بقائمة بروتوكولات.',
+              ar: 'كل طلب خارجي يمر عبر طبقة واحدة ترفض العناوين الخاصة و`loopback` وبيانات `metadata`، وتعيد التحقق من كل قفزة إعادة توجيه وعند الاتصال نفسه؛ و`yt-dlp` و`FFmpeg` مقيّدان بقائمة بروتوكولات.',
               en: 'Every outbound request goes through one layer that rejects private addresses, loopback and cloud metadata, re-checks every redirect hop and the connection itself; `yt-dlp` and FFmpeg are constrained by a protocol allowlist.',
             },
           },
           {
             title: { ar: 'مفتوح المصدر', en: 'Open source' },
             body: {
-              ar: 'الرخصة `MIT`، والنشر عبر Docker أو Windows أو systemd موثّق في المستودع؛ ويمكنك قراءة الشيفرة كاملة قبل إضافة البوت.',
+              ar: 'الرخصة `MIT`، والنشر عبر `Docker` أو `Windows` أو `systemd` موثّق في المستودع؛ ويمكنك قراءة الشيفرة كاملة قبل إضافة البوت.',
               en: 'The license is `MIT`, and Docker, Windows and systemd deployment are documented in the repository; you can read the whole source before adding the bot.',
             },
           },
@@ -138,11 +138,11 @@ export const pages: PageDef[] = [
             en: 'There is no off-server backup yet.',
           },
           {
-            ar: 'فلتر المخرجات طبقة كشف heuristic: يلتقط الحالات الواضحة، ولا يضمن كل صياغة.',
+            ar: 'فلتر المخرجات طبقة كشف تقريبية: يلتقط الحالات الواضحة، ولا يضمن كل صياغة.',
             en: 'The output filter is a heuristic layer: it catches the clear cases, not every phrasing.',
           },
           {
-            ar: 'قد يحتاج تشغيل يوتيوب إلى ملف cookies و`Deno`، ويمكن تعطيل يوتيوب أو الوحدة كاملة من البيئة.',
+            ar: 'قد يحتاج تشغيل يوتيوب إلى ملف تعريف ارتباط و`Deno`، ويمكن تعطيل يوتيوب أو الوحدة كاملة من البيئة.',
             en: 'YouTube playback may need a cookies file and `Deno`; YouTube or the whole cog can be disabled from the environment.',
           },
           {
@@ -199,14 +199,14 @@ export const pages: PageDef[] = [
     h1: { ar: 'ما يطلبه رابط الدعوة، ولماذا.', en: 'What the invite link asks for, and why.' },
     title: { ar: 'الصلاحيات · أنجل', en: 'Permissions · Angel' },
     description: {
-      ar: 'الصلاحيات التي يطلبها رابط دعوة أنجل، كل واحدة مع سببها في الشيفرة. لا administrator.',
+      ar: 'الصلاحيات التي يطلبها رابط دعوة أنجل، كل واحدة مع سببها في الشيفرة. بلا صلاحية المسؤول.',
       en: 'The permissions requested by the Angel invite link, each with the code path that needs it. No administrator.',
     },
     blocks: [
       {
         kind: 'text',
         text: {
-          ar: 'رابط الدعوة يطلب الصلاحيات التي تحتاجها مسارات الشيفرة فقط، لا كل ما تستطيع `Discord` منحه. والماسك محسوب من قائمة الأدوار المطلوبة، لا منسوخ من رابط قديم.',
+          ar: 'رابط الدعوة يطلب الصلاحيات التي تحتاجها مسارات الشيفرة فقط، لا كل ما تستطيع `Discord` منحه. وقناع الصلاحيات محسوب من قائمة الصلاحيات المطلوبة، لا منسوخ من رابط قديم.',
           en: 'The invite link requests only the permissions code paths actually use, not everything `Discord` can grant. The mask is computed from the list of required permissions, not copied from an old link.',
         },
       },
@@ -214,7 +214,7 @@ export const pages: PageDef[] = [
       {
         kind: 'note',
         text: {
-          ar: '`administrator` غير مطلوب عند الإضافة. يظهر في الشيفرة كبوابة على من ينفّذ الأمر، و`Discord` يفحصه على العضو لا على البوت.',
+          ar: 'صلاحية المسؤول غير مطلوبة عند الإضافة. تظهر في الشيفرة كبوابة على من ينفّذ الأمر، و`Discord` يفحصها على العضو لا على البوت.',
           en: '`administrator` is not requested at invite time. It appears in the source as a gate on who may run a command, and `Discord` checks it against the member, not the bot.',
         },
       },
@@ -234,7 +234,7 @@ export const pages: PageDef[] = [
     h1: { ar: 'مسار واحد واضح، من الحدث إلى الرد.', en: 'One clear path, from event to reply.' },
     title: { ar: 'كيف يعمل · أنجل', en: 'How it works · Angel' },
     description: {
-      ar: 'من حدث ديسكورد إلى الموجّه، ثم بوابة الإجراءات أو سلسلة النماذج، ثم فلتر المخرجات، فوق أرشيف SQLite واحد.',
+      ar: 'من حدث ديسكورد إلى الموجّه، ثم بوابة الإجراءات أو سلسلة النماذج، ثم فلتر المخرجات، فوق أرشيف محلي واحد.',
       en: 'From a Discord event to the router, then the action gate or the model chain, then the output filter, all on one SQLite archive.',
     },
     blocks: [
@@ -325,7 +325,7 @@ export const pages: PageDef[] = [
     h1: { ar: 'الحذر الذي لا تراه: فحوص وبوابات.', en: 'The care you don’t see: checks and gates.' },
     title: { ar: 'الأمان · أنجل', en: 'Security · Angel' },
     description: {
-      ar: 'فحوص المالك بمعرّفات ثابتة، وتأكيد صريح للإجراءات المدمّرة، ونطاق أرشيف محدود، وفلتر مخرجات، ومنع shell.',
+      ar: 'فحوص المالك بمعرّفات ثابتة، وتأكيد صريح للإجراءات المدمّرة، ونطاق أرشيف محدود، وفلتر مخرجات، ومنع أوامر الصدفة.',
       en: 'Owner checks on immutable ids, explicit confirmation for destructive actions, a scoped archive, an output filter and no shell.',
     },
     blocks: [
@@ -363,7 +363,7 @@ export const pages: PageDef[] = [
           {
             title: { ar: 'شبكة صادرة محمية', en: 'A guarded outbound network' },
             body: {
-              ar: 'طلبات الوسائط تمر عبر طبقة واحدة: صيغة رابط صارمة، رفض العناوين الخاصة وloopback و`169.254.169.254` وIPv6 المحمّلة، تحقق DNS من كل عنوان، وإعادة تحقق عند الاتصال وعند كل قفزة إعادة توجيه. و`yt-dlp` لا يستقبل هدفًا يبدأ بـ`-`، وFFmpeg مقيّد بقائمة بروتوكولات.',
+              ar: 'طلبات الوسائط تمر عبر طبقة واحدة: صيغة رابط صارمة، رفض العناوين الخاصة و`loopback` و`169.254.169.254` و`IPv6` المحمّلة، تحقق `DNS` من كل عنوان، وإعادة تحقق عند الاتصال وعند كل قفزة إعادة توجيه. و`yt-dlp` لا يستقبل هدفًا يبدأ بـ`-`، و`FFmpeg` مقيّد بقائمة بروتوكولات.',
               en: 'Media requests go through one layer: strict URL syntax, rejection of private addresses, loopback, `169.254.169.254` and wrapped IPv6, DNS validation of every address, and re-checks at connect time and on every redirect hop. `yt-dlp` never receives a target beginning with `-`, and FFmpeg is constrained by a protocol allowlist.',
             },
           },
@@ -377,7 +377,7 @@ export const pages: PageDef[] = [
           {
             title: { ar: 'تنقيح الأسرار', en: 'Secret redaction' },
             body: {
-              ar: 'فلتر المخرجات يحجب رموز Discord وGitHub وBearer ومفاتيح `AIza` و`sk-` وصيغ `TOKEN=...` قبل الإرسال، ويبطل منشنات الرتب و`@everyone`.',
+              ar: 'فلتر المخرجات يحجب رموز `Discord` و`GitHub` و`Bearer` ومفاتيح `AIza` و`sk-` وصيغ `TOKEN=...` قبل الإرسال، ويبطل الإشارات إلى الرتب و`@everyone`.',
               en: 'The output filter redacts Discord, GitHub and Bearer tokens, `AIza`/`sk-` keys and `TOKEN=...` lines before sending, and neutralises role mentions and `@everyone`.',
             },
           },
@@ -389,7 +389,7 @@ export const pages: PageDef[] = [
             },
           },
           {
-            title: { ar: 'لا shell في مسارات التشغيل', en: 'No shell on the runtime paths' },
+            title: { ar: 'بلا أوامر صدفة في مسارات التشغيل', en: 'No shell on the runtime paths' },
             body: {
               ar: 'ترفض بوابة الفحص الثابتة استخدام `create_subprocess_shell` و`os.system` و`os.popen` و`shell=True` في مسارات التشغيل.',
               en: 'The static gate rejects `create_subprocess_shell`, `os.system`, `os.popen` and `shell=True` on runtime paths.',
@@ -405,7 +405,7 @@ export const pages: PageDef[] = [
       {
         kind: 'text',
         text: {
-          ar: 'لا تفتح بلاغًا عامًا. استخدم تقرير الثغرات الخاص في `GitHub` من تبويب Security. وإن لم يكن الزر متاحًا، افتح بلاغًا يقول فقط إن لديك تقريرًا أمنيًا، دون تفاصيل.',
+          ar: 'لا تفتح بلاغًا عامًا. استخدم تقرير الثغرات الخاص في `GitHub` من تبويب الأمان. وإن لم يكن الزر متاحًا، افتح بلاغًا يقول فقط إن لديك تقريرًا أمنيًا، دون تفاصيل.',
           en: 'Do not open a public issue. Use GitHub’s private vulnerability reporting from the Security tab. If the button is unavailable, open an issue that says only that you have a security report, with no details.',
         },
       },
@@ -552,14 +552,14 @@ export const pages: PageDef[] = [
           {
             q: { ar: 'هل تعمل الموسيقى دائمًا؟', en: 'Does music always work?' },
             a: {
-              ar: 'البحث يبدأ من `SoundCloud`. تشغيل يوتيوب يحتاج ملف cookies و`Deno`، ويمكن لمالك البوت تعطيل يوتيوب أو الوحدة كاملة.',
+              ar: 'البحث يبدأ من `SoundCloud`. تشغيل يوتيوب يحتاج ملف تعريف ارتباط و`Deno`، ويمكن لمالك البوت تعطيل يوتيوب أو الوحدة كاملة.',
               en: 'Search starts at `SoundCloud`. YouTube playback needs a cookies file and `Deno`, and the bot owner can disable YouTube or the whole cog.',
             },
           },
           {
             q: { ar: 'هل يتتبّع هذا الموقع زيارتي؟', en: 'Does this website track me?' },
             a: {
-              ar: 'لا. لا تحليلات ولا إعلانات ولا خطوط من CDN خارجي؛ وتفضيل المظهر يُحفظ في متصفحك عبر `localStorage` فقط.',
+              ar: 'لا. لا تحليلات ولا إعلانات ولا خطوط من شبكة توصيل محتوى خارجية؛ وتفضيل المظهر يُحفظ في متصفحك عبر `localStorage` فقط.',
               en: 'No. There are no analytics, no ads and no external CDN fonts; your theme preference is stored in your browser’s `localStorage` only.',
             },
           },
@@ -573,7 +573,7 @@ export const pages: PageDef[] = [
           {
             q: { ar: 'كيف أبلّغ عن ثغرة؟', en: 'How do I report a vulnerability?' },
             a: {
-              ar: 'عبر تقرير الثغرات الخاص في `GitHub` من تبويب Security، لا في بلاغ عام. التفاصيل في سياسة الأمان.',
+              ar: 'عبر تقرير الثغرات الخاص في `GitHub` من تبويب الأمان، لا في بلاغ عام. التفاصيل في سياسة الأمان.',
               en: 'Through GitHub’s private vulnerability reporting on the Security tab, never a public issue. Details are in the security policy.',
             },
           },
@@ -603,7 +603,7 @@ export const pages: PageDef[] = [
       { kind: 'changelog' },
       {
         kind: 'link',
-        label: { ar: 'كل الإصدارات على GitHub', en: 'All releases on GitHub' },
+        label: { ar: 'كل الإصدارات المنشورة', en: 'All releases on GitHub' },
         href: 'https://github.com/Certainty7/angelbot/releases',
       },
       {

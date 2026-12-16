@@ -1,7 +1,7 @@
 ---
 /**
- * The Angel mark: a halo of warm light over a geometric "A". The halo takes the theme's gold,
- * the letter takes the text colour, so one inline SVG serves both themes with no extra request.
+ * The Angel mark: a crisp geometric "A" with a rose dot at its centre. The legs take the text
+ * colour via `currentColor`; the dot is styled in global.css via `.mark__dot`.
  * Standalone copies (favicon, icons, share cards) live in src/assets/brand/.
  */
 import { MARK } from '../lib/mark';
@@ -12,7 +12,7 @@ interface Props {
 const { size = 34, class: className } = Astro.props;
 ---
 <svg class:list={['mark', className]} viewBox={MARK.viewBox} width={size} height={size} aria-hidden="true" focusable="false">
-  <ellipse class="mark__halo" cx={MARK.halo.cx} cy={MARK.halo.cy} rx={MARK.halo.rx} ry={MARK.halo.ry} fill="none" stroke-width={MARK.halo.width} />
-  <path d={MARK.letter.d} fill="none" stroke="currentColor" stroke-width={MARK.letter.width} stroke-linecap="round" stroke-linejoin="round" />
-  <path d={MARK.bar.d} fill="none" stroke="currentColor" stroke-width={MARK.bar.width} stroke-linecap="round" />
+  <path d={MARK.leftLeg} fill="currentColor" />
+  <path d={MARK.rightLeg} fill="currentColor" />
+  <circle class="mark__dot" cx={MARK.dot.cx} cy={MARK.dot.cy} r={MARK.dot.r} />
 </svg>

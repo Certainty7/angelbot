@@ -45,8 +45,8 @@ const xDefault = lang === 'en' ? canonical : alternate;
 const ogImage = new URL(lang === 'ar' ? '/og-image-ar.png' : '/og-image-en.png', site.origin).href;
 const ogAlt =
   lang === 'ar'
-    ? 'شعار أنجل: هالة ذهبية فوق حرف A، مع عبارة «بوت ديسكورد عربي يستأذنك قبل أن ينفّذ»'
-    : 'The Angel mark, a gold halo over the letter A, with the line “The Arabic Discord bot that asks before it acts”';
+    ? 'شعار أنجل: حرف A هندسي تتوسطه نقطة وردية، مع عبارة «بوت ديسكورد عربي يستأذنك قبل أن ينفّذ»'
+    : 'The Angel mark, a geometric letter A with a centered rose dot, with the line “The Arabic Discord bot that asks before it acts”';
 ---
 <!doctype html>
 <html lang={lang} dir={dir} data-theme="dark">
@@ -93,7 +93,7 @@ const ogAlt =
     <link rel="apple-touch-icon" href="/favicon-180.png" />
     {/* One manifest per locale, so an installed Arabic site opens /ar/ with Arabic metadata. */}
     <link rel="manifest" href={lang === 'ar' ? '/ar/site.webmanifest' : '/site.webmanifest'} />
-    <meta name="theme-color" content="#08090E" data-theme-color data-dark="#08090E" data-light="#F7F6F1" />
+    <meta name="theme-color" content="#120E10" data-theme-color data-dark="#120E10" data-light="#F7F3EE" />
     <meta name="color-scheme" content="dark light" />
 
     {/* One variable family covers both scripts. English pages preload only Latin: their Arabic text

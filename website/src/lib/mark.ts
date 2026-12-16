@@ -1,12 +1,11 @@
 /**
- * Geometry of the Angel mark on a 64-unit square, shared by the Astro `Mark` and the React preview
- * so the two can't drift. The standalone copies in src/assets/brand/ are separate files for the
- * rasteriser and the favicon. Colours come from CSS (`.mark__halo` uses `--halo`, the strokes use
- * currentColor), so each theme sets them in one place.
+ * Geometry of the Angel mark: a geometric "A" split into two mirrored legs with a rose dot in the
+ * centre, shared by the Astro `Mark` and the React preview so the two can't drift. The standalone
+ * copies in src/assets/brand/ are separate files for the rasteriser and the favicon.
  */
 export const MARK = {
-  viewBox: '0 0 64 64',
-  halo: { cx: 32, cy: 12.5, rx: 14.5, ry: 4.6, width: 3.4 },
-  letter: { d: 'M14.5 54 32 23.5 49.5 54', width: 6.2 },
-  bar: { d: 'M23.4 43.2h17.2', width: 5 },
+  viewBox: '-4 -4 104 104',
+  leftLeg: 'M 45.20 8.00 L 48.00 8.00 L 33.00 88.00 L 8.00 88.00 Z',
+  rightLeg: 'M 50.80 8.00 L 48.00 8.00 L 63.00 88.00 L 88.00 88.00 Z',
+  dot: { cx: 48, cy: 50, r: 7.5 },
 } as const;

@@ -1,6 +1,5 @@
 ---
 import { Archive, ShieldCheck, Link2, Users, Pin, Music, ArrowRight } from 'lucide-react';
-import SpotlightCard from './SpotlightCard';
 import { features, type Feature } from '../i18n/home';
 import { href, type Lang } from '../i18n/ui';
 import { inline } from '../lib/inline';
@@ -11,8 +10,9 @@ interface Props {
 const { lang } = Astro.props;
 
 const ICONS = { archive: Archive, confirm: ShieldCheck, media: Link2, community: Users, memory: Pin, music: Music } satisfies Record<Feature['icon'], unknown>;
-// Bento layout after Magic UI's "Bento Grid" (magicui.design, MIT), rebuilt as CSS grid in global.css.
+// Bento layout after Magic UI's "Bento Grid" (magicui.design, MIT), rebuilt as static CSS grid cards.
 ---
+
 <section class="section" aria-labelledby="features-title">
   <div class="shell">
     <div class="section__head">
@@ -24,13 +24,16 @@ const ICONS = { archive: Archive, confirm: ShieldCheck, media: Link2, community:
       {features.items.map((item, index) => {
         const Icon = ICONS[item.icon];
         return (
-          <SpotlightCard client:visible className={`bento__cell bento__cell--${index + 1}`}>
+          <div class:list={['spot-card', 'bento__cell', `bento__cell--${index + 1}`]}>
             <article class="feature" id={`feature-${item.id}`}>
-              <span class={index % 3 === 1 ? 'feature__icon feature__icon--dawn' : 'feature__icon'} aria-hidden="true"><Icon /></span>
+              <div class="feature__top">
+                <span class={index % 3 === 1 ? 'feature__icon feature__icon--dawn' : 'feature__icon'} aria-hidden="true"><Icon /></span>
+                <span class="feature__index num" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
+              </div>
               <h3 class="feature__title">{item.title[lang]}</h3>
               <p class="feature__body" set:html={inline(item.body[lang])} />
             </article>
-          </SpotlightCard>
+          </div>
         );
       })}
     </div>

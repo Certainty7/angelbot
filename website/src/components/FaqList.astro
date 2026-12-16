@@ -10,9 +10,10 @@ interface Props {
 const { items, lang } = Astro.props;
 ---
 <div class="faq">
-  {items.map((item) => (
+  {items.map((item, i) => (
     <details class="faq__item">
       <summary class="faq__summary">
+        <span class="faq__num num" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
         <span class="faq__q">{item.q[lang]}</span>
         <span class="faq__icon" aria-hidden="true"></span>
       </summary>

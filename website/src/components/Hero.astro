@@ -1,35 +1,21 @@
 ---
-import { ArrowRight, Check } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import HeroDemo from './HeroDemo';
-import HeroGrid from './HeroGrid';
 import { hero, demo } from '../i18n/home';
 import { ui, href, type Lang } from '../i18n/ui';
 import { inline } from '../lib/inline';
 import invite from '../data/invite.json';
-import facts from '../data/site.json';
 
 interface Props {
   lang: Lang;
 }
 const { lang } = Astro.props;
-const release = facts.latest_release;
-const points = [hero.points.noAdmin, hero.points.license, hero.points.generated];
 ---
 <section class="hero" data-hero aria-labelledby="hero-title">
-  <div class="hero__bg" aria-hidden="true"></div>
-  <div class="hero__grid-bg" aria-hidden="true">
-    <HeroGrid client:media="(hover: hover) and (pointer: fine)" />
-  </div>
-  <div class="hero__halo" aria-hidden="true"></div>
-
   <div class="shell hero__layout">
     <div class="hero__copy">
-      <a class="release-pill" href={href(lang, 'changelog')}>
-        <span class="release-pill__tag" dir="ltr">v{release.version}</span>
-        <span class="release-pill__text shiny-text">{ui.whatsNew[lang]}<span class="shiny-text__sweep" aria-hidden="true" data-text={ui.whatsNew[lang]}></span></span>
-        <ArrowRight aria-hidden="true" />
-      </a>
-      <h1 class="display hero__title" id="hero-title">{hero.title[lang]}</h1>
+      {/* hero.title may carry a <span class="accent"> highlight from home.ts. */}
+      <h1 class="display hero__title" id="hero-title" set:html={hero.title[lang]} />
       <p class="lede" set:html={inline(hero.lede[lang])} />
       <div class="hero__actions">
         <a class="btn btn--primary" href={invite.invite_url}>{ui.invite[lang]}</a>
@@ -38,11 +24,6 @@ const points = [hero.points.noAdmin, hero.points.license, hero.points.generated]
           <ArrowRight className="icon-flip" aria-hidden="true" />
         </a>
       </div>
-      <ul class="hero__note" role="list">
-        {points.map((point) => (
-          <li><Check aria-hidden="true" />{point[lang]}</li>
-        ))}
-      </ul>
     </div>
 
     <HeroDemo client:idle copy={demo[lang]} dir={lang === 'ar' ? 'rtl' : 'ltr'} />

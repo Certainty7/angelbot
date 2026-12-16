@@ -9,14 +9,17 @@ import type { Lang, Loc } from './ui';
  */
 
 export const hero = {
-  title: { ar: 'بوت ديسكورد عربي يستأذنك قبل أن ينفّذ.', en: 'The Arabic Discord bot that asks before it acts.' },
+  title: {
+    ar: 'بوت ديسكورد عربي يستأذنك <span class="accent">قبل أن ينفّذ.</span>',
+    en: 'The Arabic Discord bot that asks <span class="accent">before it acts.</span>',
+  },
   lede: {
-    ar: 'يتحدث أنجل بالعربية، ويحفظ أرشيفًا لسيرفرك يمكنك البحث فيه، ويعرض محتوى روابط `TikTok` و`X` و`Instagram` و`Reddit` داخل القناة مباشرة، ومعه أدوات المجتمع التي تستخدمها أصلًا. اطلب منه في المحادثة حظر عضو، فيجهّز الإجراء وينتظر أن تكتب «تأكيد».',
-    en: 'Angel talks in Arabic, keeps a searchable archive of your server, plays `TikTok`, `X`, `Instagram` and `Reddit` links right in the channel, and brings the community tools you already use. Ask it in chat to ban someone and it prepares the action, then waits for you to type “confirm”.',
+    ar: 'أوامر إشراف ومجتمع بالعربية على ديسكورد، وتأكيد خلال 60 ثانية قبل أي إجراء مدمّر. ولا يطلب صلاحية المسؤول.',
+    en: 'Arabic moderation and community commands on Discord, with 60 seconds to confirm anything destructive. It never asks for Administrator.',
   },
   points: {
-    noAdmin: { ar: 'لا يطلب صلاحية administrator', en: 'Never asks for administrator' },
-    license: { ar: 'مفتوح المصدر برخصة MIT', en: 'Open source, MIT licensed' },
+    noAdmin: { ar: 'لا يطلب صلاحية المسؤول', en: 'Never asks for Administrator' },
+    license: { ar: 'مفتوح المصدر برخصة إم آي تي', en: 'Open source, MIT licensed' },
     generated: { ar: 'قائمة الأوامر مولّدة من الشيفرة', en: 'Command list generated from the code' },
   },
 } satisfies Record<string, Loc | Record<string, Loc>>;
@@ -48,6 +51,7 @@ export type DemoCopy = {
   tablist: string;
   answer: string;
   replay: string;
+  liveTag: string;
   foot: string;
   scenarios: Scenario[];
 };
@@ -64,6 +68,7 @@ const ar: DemoCopy = {
   tablist: 'أمثلة على ردود أنجل',
   answer: 'ردّ لينا:',
   replay: 'أعد المثال',
+  liveTag: 'مباشر',
   foot: 'محادثة توضيحية: الردود بنص أنجل الحرفي، أما الأسماء والأرقام فأمثلة.',
   scenarios: [
     {
@@ -91,8 +96,8 @@ const ar: DemoCopy = {
         fields: [
           { name: 'الترتيب', value: '#3' },
           { name: 'المستوى', value: 'Lv.12' },
-          { name: 'الخبرة (XP)', value: '1840 / 2100' },
-          { name: '🌟 السمعة (Rep)', value: '+27' },
+          { name: 'الخبرة', value: '1840 / 2100' },
+          { name: '🌟 السمعة', value: '+27' },
           { name: '💬 الرسائل', value: '912' },
         ],
       },
@@ -136,6 +141,7 @@ const en: DemoCopy = {
   tablist: 'Examples of Angel replies',
   answer: 'Lina replies:',
   replay: 'Replay',
+  liveTag: 'LIVE',
   foot: 'Example conversation. Angel replies in Arabic; the replies here are translated, and the names and numbers are examples.',
   scenarios: [
     {
@@ -231,7 +237,7 @@ export const features = {
       icon: 'archive',
       title: { ar: 'أرشيف تبحث فيه', en: 'An archive you can search' },
       body: {
-        ar: 'كل رسالة يراها أنجل في قناة يقرؤها تُفهرس بـ `SQLite FTS5`. ولا يعيد البحث إلا ما يحق للسائل قراءته، والرسائل الخاصة خارج أرشيف السيرفر.',
+        ar: 'كل رسالة يراها أنجل في قناة يقرؤها تُفهرس عبر `SQLite FTS5`. ولا يعيد البحث إلا ما يحق للسائل قراءته، والرسائل الخاصة خارج أرشيف السيرفر.',
         en: 'Every message Angel sees in a channel it can read is indexed with `SQLite FTS5`. Search only returns what the person asking may read, and DMs stay out of the server archive.',
       },
     },
@@ -249,7 +255,7 @@ export const features = {
       icon: 'media',
       title: { ar: 'الروابط تُعرض في مكانها', en: 'Links that play in place' },
       body: {
-        ar: 'فيديو `TikTok` و`X` يصل ملفًا إلى القناة، و`Instagram` يعود بالمعاينة أو بصور المنشور، وروابط `Reddit` تُعاد كتابتها لتظهر معاينتها. للتنزيل حدود للوقت والحجم، والملفات المؤقتة تُحذف بعد الإرسال.',
+        ar: 'مقاطع `TikTok` ومنصة `X` تصل ملفًا إلى القناة، وروابط `Instagram` تعود بالمعاينة أو بصور المنشور، وروابط `Reddit` تُعاد كتابتها لتظهر معاينتها. للتنزيل حدود للوقت والحجم، والملفات المؤقتة تُحذف بعد الإرسال.',
         en: '`TikTok` and `X` videos arrive as files, `Instagram` comes back as its embed or the post’s images, and `Reddit` links are rewritten so the preview shows. Downloads have time and size limits, and temporary files are deleted after sending.',
       },
     },
@@ -258,7 +264,7 @@ export const features = {
       icon: 'community',
       title: { ar: 'أدوات المجتمع', en: 'Community tools' },
       body: {
-        ar: 'نقاط `XP` ورتب وسمعة، وسحوبات وتذاكر واستطلاعات، و`AFK` و`snipe` وردود تلقائية ورسائل مثبتة و`autorole`.',
+        ar: 'نقاط خبرة ورتب وسمعة، وسحوبات وتذاكر واستطلاعات، وحالة الغياب، واسترجاع آخر رسالة محذوفة، وردود تلقائية ورسائل مثبّتة ورتب تلقائية.',
         en: '`XP`, ranks and reputation, giveaways, tickets and polls, plus `AFK`, `snipe`, auto-replies, sticky messages and `autorole`.',
       },
     },
@@ -267,7 +273,7 @@ export const features = {
       icon: 'memory',
       title: { ar: 'ذاكرة تكتبها بنفسك', en: 'Memory you write yourself' },
       body: {
-        ar: 'ثبّت تفضيلاتك بـ `/memory pin` ليتذكرها أنجل في كل محادثة، واحذفها متى شئت.',
+        ar: 'ثبّت تفضيلاتك بأمر `/memory pin` ليتذكرها أنجل في كل محادثة، واحذفها متى شئت.',
         en: 'Pin your preferences with `/memory pin` and Angel keeps them in every conversation. Remove them whenever you like.',
       },
     },
@@ -276,7 +282,7 @@ export const features = {
       icon: 'music',
       title: { ar: 'موسيقى عند الحاجة', en: 'Music, if you want it' },
       body: {
-        ar: '`/play` و`/skip` و`/queue` و`/playlist`، والبحث يبدأ من `SoundCloud`. ويمكن إيقاف الوحدة بالكامل.',
+        ar: 'أوامر `/play` و `/skip` و `/queue` و `/playlist`، والبحث يبدأ من `SoundCloud`. ويمكن إيقاف الوحدة بالكامل.',
         en: '`/play`, `/skip`, `/queue` and `/playlist`, with search starting at `SoundCloud`. The whole module can be turned off.',
       },
     },
@@ -331,7 +337,7 @@ export const trust = {
   items: [
     {
       icon: 'key',
-      title: { ar: 'بلا `administrator`', en: 'No administrator' },
+      title: { ar: 'بلا صلاحية المسؤول', en: 'No administrator' },
       body: {
         ar: 'رابط الدعوة يطلب الصلاحيات التي تستخدمها الشيفرة فقط، وكل واحدة مشروحة بسببها.',
         en: 'The invite asks only for permissions the code uses, each one listed with its reason.',
@@ -374,7 +380,7 @@ export const meta = {
     en: 'Angel: the Arabic Discord bot that asks before it acts',
   },
   description: {
-    ar: 'بوت ديسكورد عربي مفتوح المصدر: أرشيف قابل للبحث، وروابط تيك توك وX وإنستغرام وريديت تُعرض داخل القناة، وأدوات مجتمع، وتأكيد قبل أي إجراء خطير.',
+    ar: 'بوت ديسكورد عربي مفتوح المصدر: أرشيف قابل للبحث، وروابط تيك توك وإكس وإنستغرام وريديت تُعرض داخل القناة، وأدوات مجتمع، وتأكيد قبل أي إجراء خطير.',
     en: 'An open-source Arabic Discord bot: a searchable archive, TikTok, X, Instagram and Reddit links shown right in the channel, community tools, and a confirmation step before any risky action.',
   },
 };
