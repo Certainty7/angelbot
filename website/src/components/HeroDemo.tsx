@@ -23,7 +23,7 @@ function BotMark() {
   const { viewBox, halo, letter, bar } = MARK;
   return (
     <svg viewBox={viewBox} aria-hidden="true" focusable="false">
-      <ellipse className="mark__halo" cx={halo.cx} cy={halo.cy} rx={halo.rx} ry={halo.ry} fill="none" stroke={halo.stroke} strokeWidth={halo.width} />
+      <ellipse className="mark__halo" cx={halo.cx} cy={halo.cy} rx={halo.rx} ry={halo.ry} fill="none" strokeWidth={halo.width} />
       <path d={letter.d} fill="none" stroke="#EEF0F6" strokeWidth={letter.width} strokeLinecap="round" strokeLinejoin="round" />
       <path d={bar.d} fill="none" stroke="#EEF0F6" strokeWidth={bar.width} strokeLinecap="round" />
     </svg>

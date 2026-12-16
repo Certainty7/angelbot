@@ -27,21 +27,22 @@ const problems = [];
 
 for (const file of htmlFiles(dist)) {
   const html = readFileSync(file, 'utf8');
-  // End tags may carry whitespace or junk before '>' (`</script >`); HTML still closes the element there.
-  for (const [, attrs, body] of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\b[^>]*>/gi)) {
+  // One pass over the file: a script or style element (whole, so `a<b ...>` inside it is never read
+  // as a tag), or any other start tag. End tags may carry whitespace or junk before '>' (`</script >`);
+  // HTML still closes the element there.
+  const blocks = /<(script|style)\b([^>]*)>([\s\S]*?)<\/\1\b[^>]*>|<[a-z][^>]*>/gi;
+  for (const [whole, element, attrs = '', body] of html.matchAll(blocks)) {
+    const tag = element ? `<${element}${attrs}>` : whole;
+    if (/\sstyle\s*=/i.test(tag)) problems.push(`${file}: style attribute in ${tag.slice(0, 80)}`);
+    if (/\son[a-z]+\s*=/i.test(tag)) problems.push(`${file}: inline event handler in ${tag.slice(0, 80)}`);
+    if (!element) continue;
+    if (element.toLowerCase() === 'style') {
+      styles.add(sha(body));
+      continue;
+    }
     if (/\bsrc\s*=/i.test(attrs)) continue;
     if (/\btype\s*=\s*["']?application\/(ld\+)?json\b/i.test(attrs)) continue;
     scripts.add(sha(body));
-  }
-  for (const [, body] of html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style\b[^>]*>/gi)) styles.add(sha(body));
-  // Attributes only: look inside tags, not in text. Script and style bodies go first, so code such as
-  // `a<b ...>` inside them is never read as a tag.
-  const markup = html
-    .replace(/<script\b[^>]*>[\s\S]*?<\/script\b[^>]*>/gi, '')
-    .replace(/<style\b[^>]*>[\s\S]*?<\/style\b[^>]*>/gi, '');
-  for (const [tag] of markup.matchAll(/<[a-z][^>]*>/gi)) {
-    if (/\sstyle\s*=/i.test(tag)) problems.push(`${file}: style attribute in ${tag.slice(0, 80)}`);
-    if (/\son[a-z]+\s*=/i.test(tag)) problems.push(`${file}: inline event handler in ${tag.slice(0, 80)}`);
   }
 }
 

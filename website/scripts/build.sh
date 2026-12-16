@@ -66,6 +66,10 @@ grep -Eq '^/en/\*[[:space:]]+/:splat[[:space:]]+301' "$DIST/_redirects" \
   || die "$DIST/_redirects has no /en/* rule: old English deep links would break"
 grep -Eq "script-src 'self'( 'sha256-[A-Za-z0-9+/=]+')+" "$DIST/_headers" \
   || die "$DIST/_headers has no script-src hashes: the islands would be blocked"
+if grep -rqi --include='*.html' '<style' "$DIST"; then
+  grep -Eq "style-src 'self'( 'sha256-[A-Za-z0-9+/=]+')+" "$DIST/_headers" \
+    || die "$DIST/_headers has no style-src hashes: the inline styles would be blocked"
+fi
 
 files=$(find "$DIST" -type f | wc -l | tr -d ' ')
 [ "$files" -le 20000 ] || die "$files files exceeds the Cloudflare Pages limit of 20,000"

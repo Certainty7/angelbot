@@ -12,7 +12,7 @@ interface Props {
 const { size = 34, class: className } = Astro.props;
 ---
 <svg class:list={['mark', className]} viewBox={MARK.viewBox} width={size} height={size} aria-hidden="true" focusable="false">
-  <ellipse class="mark__halo" cx={MARK.halo.cx} cy={MARK.halo.cy} rx={MARK.halo.rx} ry={MARK.halo.ry} fill="none" stroke={MARK.halo.stroke} stroke-width={MARK.halo.width} />
+  <ellipse class="mark__halo" cx={MARK.halo.cx} cy={MARK.halo.cy} rx={MARK.halo.rx} ry={MARK.halo.ry} fill="none" stroke-width={MARK.halo.width} />
   <path d={MARK.letter.d} fill="none" stroke="currentColor" stroke-width={MARK.letter.width} stroke-linecap="round" stroke-linejoin="round" />
   <path d={MARK.bar.d} fill="none" stroke="currentColor" stroke-width={MARK.bar.width} stroke-linecap="round" />
 </svg>
