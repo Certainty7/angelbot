@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import { counterpart, open, sitePages, trackErrors } from './helpers';
 
 const ORIGIN = 'https://angel.aetherisnode.cloud';
@@ -215,26 +215,42 @@ test('fast scrolling never leaves a section hidden', async ({ page }) => {
   }
 });
 
+// Each decorative animation, with the pseudo-element that carries it.
+const DECORATIVE_MOTION = [
+  ['.shine-border', '::before'],
+  ['.shiny-text__sweep', null],
+  ['.shiny-text__sweep', '::before'],
+  ['.hero__halo', null],
+] as const;
+
+async function animationNames(page: Page) {
+  const names: Record<string, string> = {};
+  for (const [selector, pseudo] of DECORATIVE_MOTION) {
+    names[`${selector}${pseudo ?? ''}`] = await page
+      .locator(selector)
+      .first()
+      .evaluate((element, pseudo) => getComputedStyle(element, pseudo).animationName, pseudo);
+  }
+  return names;
+}
+
+test.describe('default motion', () => {
+  test.use({ reducedMotion: 'no-preference' });
+
+  // Control for the reduced-motion test below: each selector must really carry an animation.
+  test('the decorative animations run', async ({ page }) => {
+    await open(page, '/');
+    for (const [name, value] of Object.entries(await animationNames(page))) expect(value, name).not.toBe('none');
+  });
+});
+
 test.describe('reduced motion', () => {
   test.use({ reducedMotion: 'reduce' });
 
   test('the hero and below-fold content settle without animation', async ({ page }) => {
     await open(page, '/');
     await expect(page.locator('.hero__title')).toBeVisible();
-    for (const [selector, pseudo] of [
-      ['.shine-border', '::before'],
-      ['.shiny-text__sweep', null],
-      ['.shiny-text__bright', null],
-      ['.hero__halo', null],
-    ] as const) {
-      expect(
-        await page
-          .locator(selector)
-          .first()
-          .evaluate((element, pseudo) => getComputedStyle(element, pseudo).animationName, pseudo),
-        `${selector}${pseudo ?? ''}`,
-      ).toBe('none');
-    }
+    for (const [name, value] of Object.entries(await animationNames(page))) expect(value, name).toBe('none');
     await expect(page.locator('.bento .feature').first()).toHaveCSS('opacity', '1');
   });
 });

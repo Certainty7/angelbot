@@ -681,7 +681,9 @@
      with `background-position` through `background-clip: text`, which repaints on every frame.
      Here a bright copy of the text sits behind a gradient window: the window slides one way and
      the copy slides back by the same amount, so the copy stays on top of the muted text and only
-     `transform` changes. At rest the window is off to the side and nothing shows. */
+     `transform` changes. At rest the window is off to the side and nothing shows. The copy is
+     generated content (`data-text`), so the label exists once in the markup for find, selection
+     and copy. */
   .shiny-text {
     position: relative;
     color: var(--fg-muted);
@@ -698,7 +700,8 @@
     mask-repeat: no-repeat;
     transform: translateX(-100%);
   }
-  .shiny-text__bright {
+  .shiny-text__sweep::before {
+    content: attr(data-text);
     display: block;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -1812,6 +1815,15 @@
   .cmd__chevron {
     grid-column: 5;
   }
+  /* Context-menu rows have no copy button, so they drop its column. */
+  @media (min-width: 760px) {
+    .cmd--no-copy .cmd__summary {
+      grid-template-columns: 36px minmax(0, 1fr) auto 20px;
+    }
+    .cmd--no-copy .cmd__chevron {
+      grid-column: 4;
+    }
+  }
   .cmd__copy {
     position: absolute;
     /* 16px padding + 20px chevron + 14px gap */
@@ -2200,7 +2212,7 @@
   .shiny-text__sweep {
     animation: shiny-sweep 8s infinite;
   }
-  .shiny-text__bright {
+  .shiny-text__sweep::before {
     animation: shiny-counter 8s infinite;
   }
   .hero__halo {
