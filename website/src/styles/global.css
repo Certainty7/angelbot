@@ -1015,14 +1015,6 @@
     color: var(--fg-muted);
     font-size: 0.95rem;
   }
-  .feature__tags {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    margin: 6px 0 0;
-    padding: 0;
-    list-style: none;
-  }
 
   /* confirmation flow */
   .flow {

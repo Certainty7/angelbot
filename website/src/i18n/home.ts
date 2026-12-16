@@ -59,14 +59,14 @@ export type DemoCopy = {
 /* Arabic strings below are copied from the bot source; English ones are faithful translations. */
 const ar: DemoCopy = {
   channel: 'العام',
-  member: 'لينا',
+  member: 'Lina',
   bot: 'Angel',
-  app: 'تطبيق',
+  app: 'APP',
   today: 'اليوم',
   used: 'استخدمت',
   onlyYou: 'أنت فقط من يرى هذه الرسالة',
   tablist: 'أمثلة على ردود أنجل',
-  answer: 'ردّ لينا:',
+  answer: 'ردّ Lina:',
   replay: 'أعد المثال',
   liveTag: 'مباشر',
   foot: 'محادثة توضيحية: الردود بنص أنجل الحرفي، أما الأسماء والأرقام فأمثلة.',
@@ -92,7 +92,7 @@ const ar: DemoCopy = {
       slash: { name: 'rank' },
       reply: {
         kind: 'embed',
-        title: '🏆 بطاقة لينا',
+        title: '🏆 بطاقة Lina',
         fields: [
           { name: 'الترتيب', value: '#3' },
           { name: 'المستوى', value: 'Lv.12' },

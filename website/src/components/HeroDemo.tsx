@@ -32,10 +32,10 @@ function BotMark() {
 function MemberLine({ copy, children, fresh }: { copy: DemoCopy; children: ReactNode; fresh?: boolean }) {
   return (
     <div className="msg" data-new={fresh ? '' : undefined}>
-      <span className="msg__avatar" aria-hidden="true">{copy.member.slice(0, 1)}</span>
+      <span className="msg__avatar" aria-hidden="true" dir="ltr">{copy.member.slice(0, 1)}</span>
       <div>
         <p className="msg__head">
-          <span className="msg__name">{copy.member}</span>
+          <span className="msg__name" dir="ltr">{copy.member}</span>
           <span className="msg__meta">{copy.today}</span>
         </p>
         {children}
@@ -52,8 +52,8 @@ function BotLine({ copy, reply, fresh }: { copy: DemoCopy; reply: Reply; fresh?:
       </span>
       <div>
         <p className="msg__head">
-          <span className="msg__name">{copy.bot}</span>
-          <span className="msg__app">{copy.app}</span>
+          <span className="msg__name" dir="ltr">{copy.bot}</span>
+          <span className="msg__app" dir="ltr">{copy.app}</span>
           <span className="msg__meta">{copy.today}</span>
         </p>
         {reply.kind === 'embed' ? (
