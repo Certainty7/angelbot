@@ -6,7 +6,7 @@ export const permissionNotesAr: Record<string, string> = {
   attach_files: 'ردود `GIF` والصور والوسائط تُرسل ملفات مرفقة',
   add_reactions: 'خيارات الاستطلاع والسحوبات تفاعلات',
   read_message_history: 'التلخيص وفهرسة القواعد تقرأ تاريخ القناة',
-  manage_messages: '`/purge` وحذف الرسائل في مسارات التحكم',
+  manage_messages: '`/purge` وحذف الرسائل في أوامر الإدارة',
   manage_roles: 'منح الرتب وسحبها وإنشاؤها (التعيين التلقائي للرتب، ورتب التفاعل)',
   manage_channels: 'الوضع البطيء والقفل والفتح وإنشاء القنوات',
   manage_nicknames: 'تغيير الألقاب بطلب من الأعضاء',

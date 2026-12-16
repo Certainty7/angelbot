@@ -14,13 +14,13 @@ export const hero = {
     en: 'The Arabic Discord bot that asks <span class="accent">before it acts.</span>',
   },
   lede: {
-    ar: 'أوامر إشراف ومجتمع بالعربية على ديسكورد، وتأكيد خلال 60 ثانية قبل أي إجراء مدمّر. ولا يطلب صلاحية المسؤول.',
+    ar: 'أوامر إدارة وتفاعل بالعربية لسيرفرك على ديسكورد، مع مهلة 60 ثانية للتأكيد قبل أي إجراء حساس، وبدون صلاحية المسؤول.',
     en: 'Arabic moderation and community commands on Discord, with 60 seconds to confirm anything destructive. It never asks for Administrator.',
   },
   points: {
     noAdmin: { ar: 'لا يطلب صلاحية المسؤول', en: 'Never asks for Administrator' },
-    license: { ar: 'مفتوح المصدر برخصة إم آي تي', en: 'Open source, MIT licensed' },
-    generated: { ar: 'قائمة الأوامر مولّدة من الشيفرة', en: 'Command list generated from the code' },
+    license: { ar: 'مفتوح المصدر برخصة MIT', en: 'Open source, MIT licensed' },
+    generated: { ar: 'قائمة الأوامر مولّدة من الكود', en: 'Command list generated from the code' },
   },
 } satisfies Record<string, Loc | Record<string, Loc>>;
 
@@ -69,7 +69,7 @@ const ar: DemoCopy = {
   answer: 'ردّ Lina:',
   replay: 'أعد المثال',
   liveTag: 'مباشر',
-  foot: 'محادثة توضيحية: الردود بنص أنجل الحرفي، أما الأسماء والأرقام فأمثلة.',
+  foot: 'معاينة توضيحية: ردود أنجل حقيقية، والأسماء والأرقام مجرد أمثلة.',
   scenarios: [
     {
       id: 'ping',
@@ -81,7 +81,7 @@ const ar: DemoCopy = {
         title: '🪽 Angel',
         fields: [
           { name: 'الاستجابة', value: '42ms' },
-          { name: 'مدة التواجد', value: '3h 12m 5s' },
+          { name: 'مدة التشغيل', value: '3h 12m 5s' },
         ],
       },
     },
@@ -115,7 +115,7 @@ const ar: DemoCopy = {
     },
     {
       id: 'confirm',
-      tab: 'حظر بالمحادثة',
+      tab: 'حظر من الشات',
       mono: false,
       said: 'أنجل، احظر @spam_bot',
       reply: {
@@ -211,7 +211,7 @@ export const stats = {
   platforms: { ar: 'منصات وسائط', en: 'media platforms' },
   permissions: { ar: 'صلاحية في رابط الدعوة', en: 'permissions in the invite' },
   caption: {
-    ar: 'كل رقم هنا يُقرأ من شيفرة البوت وقت البناء.',
+    ar: 'كل رقم هنا يُقرأ من كود البوت وقت البناء.',
     en: 'Every number here is read from the bot source at build time.',
   },
 };
@@ -244,7 +244,7 @@ export const features = {
     {
       id: 'confirm',
       icon: 'confirm',
-      title: { ar: 'تأكيد قبل الإجراءات الخطرة', en: 'Confirmation before risky actions' },
+      title: { ar: 'تأكيد قبل الإجراءات الحساسة', en: 'Confirmation before risky actions' },
       body: {
         ar: 'الحظر وحذف الرسائل بالجملة ومسح التحذيرات لا رجعة فيها، فتنتظر «تأكيد» ممن طلبها خلال 60 ثانية، سواء جاءت من أمر أو من المحادثة. أما ما يمكن التراجع عنه، كالكتم المؤقت، فيُنفّذ مباشرة.',
         en: 'Bans, message purges and clearing warnings can’t be undone, so they wait for “confirm” from whoever asked, within 60 seconds, whether they came from a command or from chat. Reversible actions, like a timeout, run right away.',
@@ -339,7 +339,7 @@ export const trust = {
       icon: 'key',
       title: { ar: 'بلا صلاحية المسؤول', en: 'No administrator' },
       body: {
-        ar: 'رابط الدعوة يطلب الصلاحيات التي تستخدمها الشيفرة فقط، وكل واحدة مشروحة بسببها.',
+        ar: 'رابط الدعوة يطلب الصلاحيات التي يستخدمها الكود فقط، وكل واحدة مشروحة بسببها.',
         en: 'The invite asks only for permissions the code uses, each one listed with its reason.',
       },
       link: { slug: 'permissions', label: { ar: 'الصلاحيات', en: 'Permissions' } },
@@ -348,16 +348,16 @@ export const trust = {
       icon: 'eye',
       title: { ar: 'موقع بلا تتبّع', en: 'A site with no tracking' },
       body: {
-        ar: 'لا تحليلات ولا ملفات تعريف ارتباط ولا طلبات لجهات خارجية في هذا الموقع.',
+        ar: 'لا تحليلات ولا كوكيز ولا طلبات لجهات خارجية في هذا الموقع.',
         en: 'No analytics, no cookies and no third-party requests on this website.',
       },
       link: { slug: 'privacy', label: { ar: 'الخصوصية', en: 'Privacy' } },
     },
     {
       icon: 'code',
-      title: { ar: 'الشيفرة مفتوحة', en: 'The code is open' },
+      title: { ar: 'الكود مفتوح', en: 'The code is open' },
       body: {
-        ar: 'رخصة `MIT`. يمكنك قراءة كل سطر، أو تشغيل نسختك الخاصة على خادمك.',
+        ar: 'رخصة `MIT`. يمكنك قراءة كل سطر، أو تشغيل نسختك الخاصة على خادم الاستضافة الخاص بك.',
         en: 'MIT licensed. Read every line, or run your own copy on your own server.',
       },
       link: { slug: 'security', label: { ar: 'الأمان', en: 'Security' } },
@@ -366,7 +366,7 @@ export const trust = {
       icon: 'list',
       title: { ar: 'أرقام لا تُكتب باليد', en: 'Numbers nobody types by hand' },
       body: {
-        ar: 'قائمة الأوامر والصلاحيات تُولّد من الشيفرة، والبناء يفشل إن اختلفت عمّا يسجّله البوت فعلًا.',
+        ar: 'قائمة الأوامر والصلاحيات تُولّد من الكود، والبناء يفشل إن اختلفت عمّا يسجّله البوت فعلًا.',
         en: 'The command and permission lists are generated from the code, and the build fails if they disagree with what the bot registers.',
       },
       link: { slug: 'commands', label: { ar: 'الأوامر', en: 'Commands' } },
@@ -380,7 +380,7 @@ export const meta = {
     en: 'Angel: the Arabic Discord bot that asks before it acts',
   },
   description: {
-    ar: 'بوت ديسكورد عربي مفتوح المصدر: أرشيف قابل للبحث، وروابط تيك توك وإكس وإنستغرام وريديت تُعرض داخل القناة، وأدوات مجتمع، وتأكيد قبل أي إجراء خطير.',
+    ar: 'بوت ديسكورد عربي مفتوح المصدر: أوامر إدارة وتفاعل، وأرشيف قابل للبحث، وروابط تيك توك وإكس وإنستغرام وريديت تُعرض داخل القناة، وأدوات مجتمع، وتأكيد قبل أي إجراء حساس.',
     en: 'An open-source Arabic Discord bot: a searchable archive, TikTok, X, Instagram and Reddit links shown right in the channel, community tools, and a confirmation step before any risky action.',
   },
 };

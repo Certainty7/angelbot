@@ -32,14 +32,14 @@ export const pages: PageDef[] = [
     h1: { ar: 'ما يفعله أنجل، وحدوده أيضًا.', en: 'What Angel does, and where it stops.' },
     title: { ar: 'المزايا · أنجل', en: 'Features · Angel' },
     description: {
-      ar: 'أرشيف قابل للبحث، وذاكرة يكتبها العضو بنفسه، وإشراف محمي، ووسائط من الروابط، وأدوات مجتمع، مع حدود مكتوبة بوضوح.',
+      ar: 'أرشيف قابل للبحث، وذاكرة يكتبها العضو بنفسه، وإدارة محمية، ووسائط من الروابط، وأدوات مجتمع، مع حدود مكتوبة بوضوح.',
       en: 'A searchable archive, memory the member writes, guarded moderation, media from links and community tools, with the limits written down.',
     },
     blocks: [
       {
         kind: 'text',
         text: {
-          ar: 'كل ميزة هنا مذكورة في المستودع، وكل رقم في الموقع مولّد من الشيفرة. وما لا يفعله أنجل مكتوب في آخر الصفحة، لا مخفيًا.',
+          ar: 'كل ميزة هنا مذكورة في المستودع، وكل رقم في الموقع مولّد من الكود. وما لا يفعله أنجل مكتوب في آخر الصفحة، لا مخفيًا.',
           en: 'Every feature here exists in the repository, and every number on the site is generated from the code. What Angel does not do is written at the end of the page, not hidden.',
         },
       },
@@ -54,16 +54,16 @@ export const pages: PageDef[] = [
             },
           },
           {
-            title: { ar: 'استدعاء محدود النطاق من الأرشيف', en: 'Archive recall, scoped' },
+            title: { ar: 'بحث ذكي داخل أرشيف السيرفر', en: 'Archive recall, scoped' },
             body: {
               ar: 'تُفهرس الرسائل التي يراها البوت بـ `SQLite FTS5`، وتُقصر النتائج على القنوات التي يستطيع السائل قراءتها، وتبقى الرسائل الخاصة خارج أرشيف السيرفر.',
               en: 'Messages the bot sees are indexed with `SQLite FTS5`; results are restricted to channels the asker can read, and direct messages stay out of the server archive.',
               },
           },
           {
-            title: { ar: 'إشراف محمي', en: 'Guarded moderation' },
+            title: { ar: 'إدارة محمية', en: 'Guarded moderation' },
             body: {
-              ar: 'الطرد والحظر والكتم المؤقت والمسح والتحذيرات والقفل والوضع البطيء والأدوار والإعلانات، مع سجل إشراف وحاجز ضد الإغراق. الإجراءات المدمّرة في طابور بتأكيد صريح.',
+              ar: 'الطرد والحظر والكتم المؤقت والمسح والتحذيرات والقفل والوضع البطيء والرتب والإعلانات، مع سجل الإدارة وحماية ضد السبام. الإجراءات الحساسة قيد الانتظار بتأكيد صريح.',
               en: 'Kick, ban, timeout, purge, warnings, lock, slowmode, roles and announcements, with a moderation log and a flood barrier. Destructive actions queue behind an explicit confirmation.',
             },
           },
@@ -77,7 +77,7 @@ export const pages: PageDef[] = [
           {
             title: { ar: 'أدوات مجتمع', en: 'Community tools' },
             body: {
-              ar: '`XP` والرتبة والسمعة والسحوبات والتذاكر والاستطلاعات و`AFK` و`snipe` والردود التلقائية والرسائل المثبتة و`autorole`.',
+              ar: 'نقاط الخبرة (`XP`) والرتب والسمعة والسحوبات والتذاكر والاستطلاعات و`AFK` و`snipe` والردود التلقائية والرسائل المثبتة والرتب التلقائية.',
               en: '`XP`, ranks, reputation, giveaways, tickets, polls, `AFK`, `snipe`, auto-replies, sticky messages and `autorole`.',
             },
           },
@@ -91,35 +91,35 @@ export const pages: PageDef[] = [
           {
             title: { ar: 'إعداد لكل سيرفر وحصة يومية', en: 'Per-server setup and a daily quota' },
             body: {
-              ar: '`/setup` يحفظ لهجة السيرفر ومستوى الحماية وحالة مصلّح الروابط، ويتيح `/catchup` تلخيص ما فات العضو من الرسائل مع استبعاد المنسحبين قبل صرف الحصة. حصة الذكاء الاصطناعي اليومية لكل سيرفر تُحسب ذريًا في `SQLite`.',
+              ar: '`/setup` يحفظ لهجة السيرفر ومستوى الحماية وحالة مصلّح الروابط، ويتيح `/catchup` تلخيص ما فات العضو من الرسائل مع استبعاد المنسحبين قبل صرف الحصة. حصة الذكاء الاصطناعي اليومية لكل سيرفر تُحسب بدقة وأمان داخل `SQLite`.',
               en: '`/setup` stores the server dialect, guard level and social-fixer state; `/catchup` summarises what a member missed while dropping opted-out authors before spending quota. Each server’s daily AI quota is accounted atomically in `SQLite`.',
             },
           },
           {
-            title: { ar: 'شبكة صادرة محمية', en: 'A guarded outbound network' },
+            title: { ar: 'حماية الاتصالات الخارجية', en: 'A guarded outbound network' },
             body: {
-              ar: 'كل طلب خارجي يمر عبر طبقة واحدة ترفض العناوين الخاصة و`loopback` وبيانات `metadata`، وتعيد التحقق من كل قفزة إعادة توجيه وعند الاتصال نفسه؛ و`yt-dlp` و`FFmpeg` مقيّدان بقائمة بروتوكولات.',
+              ar: 'كل طلب خارجي يمر عبر طبقة واحدة ترفض العناوين الخاصة و`loopback` وبيانات `metadata`، وتعيد التحقق من كل عملية إعادة توجيه وعند الاتصال نفسه؛ و`yt-dlp` و`FFmpeg` مقيّدان بقائمة بروتوكولات.',
               en: 'Every outbound request goes through one layer that rejects private addresses, loopback and cloud metadata, re-checks every redirect hop and the connection itself; `yt-dlp` and FFmpeg are constrained by a protocol allowlist.',
             },
           },
           {
             title: { ar: 'مفتوح المصدر', en: 'Open source' },
             body: {
-              ar: 'الرخصة `MIT`، والنشر عبر `Docker` أو `Windows` أو `systemd` موثّق في المستودع؛ ويمكنك قراءة الشيفرة كاملة قبل إضافة البوت.',
+              ar: 'الرخصة `MIT`، والنشر عبر `Docker` أو `Windows` أو `systemd` موثّق في المستودع؛ ويمكنك قراءة الكود كاملاً قبل إضافة البوت.',
               en: 'The license is `MIT`, and Docker, Windows and systemd deployment are documented in the repository; you can read the whole source before adding the bot.',
             },
           },
           {
             title: { ar: 'استقلالية اختيارية', en: 'Optional autonomy' },
             body: {
-              ar: 'رسائل يبدأها البوت، مع ساعات هادئة، وحدود ساعية ويومية، وحد أدنى لعدد المتحدثين، وفاصل لكل قناة، وكلها تُضبط من البيئة لا من الشيفرة.',
+              ar: 'رسائل يبدأها البوت، مع ساعات هادئة، وحدود ساعية ويومية، وحد أدنى لعدد المتحدثين، وفاصل لكل قناة، وكلها تُضبط من البيئة لا من الكود.',
               en: 'Bot-initiated messages with quiet hours, hourly and daily limits, a minimum number of speakers and a per-channel gap, all set from the environment rather than the code.',
             },
           },
           {
             title: { ar: 'ضوابط تشغيل', en: 'Operational controls' },
             body: {
-              ar: 'وحدة `systemd`، وبوابة فحص محلية تعمل قبل كل بدء، ولقطة مقاييس، وسكربت نسخ احتياطي موثّق يمكن جدولته من الخادم.',
+              ar: 'وحدة `systemd`، وبوابة فحص محلية تعمل قبل كل بدء، ولقطة مقاييس، وسكربت نسخ احتياطي موثّق يمكن جدولته من خادم الاستضافة.',
               en: 'A `systemd` unit, a local check gate that runs before every start, a metrics snapshot and a verified backup script that can be scheduled on the host.',
             },
           },
@@ -134,15 +134,15 @@ export const pages: PageDef[] = [
         kind: 'bullets',
         items: [
           {
-            ar: 'لا نسخة احتياطية خارج الخادم بعد.',
+            ar: 'لا نسخة احتياطية خارج خادم الاستضافة بعد.',
             en: 'There is no off-server backup yet.',
           },
           {
-            ar: 'فلتر المخرجات طبقة كشف تقريبية: يلتقط الحالات الواضحة، ولا يضمن كل صياغة.',
+            ar: 'فلتر المخرجات طبقة فلترة ذكية: يلتقط الحالات الواضحة، ولا يضمن كل صياغة.',
             en: 'The output filter is a heuristic layer: it catches the clear cases, not every phrasing.',
           },
           {
-            ar: 'قد يحتاج تشغيل يوتيوب إلى ملف تعريف ارتباط و`Deno`، ويمكن تعطيل يوتيوب أو الوحدة كاملة من البيئة.',
+            ar: 'قد يحتاج تشغيل يوتيوب إلى ملف كوكيز (`cookies`) و`Deno`، ويمكن تعطيل يوتيوب أو الوحدة كاملة من البيئة.',
             en: 'YouTube playback may need a cookies file and `Deno`; YouTube or the whole cog can be disabled from the environment.',
           },
           {
@@ -164,14 +164,14 @@ export const pages: PageDef[] = [
     h1: { ar: 'كل أمر مسجَّل، مع صلاحيته.', en: 'Every registered command, with its permission.' },
     title: { ar: 'الأوامر · أنجل', en: 'Commands · Angel' },
     description: {
-      ar: 'قائمة أوامر أنجل كما تُسجَّل في شيفرته: الاسم والوصف والصلاحية والمعاملات، مع بحث وتصفية ونسخ.',
+      ar: 'قائمة أوامر أنجل كما تُسجَّل في كوده: الاسم والوصف والصلاحية والخيارات، مع بحث وتصفية ونسخ.',
       en: 'Every Angel command as the source registers it: name, description, permission and options, with search, filters and copy.',
     },
     blocks: [
       {
         kind: 'text',
         text: {
-          ar: 'هذه القائمة ليست مكتوبة بيد. يقرأ مولّد البيانات شيفرة البوت ويستخرج ما يُسجَّل فعلًا، ثم يُقارن بعدد سجّله العميل الحقيقي؛ والاختلاف يفشل البناء.',
+          ar: 'هذه القائمة ليست مكتوبة يدوياً. يقرأ مولّد البيانات الكود المصدري للبوت ويستخرج ما يُسجَّل فعلًا، ثم يُقارن بعدد سجّله العميل الحقيقي؛ والاختلاف يفشل البناء.',
           en: 'This list is not hand-written. The data generator reads the bot source and extracts what actually registers, then compares it with the count the real client reports; a disagreement fails the build.',
         },
       },
@@ -199,14 +199,14 @@ export const pages: PageDef[] = [
     h1: { ar: 'ما يطلبه رابط الدعوة، ولماذا.', en: 'What the invite link asks for, and why.' },
     title: { ar: 'الصلاحيات · أنجل', en: 'Permissions · Angel' },
     description: {
-      ar: 'الصلاحيات التي يطلبها رابط دعوة أنجل، كل واحدة مع سببها في الشيفرة. بلا صلاحية المسؤول.',
+      ar: 'الصلاحيات التي يطلبها رابط دعوة أنجل، كل واحدة مع سببها في الكود. بلا صلاحية المسؤول.',
       en: 'The permissions requested by the Angel invite link, each with the code path that needs it. No administrator.',
     },
     blocks: [
       {
         kind: 'text',
         text: {
-          ar: 'رابط الدعوة يطلب الصلاحيات التي تحتاجها مسارات الشيفرة فقط، لا كل ما تستطيع `Discord` منحه. وقناع الصلاحيات محسوب من قائمة الصلاحيات المطلوبة، لا منسوخ من رابط قديم.',
+          ar: 'رابط الدعوة يطلب الصلاحيات التي تحتاجها مسارات الكود فقط، لا كل ما تستطيع `Discord` منحه. وقناع الصلاحيات محسوب من قائمة الصلاحيات المطلوبة، لا منسوخ من رابط قديم.',
           en: 'The invite link requests only the permissions code paths actually use, not everything `Discord` can grant. The mask is computed from the list of required permissions, not copied from an old link.',
         },
       },
@@ -214,7 +214,7 @@ export const pages: PageDef[] = [
       {
         kind: 'note',
         text: {
-          ar: 'صلاحية المسؤول غير مطلوبة عند الإضافة. تظهر في الشيفرة كبوابة على من ينفّذ الأمر، و`Discord` يفحصها على العضو لا على البوت.',
+          ar: 'صلاحية المسؤول غير مطلوبة عند الإضافة. تظهر في الكود كبوابة على من ينفّذ الأمر، و`Discord` يفحصها على العضو لا على البوت.',
           en: '`administrator` is not requested at invite time. It appears in the source as a gate on who may run a command, and `Discord` checks it against the member, not the bot.',
         },
       },
@@ -244,7 +244,7 @@ export const pages: PageDef[] = [
           {
             title: { ar: 'الحدث يصل', en: 'The event arrives' },
             body: {
-              ar: 'تدخل أحداث ديسكورد إلى البوت، ثم يوجّهها مرحل النوايا إلى الأرشيف أو النموذج بحسب الطلب.',
+              ar: 'تدخل أحداث ديسكورد إلى البوت، ثم يوجّهها موجّه الطلبات إلى الأرشيف أو النموذج بحسب الطلب.',
               en: 'Discord events enter the bot, and an intent stage routes each one to the archive or to the model as the request requires.',
             },
           },
@@ -265,7 +265,7 @@ export const pages: PageDef[] = [
           {
             title: { ar: 'فلتر المخرجات', en: 'The output filter' },
             body: {
-              ar: 'يزيل `@everyone` والنصوص الشبيهة بالرموز والوسوم المتبقية، ويصحّح ردًّا يدّعي تنفيذ إجراء ما زال في الطابور.',
+              ar: 'يزيل `@everyone` والنصوص الشبيهة بالرموز والوسوم المتبقية، ويصحّح ردًّا يدّعي تنفيذ إجراء ما زال قيد الانتظار.',
               en: 'It strips `@everyone`, token-like strings and leftover tags, and corrects a reply that claims an action still sitting in the queue was executed.',
             },
           },
@@ -303,14 +303,14 @@ export const pages: PageDef[] = [
           {
             title: { ar: 'مهام صيانة قابلة للجدولة', en: 'Schedulable maintenance' },
             body: {
-              ar: 'التعلّم من محادثات اليوم، وتحديث ملاحظات الثقافة، والنسخ الاحتياطي، ولقطة المقاييس: سكربتات في المستودع تُشغَّل من مؤقّت على الخادم، لا مهام مخفية داخل العملية.',
+              ar: 'التعلّم من محادثات اليوم، وتحديث ملاحظات الثقافة، والنسخ الاحتياطي، ولقطة المقاييس: سكربتات في المستودع تُشغَّل من مؤقّت على خادم الاستضافة، لا مهام مخفية داخل العملية.',
               en: 'Learning from the day’s conversations, refreshing culture notes, backups and the metrics snapshot are scripts in the repository, run from a timer on the host, not hidden tasks inside the process.',
             },
           },
           {
             title: { ar: 'نسخ احتياطي موثّق', en: 'Verified backups' },
             body: {
-              ar: '`scripts/backup_db.sh` ينشئ نسخة متسقة بـ `sqlite3 .backup`، يتحقق منها بـ `PRAGMA integrity_check`، يحفظها بصلاحية `600` ويحتفظ بها `14` يومًا. لا نسخة خارج الخادم بعد.',
+              ar: '`scripts/backup_db.sh` ينشئ نسخة متسقة بـ `sqlite3 .backup`، يتحقق منها بـ `PRAGMA integrity_check`، يحفظها بصلاحية `600` ويحتفظ بها `14` يومًا. لا نسخة خارج خادم الاستضافة بعد.',
               en: '`scripts/backup_db.sh` writes a consistent copy with `sqlite3 .backup`, verifies it with `PRAGMA integrity_check`, stores it `600` and keeps it for `14` days. There is no off-host copy yet.',
             },
           },
@@ -325,7 +325,7 @@ export const pages: PageDef[] = [
     h1: { ar: 'الحذر الذي لا تراه: فحوص وبوابات.', en: 'The care you don’t see: checks and gates.' },
     title: { ar: 'الأمان · أنجل', en: 'Security · Angel' },
     description: {
-      ar: 'فحوص المالك بمعرّفات ثابتة، وتأكيد صريح للإجراءات المدمّرة، ونطاق أرشيف محدود، وفلتر مخرجات، ومنع أوامر الصدفة.',
+      ar: 'فحوص المالك بمعرّفات ثابتة، وتأكيد صريح للإجراءات الحساسة، ونطاق أرشيف محدود، وفلتر مخرجات، ومنع أوامر النظام المباشرة (Shell).',
       en: 'Owner checks on immutable ids, explicit confirmation for destructive actions, a scoped archive, an output filter and no shell.',
     },
     blocks: [
@@ -340,9 +340,9 @@ export const pages: PageDef[] = [
             },
           },
           {
-            title: { ar: 'تأكيد صريح للإجراءات المدمّرة', en: 'Explicit confirmation for destructive actions' },
+            title: { ar: 'تأكيد صريح للإجراءات الحساسة', en: 'Explicit confirmation for destructive actions' },
             body: {
-              ar: 'الإجراءات التي يقترحها النموذج (`BAN` و`KICK` و`PURGE` و`DELETE_CHANNEL`) تُوضع في طابور، ويتطلب كل منها أن يكتب الشخص نفسه الذي طلبه «تأكيد» خلال 60 ثانية. كلمة الإلغاء تمسح الطلب، والصلاحية تُراجَع عند التأكيد.',
+              ar: 'الإجراءات التي يقترحها النموذج (`BAN` و`KICK` و`PURGE` و`DELETE_CHANNEL`) تُوضع قيد الانتظار، ويتطلب كل منها أن يكتب الشخص نفسه الذي طلبه «تأكيد» خلال 60 ثانية. كلمة الإلغاء تمسح الطلب، والصلاحية تُراجَع عند التأكيد.',
               en: 'Actions the model proposes (`BAN`, `KICK`, `PURGE`, `DELETE_CHANNEL`) are queued, and each requires the person who requested it to type “confirm” within 60 seconds. A cancel word clears it, and permission is re-checked on confirmation.',
             },
           },
@@ -361,16 +361,16 @@ export const pages: PageDef[] = [
             },
           },
           {
-            title: { ar: 'شبكة صادرة محمية', en: 'A guarded outbound network' },
+            title: { ar: 'حماية الاتصالات الخارجية', en: 'A guarded outbound network' },
             body: {
-              ar: 'طلبات الوسائط تمر عبر طبقة واحدة: صيغة رابط صارمة، رفض العناوين الخاصة و`loopback` و`169.254.169.254` و`IPv6` المحمّلة، تحقق `DNS` من كل عنوان، وإعادة تحقق عند الاتصال وعند كل قفزة إعادة توجيه. و`yt-dlp` لا يستقبل هدفًا يبدأ بـ`-`، و`FFmpeg` مقيّد بقائمة بروتوكولات.',
+              ar: 'طلبات الوسائط تمر عبر طبقة واحدة: صيغة رابط صارمة، رفض العناوين الخاصة و`loopback` و`169.254.169.254` و`IPv6` المحمّلة، تحقق `DNS` من كل عنوان، وإعادة تحقق عند الاتصال وعند كل عملية إعادة توجيه. و`yt-dlp` لا يستقبل هدفًا يبدأ بـ`-`، و`FFmpeg` مقيّد بقائمة بروتوكولات.',
               en: 'Media requests go through one layer: strict URL syntax, rejection of private addresses, loopback, `169.254.169.254` and wrapped IPv6, DNS validation of every address, and re-checks at connect time and on every redirect hop. `yt-dlp` never receives a target beginning with `-`, and FFmpeg is constrained by a protocol allowlist.',
             },
           },
           {
-            title: { ar: 'انسحاب مغلق افتراضيًا', en: 'Opt-out fails closed' },
+            title: { ar: 'حماية تلقائية عند حذف البيانات', en: 'Opt-out fails closed' },
             body: {
-              ar: 'من يستخدم `/data delete` يبقى منسحبًا. أي خطأ في قراءة التفضيل يُعامل كانسحاب، فلا تُسجَّل رسالته ولا تظهر في `snipe` أو سجل الإشراف أو سياق المحادثة أو أهداف الاستقلالية.',
+              ar: 'من يستخدم `/data delete` يبقى منسحبًا. أي خطأ في قراءة التفضيل يُعامل كانسحاب، فلا تُسجَّل رسالته ولا تظهر في `snipe` أو سجل الإدارة أو سياق المحادثة أو أهداف الاستقلالية.',
               en: 'Anyone who runs `/data delete` stays opted out. Any failure while reading the preference is treated as opted out, so their message is not logged and does not reach `snipe`, the modlog, ambient context or autonomy targets.',
             },
           },
@@ -384,12 +384,12 @@ export const pages: PageDef[] = [
           {
             title: { ar: 'فلتر المخرجات', en: 'Output filter' },
             body: {
-              ar: 'يزيل `@everyone` والنصوص الشبيهة بالرموز والوسوم المتبقية، ويصحّح ردًّا يدّعي تنفيذ إجراء ما زال في الطابور.',
+              ar: 'يزيل `@everyone` والنصوص الشبيهة بالرموز والوسوم المتبقية، ويصحّح ردًّا يدّعي تنفيذ إجراء ما زال قيد الانتظار.',
               en: 'It removes `@everyone`, token-like strings and leftover tags, and corrects a reply that claims an action still in the queue was executed.',
             },
           },
           {
-            title: { ar: 'بلا أوامر صدفة في مسارات التشغيل', en: 'No shell on the runtime paths' },
+            title: { ar: 'منع أوامر النظام المباشرة (Shell) أثناء التشغيل', en: 'No shell on the runtime paths' },
             body: {
               ar: 'ترفض بوابة الفحص الثابتة استخدام `create_subprocess_shell` و`os.system` و`os.popen` و`shell=True` في مسارات التشغيل.',
               en: 'The static gate rejects `create_subprocess_shell`, `os.system`, `os.popen` and `shell=True` on runtime paths.',
@@ -467,7 +467,7 @@ export const pages: PageDef[] = [
           {
             title: { ar: 'النسخ الاحتياطية', en: 'Backups' },
             body: {
-              ar: 'لقطات دورية من قاعدة البيانات تُنشأ بـ `scripts/backup_db.sh` وتُحفظ بصلاحية `600`، ويُحتفظ بها `14` يوماً ثم تُحذف. تحتوي الرسائل والذاكرة، ولا تُنسخ خارج الخادم. الحذف يصل إلى هذه اللقطات خلال دورة الاحتفاظ نفسها.',
+              ar: 'لقطات دورية من قاعدة البيانات تُنشأ بـ `scripts/backup_db.sh` وتُحفظ بصلاحية `600`، ويُحتفظ بها `14` يوماً ثم تُحذف. تحتوي الرسائل والذاكرة، ولا تُنسخ خارج خادم الاستضافة. الحذف يصل إلى هذه اللقطات خلال دورة الاحتفاظ نفسها.',
               en: 'Periodic database snapshots made with `scripts/backup_db.sh`, stored with `600` permissions and kept for `14` days before deletion. They contain messages and memory, and are never copied off the host. Deletions reach these snapshots within that retention window.',
             },
           },
@@ -514,7 +514,7 @@ export const pages: PageDef[] = [
     h1: { ar: 'أسئلة تُسأل فعلًا.', en: 'Questions people actually ask.' },
     title: { ar: 'الأسئلة الشائعة · أنجل', en: 'FAQ · Angel' },
     description: {
-      ar: 'الدعوة، والقراءة، والرسائل الخاصة، والإشراف، والموسيقى، والتتبّع، والإبلاغ عن الثغرات.',
+      ar: 'الدعوة، والقراءة، والرسائل الخاصة، والإدارة، والموسيقى، والتتبّع، والإبلاغ عن الثغرات.',
       en: 'Inviting, reading, direct messages, moderation, music, tracking and vulnerability reports.',
     },
     blocks: [
@@ -531,7 +531,7 @@ export const pages: PageDef[] = [
           {
             q: { ar: 'هل يقرأ أنجل كل الرسائل؟', en: 'Does Angel read every message?' },
             a: {
-              ar: 'يقرأ ما تسمح به صلاحياته في القنوات التي أُضيف إليها، والرسائل الخاصة المرسلة إليه. يحتاج البوت إلى نية `Message Content` ليعمل.',
+              ar: 'يقرأ ما تسمح به صلاحياته في القنوات التي أُضيف إليها، والرسائل الخاصة المرسلة إليه. يحتاج البوت إلى صلاحية قراءة محتوى الرسائل (`Message Content`) ليعمل.',
               en: 'It reads what its permissions allow in the channels it was added to, plus direct messages sent to it. The bot needs the `Message Content` intent to work.',
             },
           },
@@ -543,16 +543,16 @@ export const pages: PageDef[] = [
             },
           },
           {
-            q: { ar: 'من يستطيع تنفيذ إجراء إشرافي؟', en: 'Who can run a moderation action?' },
+            q: { ar: 'من يستطيع تنفيذ إجراء إداري؟', en: 'Who can run a moderation action?' },
             a: {
-              ar: 'من يملك الصلاحية المطلوبة في السيرفر، أو مالك البوت. والإجراءات المدمّرة تحتاج تأكيدًا صريحًا خلال 60 ثانية.',
+              ar: 'من يملك الصلاحية المطلوبة في السيرفر، أو مالك البوت. والإجراءات الحساسة تحتاج تأكيدًا صريحًا خلال 60 ثانية.',
               en: 'Anyone holding the required permission in the server, or the bot owner. Destructive actions need an explicit confirmation within 60 seconds.',
             },
           },
           {
             q: { ar: 'هل تعمل الموسيقى دائمًا؟', en: 'Does music always work?' },
             a: {
-              ar: 'البحث يبدأ من `SoundCloud`. تشغيل يوتيوب يحتاج ملف تعريف ارتباط و`Deno`، ويمكن لمالك البوت تعطيل يوتيوب أو الوحدة كاملة.',
+              ar: 'البحث يبدأ من `SoundCloud`. تشغيل يوتيوب يحتاج ملف كوكيز (`cookies`) و`Deno`، ويمكن لمالك البوت تعطيل يوتيوب أو الوحدة كاملة.',
               en: 'Search starts at `SoundCloud`. YouTube playback needs a cookies file and `Deno`, and the bot owner can disable YouTube or the whole cog.',
             },
           },
@@ -596,7 +596,7 @@ export const pages: PageDef[] = [
       {
         kind: 'text',
         text: {
-          ar: 'كل إصدار هنا مأخوذ من `CHANGELOG.md` و`CHANGELOG.ar.md` في المستودع نفسه؛ لا تُكتب الإصدارات بيد في هذه الصفحة. وأي تغيير في الملفين يُحدّث الصفحة عند البناء.',
+          ar: 'كل إصدار هنا مأخوذ من `CHANGELOG.md` و`CHANGELOG.ar.md` في المستودع نفسه؛ لا تُكتب الإصدارات يدوياً في هذه الصفحة. وأي تغيير في الملفين يُحدّث الصفحة عند البناء.',
           en: 'Every release here comes from `CHANGELOG.md` and `CHANGELOG.ar.md` in the repository itself; the page does not invent releases. A change to either file updates the page at build time.',
         },
       },
@@ -608,7 +608,7 @@ export const pages: PageDef[] = [
       },
       {
         kind: 'link',
-        label: { ar: 'سجل الإيداعات الكامل', en: 'The full commit history' },
+        label: { ar: 'سجل التعديلات الكامل (Commits)', en: 'The full commit history' },
         href: 'https://github.com/Certainty7/angelbot/commits/master',
       },
     ],
