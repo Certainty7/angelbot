@@ -27,12 +27,13 @@ const problems = [];
 
 for (const file of htmlFiles(dist)) {
   const html = readFileSync(file, 'utf8');
-  for (const [, attrs, body] of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
+  // End tags may carry whitespace or junk before '>' (`</script >`); HTML still closes the element there.
+  for (const [, attrs, body] of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\b[^>]*>/gi)) {
     if (/\bsrc\s*=/.test(attrs)) continue;
     if (/type\s*=\s*"application\/(ld\+)?json"/.test(attrs)) continue;
     scripts.add(sha(body));
   }
-  for (const [, body] of html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)) styles.add(sha(body));
+  for (const [, body] of html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style\b[^>]*>/gi)) styles.add(sha(body));
   // Attributes only: look inside tags, not in text.
   for (const [tag] of html.matchAll(/<[a-z][^>]*>/gi)) {
     if (/\sstyle\s*=/.test(tag)) problems.push(`${file}: style attribute in ${tag.slice(0, 80)}`);
