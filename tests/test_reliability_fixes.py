@@ -109,6 +109,22 @@ class VoiceAutoAdvanceRaceTest(unittest.TestCase):
         self.assertEqual(list(state.tracks), [], "the looped track was queued a second time")
         self.assertTrue(state.loop)
 
+    def test_start_does_not_pop_while_audio_is_playing(self):
+        guild, voice = _guild()
+        voice.is_playing.return_value = True
+        engine = _engine()
+        state = engine.state(guild.id)
+        active, queued = _track("https://example.com/active"), _track("https://example.com/queued")
+        state.current = active
+        state.tracks.append(queued)
+
+        result = asyncio.run(engine.start(guild))
+
+        self.assertIs(result, active)
+        self.assertIs(state.current, active)
+        self.assertEqual(list(state.tracks), [queued])
+        voice.play.assert_not_called()
+
 
 class ContextCapTest(unittest.TestCase):
     """Rolling prompt rows are hard-capped so a summarisation outage cannot grow them forever."""
