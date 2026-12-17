@@ -1,30 +1,36 @@
 ---
-import { ui, type Lang } from '../i18n/ui';
+/**
+ * Numbers band. Every value is read from the generated data at build time. The catalogue test
+ * (tests/website/test_command_catalog.py) checks that each of the four values names its data source.
+ */
 import commands from '../data/commands.json';
 import facts from '../data/site.json';
+import invite from '../data/invite.json';
+import { stats as copy } from '../i18n/home';
+import type { Lang } from '../i18n/ui';
 
 interface Props {
   lang: Lang;
 }
-
 const { lang } = Astro.props;
 
-const items = [
-  { value: commands.totals.all, label: lang === 'ar' ? 'أمرًا مسجّلًا' : 'registered commands' },
-  { value: commands.totals.categories, label: lang === 'ar' ? 'فئة أوامر' : 'command categories' },
-  { value: facts.media_platforms, label: lang === 'ar' ? 'منصة وسائط' : 'media platforms' },  { value: 0, label: lang === 'ar' ? 'أداة تتبّع' : 'trackers' },
+const stats = [
+  { value: commands.totals.all, label: copy.commands[lang] },
+  { value: commands.totals.categories, label: copy.categories[lang] },
+  { value: facts.media_platforms, label: copy.platforms[lang] },
+  { value: invite.permissions.length, label: copy.permissions[lang] },
 ];
 ---
-
-<section class="stat-band" aria-label={lang === 'ar' ? 'أرقام مقيسة' : 'Measured numbers'} data-reveal>
-  <dl class="stat-band__grid">
-    {items.map((item) => (
-      <div class="stat-band__item">
-        <dt class="stat-band__label">{item.label}</dt>
-        <dd class="stat-band__value" data-count={item.value}>
-          {item.value}
-        </dd>
-      </div>
-    ))}
-  </dl>
+<section class="section--tight">
+  <div class="shell">
+    <dl class="stats">
+      {stats.map((stat) => (
+        <div class="stat">
+          <dt class="stat__label">{stat.label}</dt>
+          <dd class="stat__value" data-count={stat.value} dir="ltr">{stat.value}</dd>
+        </div>
+      ))}
+    </dl>
+    <p class="stats__caption">{copy.caption[lang]}</p>
+  </div>
 </section>

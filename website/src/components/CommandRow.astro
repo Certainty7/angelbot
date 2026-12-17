@@ -10,6 +10,9 @@
  */
 import type { Lang } from '../i18n/ui';
 import { ui } from '../i18n/ui';
+import { ChevronDown, Copy } from 'lucide-react';
+import { categoryIcon } from '../lib/categories';
+import SpriteIcon from './SpriteIcon.astro';
 
 interface Props {
   command: {
@@ -32,13 +35,14 @@ const { command, lang, showPermissions = true } = Astro.props;
 // The editorial Arabic copy of every owner-only command ends with «، للمالك فقط», and the badge below
 // says the same thing. Strip the sentence, keep the badge: one statement, not two.
 // tests/website/test_command_catalog.py keeps the copy and this pattern in step.
+const Icon = categoryIcon(command.category);
 const description =
   lang === 'ar'
     ? command.description_ar.replace(/[،,]\s*للمالك فقط\s*$/u, '')
     : command.description_en;
 ---
 
-<li class="cmd" data-command data-category={command.category} data-owner={command.owner_only ? 'true' : undefined} data-search={[
+<li class:list={['cmd', command.kind !== 'slash' && 'cmd--no-copy']} data-command data-category={command.category} data-owner={command.owner_only ? 'true' : undefined} data-search={[
   command.name,
   command.description_ar,
   command.description_en,
@@ -48,6 +52,7 @@ const description =
 ].filter(Boolean).join(' ')}>
   <details class="cmd__details">
     <summary class="cmd__summary">
+      <span class="cmd__icon" aria-hidden="true"><SpriteIcon icon={Icon} /></span>
       <span class="cmd__head">
         {command.kind === 'slash' ? (
           <code class="cmd__name" dir="ltr">/{command.name}</code>
@@ -64,9 +69,7 @@ const description =
         ))}
       </span>
       <span class="cmd__chevron" aria-hidden="true">
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-          <path d="m8 10 4 4 4-4" />
-        </svg>
+        <SpriteIcon icon={ChevronDown} />
       </span>
     </summary>
     <div class="cmd__body">
@@ -93,6 +96,7 @@ const description =
   </details>
   {command.kind === 'slash' && (
     <button class="cmd__copy" type="button" data-copy={`/${command.name}`} aria-label={`${ui.copy[lang]} /${command.name}`}>
+      <SpriteIcon icon={Copy} />
       <span data-copy-label>{ui.copy[lang]}</span>
     </button>
   )}

@@ -1,0 +1,11 @@
+---
+import type { LucideIcon } from 'lucide-react';
+import { iconId } from '../lib/icon-sprite';
+
+interface Props {
+  icon: LucideIcon;
+}
+
+const { icon } = Astro.props;
+---
+<svg class="lucide" width="24" height="24" aria-hidden="true" focusable="false"><use href={`#${iconId(icon)}`} /></svg>

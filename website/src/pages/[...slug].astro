@@ -1,9 +1,6 @@
 ---
-import type { PageDef } from '../i18n/content';
-import { pages } from '../i18n/content';
-import Base from '../layouts/Base.astro';
-import PageHead from '../components/PageHead.astro';
-import Blocks from '../components/Blocks.astro';
+import InnerPage from '../components/InnerPage.astro';
+import { pages, type PageDef } from '../i18n/content';
 
 export function getStaticPaths() {
   return pages
@@ -13,9 +10,4 @@ export function getStaticPaths() {
 
 const { page } = Astro.props as { page: PageDef };
 ---
-<Base lang="ar" title={page.title.ar} description={page.description.ar} slug={page.slug}>
-  <PageHead page={page} lang="ar" />
-  <div class="container page-body">
-    <Blocks blocks={page.blocks} lang="ar" />
-  </div>
-</Base>
+<InnerPage page={page} lang="en" />

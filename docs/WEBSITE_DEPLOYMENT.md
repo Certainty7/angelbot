@@ -47,6 +47,27 @@ permissions-policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
 
 `_astro/*` is cached `public, max-age=31536000, immutable`; HTML is revalidated.
 
+That measurement predates this site version. From this version on, `script-src` and `style-src`
+also list the `sha256` hashes of the inline blocks in the built pages (the theme bootstrap, the
+speculation rules, the island loader and its `display: contents` rule). `website/scripts/csp-hashes.mjs` writes them into `dist/_headers` after
+`astro build`; `public/_headers` keeps only `'self'`, and `build.sh` fails if the hashes are
+missing.
+
+## 4a. Routes and redirects
+
+English is served at the root (`/`, `/commands/`, …) and Arabic under `/ar/`. The previous
+`/en/…` URLs are permanent redirects to the root pages, declared in `website/public/_redirects`.
+The old Arabic pages lived at the root, so their URLs (for example `/commands/`) now serve the
+English page without a redirect; its header links to the Arabic one under `/ar/`.
+
+```
+/en      /         301
+/en/     /         301
+/en/*    /:splat   301
+```
+
+Unknown URLs get the English `404.html`; the Arabic one is at `/ar/404/`.
+
 ## 5. Verification
 
 ```bash
@@ -54,10 +75,11 @@ curl -sI https://angel.aetherisnode.cloud/ | grep -Ei \
   'strict-transport-security|x-frame-options|content-security-policy'
 curl -s https://angel.aetherisnode.cloud/ | grep -o 'data-count="[0-9]*"'
 curl -sI https://angel.aetherisnode.cloud/privacy/ | head -1
+curl -sI https://angel.aetherisnode.cloud/en/commands/ | grep -Ei '^(HTTP|location)'
 ```
 
-Expected: `200 OK`, the security headers, and `data-count="71"` / `data-count="14"` on the
-home page.
+Expected: `200 OK`, the security headers, `data-count="71"` / `data-count="14"` on the
+home page, and a `301` from `/en/commands/` to `/commands/`.
 
 The same checks run in CI (`website` workflow) against a local build along with the Playwright
 end-to-end suite covering every page in Arabic and English.

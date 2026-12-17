@@ -5,7 +5,7 @@ test.describe('mobile navigation', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
   test('the menu opens, closes with Escape and navigates', async ({ page }) => {
-    await open(page, '/');
+    await open(page, '/ar/');
     const toggle = page.locator('[data-menu-toggle]');
     const nav = page.locator('[data-site-nav]');
 
@@ -25,7 +25,7 @@ test.describe('mobile navigation', () => {
 
     await toggle.click();
     await nav.getByRole('link', { name: 'المزايا' }).click();
-    await expect(page).toHaveURL(/\/features\/$/);
+    await expect(page).toHaveURL(/\/ar\/features\/$/);
     await expect(page.locator('[data-menu-toggle]')).toHaveAttribute('aria-expanded', 'false');
   });
 });
@@ -39,6 +39,6 @@ test.describe('desktop navigation', () => {
     const nav = page.locator('[data-site-nav]');
     await expect(nav).toBeVisible();
     await expect(nav.locator('ul a')).toHaveCount(6);
-    await expect(nav.locator('a[aria-current="page"]')).toHaveText('الأوامر');
+    await expect(nav.locator('a[aria-current="page"]')).toHaveText('Commands');
   });
 });

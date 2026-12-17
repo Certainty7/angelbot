@@ -16,7 +16,7 @@ const latest = changelog.releases[0];
 test.describe('changelog', () => {
   test('renders every release from the generated data in Arabic', async ({ page }) => {
     const errors = trackErrors(page);
-    await open(page, '/changelog/');
+    await open(page, '/ar/changelog/');
 
     await expect(page.locator('[data-release]')).toHaveCount(changelog.releases.length);
     const first = page.locator('[data-release]').first();
@@ -48,8 +48,8 @@ test.describe('changelog', () => {
     expect(box?.width ?? 0).toBeGreaterThan(280);
   });
 
-  test('renders the English release summary on /en/', async ({ page }) => {
-    await open(page, '/en/changelog/');
+  test('renders the English release summary at the root', async ({ page }) => {
+    await open(page, '/changelog/');
     const first = page.locator('[data-release]').first();
     await expect(first.locator('.release__summary')).toHaveText(latest.summary.en);
     await expect(first.locator('.release__link')).toBeVisible();

@@ -1,0 +1,1 @@
+(()=>{const r=document.documentElement;r.classList.add('js');let t='dark';try{if(localStorage.getItem('angel-theme')==='light')t='light'}catch{}r.dataset.theme=t;const m=document.querySelector('meta[data-theme-color]');const c=m&&m.getAttribute(t==='light'?'data-light':'data-dark');if(c)m.setAttribute('content',c)})();

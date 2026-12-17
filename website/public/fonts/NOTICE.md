@@ -1,30 +1,19 @@
-# Font licences
+# Font licence
 
-All fonts shipped in this directory are licensed under the SIL Open Font License 1.1
-(full text: OFL.txt). Files are unmodified WOFF2 builds from Fontsource.
+The site ships one family, Readex Pro, as two variable WOFF2 subsets (weight axis 400–700):
 
-## amiri
+| File | Subset | Source |
+|---|---|---|
+| `readex-ar.woff2` | Arabic | `@fontsource-variable/readex-pro` 5.3.1, `readex-pro-arabic-wght-normal.woff2` |
+| `readex-lat.woff2` | Latin | `@fontsource-variable/readex-pro` 5.3.1, `readex-pro-latin-wght-normal.woff2` |
+
+Both files are trimmed from those sources with fontTools: the weight axis is limited to the
+400–700 range the site uses (`fonttools varLib.instancer <file> wght=400:700`, then saved as
+WOFF2). Every character, OpenType feature and hinting instruction of the source subset is kept, so
+text sets exactly as before. This saves about 14 KB across the two files. Readex Pro
+declares no Reserved Font Name, so the trimmed files keep the family name. Licensed under the SIL
+Open Font License 1.1 (full text: `OFL.txt`).
+
 ```
-Copyright 2010-2022 The Amiri Project Authors (https://github.com/aliftype/amiri).
-"Font Software" refers to the set of files released by the Copyright
-```
-## ibm-plex-sans
-```
-Copyright 2018 IBM Corp. All rights reserved.
-"Font Software" refers to the set of files released by the Copyright
-```
-## ibm-plex-sans-arabic
-```
-Copyright 2019 IBM Corp. All rights reserved.
-"Font Software" refers to the set of files released by the Copyright
-```
-## ibm-plex-mono
-```
-Copyright 2017 IBM Corp. All rights reserved.
-"Font Software" refers to the set of files released by the Copyright
-```
-## instrument-serif
-```
-Copyright 2022 The Instrument Serif Project Authors (https://github.com/Instrument/instrument-serif)
-"Font Software" refers to the set of files released by the Copyright
+Copyright 2019 The Readex Pro Project Authors (https://github.com/ThomasJockin/readexpro)
 ```

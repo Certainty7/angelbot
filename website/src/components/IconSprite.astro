@@ -1,0 +1,20 @@
+---
+/**
+ * Defines each icon once per page. The catalogue repeats the same few icons on all 71 rows, and
+ * drawing them inline made icons half of the HTML and most of its DOM nodes. Rows point here with
+ * <SpriteIcon>, which is a two-node <svg><use/></svg>.
+ */
+import type { LucideIcon } from 'lucide-react';
+import { iconId } from '../lib/icon-sprite';
+
+interface Props {
+  icons: LucideIcon[];
+}
+
+const icons = [...new Set(Astro.props.icons)];
+---
+<svg class="icon-sprite" aria-hidden="true" focusable="false">
+  {icons.map((Icon) => (
+    <symbol id={iconId(Icon)} viewBox="0 0 24 24"><Icon /></symbol>
+  ))}
+</svg>

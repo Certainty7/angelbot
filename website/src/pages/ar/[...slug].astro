@@ -1,0 +1,13 @@
+---
+import InnerPage from '../../components/InnerPage.astro';
+import { pages, type PageDef } from '../../i18n/content';
+
+export function getStaticPaths() {
+  return pages
+    .filter((page) => page.slug !== '')
+    .map((page) => ({ params: { slug: page.slug }, props: { page } }));
+}
+
+const { page } = Astro.props as { page: PageDef };
+---
+<InnerPage page={page} lang="ar" />

@@ -1,6 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="Angel"><desc>Angel icon — pearl A on deep rose.</desc>
-  <rect width="32" height="32" rx="7.5" fill="#8A2E45"/>
-  <path d="M 14.80 6.50 L 16.00 6.50 L 11.20 25.50 L 6.40 25.50 Z" fill="#FDFBFA"/>
-  <path d="M 17.20 6.50 L 16.00 6.50 L 20.80 25.50 L 25.60 25.50 Z" fill="#FDFBFA"/>
-  <circle cx="16" cy="18.40" r="2.60" fill="#E4C2C6"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <rect x="1.5" y="1.5" width="61" height="61" rx="12" fill="#120E10" stroke="#F0DDE3" stroke-width="3"/>
+  <g transform="translate(2.5 2.5) scale(.59)">
+    <path d="M 45.20 8.00 L 48.00 8.00 L 33.00 88.00 L 8.00 88.00 Z" fill="#F7F1F3"/>
+    <path d="M 50.80 8.00 L 48.00 8.00 L 63.00 88.00 L 88.00 88.00 Z" fill="#F7F1F3"/>
+    <circle cx="48" cy="50" r="7.5" fill="#E58EA6"/>
+  </g>
 </svg>

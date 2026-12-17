@@ -1,0 +1,19 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHead from './PageHead.astro';
+import Blocks from './Blocks.astro';
+import type { PageDef } from '../i18n/content';
+import type { Lang } from '../i18n/ui';
+
+interface Props {
+  page: PageDef;
+  lang: Lang;
+}
+const { page, lang } = Astro.props;
+---
+<Base lang={lang} title={page.title[lang]} description={page.description[lang]} slug={page.slug}>
+  <PageHead page={page} lang={lang} />
+  <div class="shell page-body">
+    <Blocks blocks={page.blocks} lang={lang} />
+  </div>
+</Base>

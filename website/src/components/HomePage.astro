@@ -1,0 +1,33 @@
+---
+import Base from '../layouts/Base.astro';
+import Hero from './Hero.astro';
+import StatBand from './StatBand.astro';
+import Bento from './Bento.astro';
+import ConfirmFlow from './ConfirmFlow.astro';
+import TrustList from './TrustList.astro';
+import CtaBand from './CtaBand.astro';
+import { meta } from '../i18n/home';
+import type { Lang } from '../i18n/ui';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+---
+<Base lang={lang} title={meta.title[lang]} description={meta.description[lang]} slug="">
+  <Hero lang={lang} />
+  <StatBand lang={lang} />
+  <Bento lang={lang} />
+  <hr class="divider shell" />
+  <ConfirmFlow lang={lang} />
+  <hr class="divider shell" />
+  <TrustList lang={lang} />
+  <div class="shell home-cta">
+    <CtaBand lang={lang} />
+  </div>
+</Base>
+
+<script>
+  import { initHomeMotion } from '../scripts/home-motion';
+  initHomeMotion();
+</script>
