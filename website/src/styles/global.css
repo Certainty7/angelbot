@@ -97,6 +97,16 @@
   --header-bg: #F7F3EE;
 }
 
+:root {
+  --dir: 1;
+  --ease-detent: linear(0, 0.42 12%, 0.84 30%, 0.99 52%, 1.015 68%, 1);
+  --ease-snap: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-press: cubic-bezier(0.2, 0, 0, 1);
+}
+[dir="rtl"] {
+  --dir: -1;
+}
+
 /* ------------------------------------------------------------------ base */
 @layer base {
   html {
@@ -272,12 +282,21 @@
     line-height: 1.2;
     white-space: nowrap;
     cursor: pointer;
-    transition: transform 0.14s ease;
+    transition: transform 160ms var(--ease-detent);
   }
   .btn svg {
     inline-size: 18px;
     block-size: 18px;
     flex: none;
+  }
+  .btn:hover {
+    transform: translate(calc(2px * var(--dir)), 2px);
+    box-shadow: 1px 1px 0 var(--shadow-color);
+  }
+  .btn:active {
+    transition: transform 60ms var(--ease-press);
+    transform: translate(calc(3px * var(--dir)), 3px) scale(0.98);
+    box-shadow: 0 0 0 var(--shadow-color);
   }
   /* Arrows point along the reading direction everywhere: buttons and text links alike. */
   :dir(rtl) .icon-flip {
@@ -291,11 +310,12 @@
   }
   .btn--primary:hover {
     background: var(--accent-strong);
-    transform: translate(2px, 2px);
+    transform: translate(calc(2px * var(--dir)), 2px);
     box-shadow: 1px 1px 0 var(--shadow-color);
   }
   .btn--primary:active {
-    transform: translate(3px, 3px);
+    transition: transform 60ms var(--ease-press);
+    transform: translate(calc(3px * var(--dir)), 3px) scale(0.98);
     box-shadow: 0 0 0 var(--shadow-color);
   }
   .btn--ghost {
@@ -306,11 +326,12 @@
   }
   .btn--ghost:hover {
     background: var(--surface-2);
-    transform: translate(2px, 2px);
+    transform: translate(calc(2px * var(--dir)), 2px);
     box-shadow: 1px 1px 0 var(--shadow-color);
   }
   .btn--ghost:active {
-    transform: translate(3px, 3px);
+    transition: transform 60ms var(--ease-press);
+    transform: translate(calc(3px * var(--dir)), 3px) scale(0.98);
     box-shadow: 0 0 0 var(--shadow-color);
   }
   .btn--sm {
@@ -455,15 +476,16 @@
     background: var(--surface);
     color: var(--fg);
     cursor: pointer;
-    transition: transform 0.14s ease;
+    transition: transform 160ms var(--ease-detent);
   }
   .icon-btn:hover {
     background: var(--surface-2);
-    transform: translate(2px, 2px);
+    transform: translate(calc(2px * var(--dir)), 2px);
     box-shadow: 1px 1px 0 var(--shadow-color);
   }
   .icon-btn:active {
-    transform: translate(3px, 3px);
+    transition: transform 60ms var(--ease-press);
+    transform: translate(calc(3px * var(--dir)), 3px) scale(0.98);
     box-shadow: 0 0 0 var(--shadow-color);
   }
   .icon-btn svg {
@@ -487,15 +509,16 @@
     font-size: 0.875rem;
     font-weight: 500;
     color: var(--fg);
-    transition: transform 0.14s ease;
+    transition: transform 160ms var(--ease-detent);
   }
   .lang-switch:hover {
     background: var(--surface-2);
-    transform: translate(2px, 2px);
+    transform: translate(calc(2px * var(--dir)), 2px);
     box-shadow: 1px 1px 0 var(--shadow-color);
   }
   .lang-switch:active {
-    transform: translate(3px, 3px);
+    transition: transform 60ms var(--ease-press);
+    transform: translate(calc(3px * var(--dir)), 3px) scale(0.98);
     box-shadow: 0 0 0 var(--shadow-color);
   }
   [data-theme="dark"] .icon--sun,
@@ -598,15 +621,46 @@
     max-width: 15ch;
   }
   .hero__title .accent {
+    position: relative;
+    isolation: isolate;
     display: inline-block;
     white-space: nowrap;
-    background: var(--accent);
+    background: transparent;
     color: var(--accent-ink);
     border: 2px solid var(--border);
     box-shadow: 3px 3px 0 var(--shadow-color);
     padding: 0.04em 0.24em;
     margin-block-start: 0.08em;
     line-height: 1.12;
+  }
+  .hero__title .accent::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--accent);
+    transform-origin: left center;
+  }
+  [dir="rtl"] .hero__title .accent::before {
+    transform-origin: right center;
+  }
+  .hero__title .accent::after {
+    content: "";
+    position: absolute;
+    top: -4px;
+    right: -9px;
+    inline-size: 8px;
+    block-size: 8px;
+    border-top: 2px solid var(--accent);
+    border-right: 2px solid var(--accent);
+    pointer-events: none;
+  }
+  [dir="rtl"] .hero__title .accent::after {
+    top: -4px;
+    left: -9px;
+    right: auto;
+    border-right: 0;
+    border-left: 2px solid var(--accent);
   }
   :lang(ar) .hero__title .accent {
     padding: 0.02em 0.24em 0.08em;
@@ -626,7 +680,7 @@
     background: var(--surface);
     border: 2px solid var(--border);
     box-shadow: var(--shadow-hard);
-    overflow: hidden;
+    overflow: clip;
     min-width: 0;
   }
   .demo__bar {
@@ -681,13 +735,18 @@
     font-family: var(--font-mono);
     font-size: 0.8125rem;
     cursor: pointer;
-    transition: transform 0.14s ease;
+    transition: transform 160ms var(--ease-detent);
   }
   .demo__tab:hover {
     color: var(--fg);
     border-color: var(--border);
-    transform: translate(2px, 2px);
+    transform: translate(calc(2px * var(--dir)), 2px);
     box-shadow: 1px 1px 0 var(--shadow-color);
+  }
+  .demo__tab:active {
+    transition: transform 60ms var(--ease-press);
+    transform: translate(calc(3px * var(--dir)), 3px) scale(0.98);
+    box-shadow: 0 0 0 var(--shadow-color);
   }
   .demo__tab[aria-selected="true"] {
     background: var(--accent);
@@ -837,15 +896,16 @@
     font: inherit;
     font-size: 0.85rem;
     cursor: pointer;
-    transition: transform 0.14s ease;
+    transition: transform 160ms var(--ease-detent);
   }
   .demo__choice:hover {
     background: var(--surface-3);
-    transform: translate(2px, 2px);
+    transform: translate(calc(2px * var(--dir)), 2px);
     box-shadow: 1px 1px 0 var(--shadow-color);
   }
   .demo__choice:active {
-    transform: translate(3px, 3px);
+    transition: transform 60ms var(--ease-press);
+    transform: translate(calc(3px * var(--dir)), 3px) scale(0.98);
     box-shadow: 0 0 0 var(--shadow-color);
   }
   .demo__choice[data-tone="confirm"] {
@@ -894,7 +954,7 @@
     border-radius: 2px;
     background: var(--surface);
     box-shadow: var(--shadow-hard);
-    overflow: hidden;
+    overflow: clip;
     margin: 0;
   }
   @media (min-width: 860px) {
@@ -956,16 +1016,16 @@
   }
   .spot-card {
     position: relative;
-    overflow: hidden;
+    overflow: clip;
     height: 100%;
     border-radius: 2px;
     border: 2px solid var(--border);
     background: var(--surface);
     box-shadow: var(--shadow-hard);
-    transition: transform 0.14s ease;
+    transition: transform 160ms var(--ease-detent);
   }
   .spot-card:hover {
-    transform: translate(2px, 2px);
+    transform: translate(calc(2px * var(--dir)), 2px);
     box-shadow: var(--shadow-sm);
   }
   .feature {
@@ -982,10 +1042,35 @@
     gap: 12px;
   }
   .feature__index {
+    box-sizing: content-box;
+    display: inline-flex;
+    align-items: flex-start;
+    overflow: clip;
+    block-size: 1.75em;
+    line-height: 1.75;
+    padding: 0;
+    border: 1.5px solid var(--border);
+    background: var(--surface-2);
     font-family: var(--font-mono);
     font-size: 0.8rem;
     font-weight: 700;
-    color: var(--fg-subtle);
+  }
+  .feature__index-track {
+    display: flex;
+    flex-direction: column;
+    transition: transform 220ms var(--ease-detent);
+  }
+  .feature__index-face {
+    display: grid;
+    place-items: center;
+    block-size: 1.75em;
+    flex: none;
+    padding-inline: 8px;
+    color: var(--accent-text);
+  }
+  .feature__index-face--alt {
+    background: var(--accent);
+    color: var(--accent-ink);
   }
   .feature__icon {
     display: grid;
@@ -1051,6 +1136,26 @@
     stroke: var(--accent);
     stroke-width: 6;
     stroke-linecap: square;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 0.28;
+    transition: stroke-dashoffset 260ms var(--ease-detent);
+  }
+  .flow__ring .ring-tick {
+    stroke: var(--border-muted);
+    stroke-width: 1.2;
+  }
+  .flow__ring .ring-tick--major {
+    stroke: var(--border);
+    stroke-width: 2.2;
+  }
+  .flow__ring .ring-pulse {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 2;
+    opacity: 0;
+    transform-box: fill-box;
+    transform-origin: center;
+    pointer-events: none;
   }
   .flow__count {
     display: grid;
@@ -1184,6 +1289,7 @@
     border: 2px solid var(--border);
     background: var(--surface);
     box-shadow: 6px 6px 0 var(--shadow-color);
+    overflow: clip;
   }
   .cta h2 {
     margin: 0;
@@ -1490,7 +1596,7 @@
     font: inherit;
     font-size: 0.875rem;
     cursor: pointer;
-    transition: transform 0.14s ease;
+    transition: transform 160ms var(--ease-detent);
   }
   .chip svg {
     inline-size: 16px;
@@ -1503,8 +1609,13 @@
   .chip:hover {
     color: var(--fg);
     background: var(--surface-2);
-    transform: translate(2px, 2px);
+    transform: translate(calc(2px * var(--dir)), 2px);
     box-shadow: 1px 1px 0 var(--shadow-color);
+  }
+  .chip:active {
+    transition: transform 60ms var(--ease-press);
+    transform: translate(calc(3px * var(--dir)), 3px) scale(0.98);
+    box-shadow: 0 0 0 var(--shadow-color);
   }
   .chip[aria-pressed="true"] {
     background: var(--accent);
@@ -1673,16 +1784,17 @@
     font: inherit;
     font-size: 0.8rem;
     cursor: pointer;
-    transition: transform 0.14s ease;
+    transition: transform 160ms var(--ease-detent);
   }
   .cmd__copy:hover {
     color: var(--fg);
     background: var(--surface-3);
-    transform: translate(2px, 2px);
+    transform: translate(calc(2px * var(--dir)), 2px);
     box-shadow: 1px 1px 0 var(--shadow-color);
   }
   .cmd__copy:active {
-    transform: translate(3px, 3px);
+    transition: transform 60ms var(--ease-press);
+    transform: translate(calc(3px * var(--dir)), 3px) scale(0.98);
     box-shadow: 0 0 0 var(--shadow-color);
   }
   .cmd__copy svg {
@@ -2094,26 +2206,363 @@
 }
 
 /* ------------------------------------------------------------------ motion */
-/* Decorative only. Nothing starts hidden, so fast scrolling or no JavaScript shows everything. */
+/* Decorative only. Nothing starts hidden, so fast scrolling or no JavaScript shows everything.
+   Mechanical motion engine: tactile keycaps, print-press registration, split-flap counters,
+   scroll-driven register settle, cross-document view transitions and pipeline signal flow.
+
+   Invariants:
+   - Protected content (.hero__title, .bento .feature, sections, cards) stays opacity: 1 always.
+   - No animation is attached directly to .hero__title, .bento .feature or the hero CTA button.
+   - All animation attachments live under prefers-reduced-motion: no-preference; @view-transition
+     opt-in stays top-level so Chromium does not abort cross-document navigations.
+   - Scroll-driven animations are additionally gated by @supports and declare animation-timeline /
+     animation-range after the animation shorthand.
+   - Physical left/right transform origins only, mirrored explicitly for [dir="rtl"]. */
+
+/* Instant theme-switch snap (Rauno Freiberg rule). */
+html[data-theme-switching] *,
+html[data-theme-switching] *::before,
+html[data-theme-switching] *::after {
+  transition: none !important;
+}
+
+/* Bento split-flap hover / focus roll and corner-rule lock. */
+.spot-card::before,
+.spot-card::after {
+  content: "";
+  position: absolute;
+  inline-size: 12px;
+  block-size: 12px;
+  pointer-events: none;
+  transform: scale(0);
+  transition: transform 180ms var(--ease-detent);
+}
+.spot-card::before {
+  top: 6px;
+  inset-inline-start: 6px;
+  border-top: 2px solid var(--accent);
+  border-inline-start: 2px solid var(--accent);
+  transform-origin: left top;
+}
+.spot-card::after {
+  bottom: 6px;
+  inset-inline-end: 6px;
+  border-bottom: 2px solid var(--accent);
+  border-inline-end: 2px solid var(--accent);
+  transform-origin: right bottom;
+}
+[dir="rtl"] .spot-card::before {
+  transform-origin: right top;
+}
+[dir="rtl"] .spot-card::after {
+  transform-origin: left bottom;
+}
+@media (hover: hover) and (pointer: fine) {
+  .spot-card:hover .feature__index-track,
+  .spot-card:focus-within .feature__index-track {
+    transform: translate3d(0, -50%, 0);
+  }
+  .spot-card:hover::before,
+  .spot-card:focus-within::before,
+  .spot-card:hover::after,
+  .spot-card:focus-within::after {
+    transform: scale(1);
+  }
+}
+
+/* ConfirmFlow interactive word pill. */
+.word-pill {
+  display: inline-flex;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+  transition: transform 160ms var(--ease-detent);
+}
+.word-pill code {
+  box-shadow: 2px 2px 0 var(--shadow-color);
+}
+.word-pill:hover {
+  transform: translate(calc(2px * var(--dir)), 2px);
+}
+.word-pill:hover code {
+  box-shadow: 0 0 0 var(--shadow-color);
+  border-color: var(--accent);
+}
+.word-pill:active {
+  transition: transform 60ms var(--ease-press);
+  transform: translate(calc(3px * var(--dir)), 3px) scale(0.98);
+}
+
+/* StatBand telemetry lock-rule. */
+.stat {
+  position: relative;
+}
+.stat::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: var(--accent);
+  transform-origin: left center;
+  transform: scaleX(0);
+  transition: transform 260ms var(--ease-snap);
+  pointer-events: none;
+}
+[dir="rtl"] .stat::after {
+  transform-origin: right center;
+}
+.stat[data-locked="true"]::after {
+  transform: scaleX(1);
+}
+.flow__step[data-active="true"] {
+  border-color: var(--accent);
+}
+
+@view-transition {
+  navigation: auto;
+}
+
 @media (prefers-reduced-motion: no-preference) {
-  .msg[data-new] {
-    animation: msg-in 0.28s ease-out both;
+  /* Hero print-press registration (text itself never moves or fades). */
+  .hero__title .accent::before {
+    animation: hero-ink-sweep 360ms var(--ease-snap) both;
+  }
+  .hero__title .accent::after {
+    animation: hero-reg-snap 280ms var(--ease-detent) 220ms both;
+  }
+
+  /* ConfirmFlow vault stamp states. */
+  .flow__ring[data-vault="confirmed"] .flow__count strong,
+  .flow__ring[data-vault="cancelled"] .flow__count strong {
+    animation: vault-stamp 180ms var(--ease-detent) both;
+  }
+  .flow__ring[data-vault="confirmed"] .ring-pulse {
+    stroke: var(--ok);
+    animation: vault-ring-flash 260ms var(--ease-snap) both;
+  }
+  .flow__ring[data-vault="cancelled"] .ring-pulse {
+    stroke: var(--danger);
+    animation: vault-ring-flash 260ms var(--ease-snap) both;
+  }
+
+  /* HeroDemo three-beat choreography and command stamp-seal. */
+  .msg[data-new="member"] {
+    animation: msg-snap 180ms var(--ease-snap) both;
+  }
+  .msg[data-new="bot"] {
+    animation: msg-snap 220ms var(--ease-snap) 65ms both;
+  }
+  .msg[data-new="bot"] .embed {
+    position: relative;
+    overflow: clip;
+  }
+  .msg[data-new="bot"] .embed::before {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: -4px;
+    width: 4px;
+    background: var(--accent);
+    transform-origin: center top;
+    animation: embed-bar-wipe 220ms var(--ease-snap) 90ms both;
+  }
+  .cmd__copy[data-copied="true"] {
+    animation: stamp-pop 200ms var(--ease-detent) both;
+  }
+
+  /* Native cross-document view transitions. */
+  .site-header {
+    view-transition-name: site-header;
+  }
+  ::view-transition-old(root) {
+    animation: vt-out 170ms var(--ease-snap) both;
+  }
+  ::view-transition-new(root) {
+    animation: vt-in 170ms var(--ease-snap) both;
+  }
+
+  /* Scroll-driven register settle (opacity stays 1 at every scroll position). */
+  @supports (animation-timeline: view()) and (animation-range: normal) {
+    .bento__cell,
+    .flow__step,
+    .trust__item {
+      animation: mechanical-register linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 24%;
+    }
+    .flow__ring[data-vault="idle"] .ring-arc {
+      animation: vault-sweep linear both;
+      animation-timeline: view();
+      animation-range: entry 10% cover 55%;
+    }
+  }
+
+  /* Scroll reading progress rule. */
+  @supports (animation-timeline: scroll()) {
+    .site-header::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -2px;
+      height: 3px;
+      background: var(--accent);
+      transform-origin: left center;
+      transform: scaleX(0);
+      pointer-events: none;
+      animation: reading-rule linear both;
+      animation-timeline: scroll(root block);
+    }
+    [dir="rtl"] .site-header::after {
+      transform-origin: right center;
+    }
   }
 }
-@keyframes msg-in {
+
+/* ConfirmFlow active-step and vault-state overrides sit after the scroll-driven rule so their
+   animation: none always wins for both properties. */
+.flow__ring[data-active-step="1"] .ring-arc {
+  stroke-dashoffset: 0.66;
+  animation: none;
+}
+.flow__ring[data-active-step="2"] .ring-arc {
+  stroke-dashoffset: 0.33;
+  animation: none;
+}
+.flow__ring[data-active-step="3"] .ring-arc {
+  stroke-dashoffset: 0.04;
+  animation: none;
+}
+.flow__ring[data-vault="confirmed"] .ring-arc {
+  stroke: var(--ok);
+  stroke-dashoffset: 0;
+  animation: none;
+}
+.flow__ring[data-vault="cancelled"] .ring-arc {
+  stroke: var(--danger);
+  stroke-dashoffset: 0.92;
+  animation: none;
+}
+
+@keyframes hero-ink-sweep {
   from {
-    transform: translateY(6px);
-    opacity: 0.4;
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
   }
 }
+@keyframes hero-reg-snap {
+  from {
+    transform: translate3d(calc(4px * var(--dir)), -4px, 0);
+    opacity: 0;
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+  }
+}
+@keyframes mechanical-register {
+  from {
+    transform: translate3d(0, 18px, 0) scale(0.98);
+  }
+  to {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+@keyframes vault-sweep {
+  from {
+    stroke-dashoffset: 0.85;
+  }
+  to {
+    stroke-dashoffset: 0.12;
+  }
+}
+@keyframes vault-stamp {
+  0% {
+    transform: scale(1.12);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes vault-ring-flash {
+  0% {
+    opacity: 0.9;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.14);
+  }
+}
+@keyframes msg-snap {
+  from {
+    transform: translate3d(0, 8px, 0) scale(0.985);
+    opacity: 0.35;
+  }
+  to {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 1;
+  }
+}
+@keyframes embed-bar-wipe {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+@keyframes stamp-pop {
+  0% {
+    transform: scale(0.94);
+  }
+  55% {
+    transform: scale(1.04);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes vt-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes vt-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes reading-rule {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
+    animation-name: none !important;
     animation-duration: 0.001ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
     scroll-behavior: auto !important;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-name: none !important;
+    animation-duration: 0.001ms !important;
   }
 }
 
@@ -2189,4 +2638,77 @@ hr.divider.shell {
    the five stages in its own accessible list. */
 @media (max-width: 640px) {
   .pipeline { display: none; }
+}
+
+/* PipelineDiagram living hardware signal (unlayered, same graph as above). */
+.pipeline .signal-bus {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 3;
+  stroke-dasharray: 0.08 0.92;
+  stroke-dashoffset: 1;
+  opacity: 0;
+  pointer-events: none;
+}
+.pipeline .gate__pulse {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pipeline .signal-bus {
+    opacity: 1;
+    animation: signal-flow 2.8s var(--ease-snap) infinite;
+  }
+  .pipeline .gate__pulse {
+    animation: gate-lock-pulse 2.8s ease-out infinite;
+  }
+  .pipeline .return {
+    animation: return-march 2.2s linear infinite;
+  }
+}
+@keyframes signal-flow {
+  0% {
+    stroke-dashoffset: 1;
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  78% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  90%,
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+@keyframes gate-lock-pulse {
+  0%,
+  72% {
+    opacity: 0;
+    transform: scale(1);
+  }
+  78% {
+    opacity: 0.95;
+    transform: scale(1.04);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.55);
+  }
+}
+@keyframes return-march {
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: -20;
+  }
 }

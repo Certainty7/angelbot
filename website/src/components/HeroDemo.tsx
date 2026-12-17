@@ -31,7 +31,7 @@ function BotMark() {
 
 function MemberLine({ copy, children, fresh }: { copy: DemoCopy; children: ReactNode; fresh?: boolean }) {
   return (
-    <div className="msg" data-new={fresh ? '' : undefined}>
+    <div className="msg" data-new={fresh ? 'member' : undefined}>
       <span className="msg__avatar" aria-hidden="true" dir="ltr">{copy.member.slice(0, 1)}</span>
       <div>
         <p className="msg__head">
@@ -46,7 +46,7 @@ function MemberLine({ copy, children, fresh }: { copy: DemoCopy; children: React
 
 function BotLine({ copy, reply, fresh }: { copy: DemoCopy; reply: Reply; fresh?: boolean }) {
   return (
-    <div className="msg" data-new={fresh ? '' : undefined}>
+    <div className="msg" data-new={fresh ? 'bot' : undefined}>
       <span className="msg__avatar msg__avatar--bot" aria-hidden="true">
         <BotMark />
       </span>

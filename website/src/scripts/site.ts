@@ -24,7 +24,12 @@ function setupTheme(): void {
   for (const button of document.querySelectorAll<HTMLButtonElement>('[data-theme-toggle]')) {
     button.addEventListener('click', () => {
       const next: Theme = currentTheme() === 'dark' ? 'light' : 'dark';
+      root.dataset.themeSwitching = '';
       root.dataset.theme = next;
+      void getComputedStyle(root).color;
+      requestAnimationFrame(() => {
+        delete root.dataset.themeSwitching;
+      });
       try {
         localStorage.setItem(THEME_KEY, next);
       } catch {

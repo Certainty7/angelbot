@@ -103,6 +103,10 @@ const ogAlt =
     <link rel="preload" href="/fonts/readex-lat.woff2" as="font" type="font/woff2" crossorigin />
     {lang === 'ar' && <link rel="preload" href="/fonts/readex-ar.woff2" as="font" type="font/woff2" crossorigin />}
 
+    {/* Opt into cross-document View Transitions in the first HTML chunk so Speculation Rules
+        prerendered pages never race an external stylesheet. CSP hashes this inline style block. */}
+    <style is:inline>@view-transition{navigation:auto}</style>
+
     {/* Theme before first paint: dark unless the visitor stored "light". Inline, so a first visit
         waits on no extra request, and placed before the stylesheet so it never waits on CSS either.
         It reads the theme colours from the meta tag above. The CSP allows it by hash. */}

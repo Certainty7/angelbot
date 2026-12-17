@@ -12,18 +12,41 @@ const { lang } = Astro.props;
 const { seconds, confirm_words: confirmWords, cancel_words: cancelWords } = facts.confirmation;
 // The word lists mix scripts; each word carries its own language so screen readers pronounce it.
 const wordLang = (word: string) => (/[\u0600-\u06FF]/.test(word) ? 'ar' : 'en');
-// The 60-second window drawn as a crisp geometric arc: circumference of r=46 in a 100×100 box.
-const C = 2 * Math.PI * 46;
+// Sixty perimeter ticks around the dial centre (60, 60) in a 120×120 viewBox:
+// every 5th tick is a major architectural marker, the other 48 are hairline seconds.
+const ticks = Array.from({ length: 60 }, (_, i) => {
+  const a = ((i * 6) - 90) * (Math.PI / 180);
+  const major = i % 5 === 0;
+  const r1 = major ? 51 : 53.5;
+  const r2 = 57;
+  return {
+    major,
+    x1: (60 + r1 * Math.cos(a)).toFixed(2),
+    y1: (60 + r1 * Math.sin(a)).toFixed(2),
+    x2: (60 + r2 * Math.cos(a)).toFixed(2),
+    y2: (60 + r2 * Math.sin(a)).toFixed(2),
+  };
+});
 ---
 <section class="section" aria-labelledby="flow-title">
-  <div class="shell flow">
-    <div class="flow__ring" aria-hidden="true">
-      <svg viewBox="0 0 100 100">
-        <circle class="ring-track" cx="50" cy="50" r="46" />
-        <circle class="ring-arc" cx="50" cy="50" r="46" stroke-linecap="square" stroke-dasharray={`${(C * 0.72).toFixed(2)} ${C.toFixed(2)}`} transform="rotate(-90 50 50)" />
+  <div class="shell flow" data-vault-root>
+    <div class="flow__ring" data-vault="idle" data-active-step="0" aria-hidden="true">
+      <svg viewBox="0 0 120 120">
+        {ticks.map((tick) => (
+          <line
+            class={tick.major ? 'ring-tick ring-tick--major' : 'ring-tick'}
+            x1={tick.x1}
+            y1={tick.y1}
+            x2={tick.x2}
+            y2={tick.y2}
+          />
+        ))}
+        <circle class="ring-track" cx="60" cy="60" r="46" />
+        <circle class="ring-arc" cx="60" cy="60" r="46" pathLength="1" transform="rotate(-90 60 60)" />
+        <circle class="ring-pulse" cx="60" cy="60" r="46" />
       </svg>
       <div class="flow__count">
-        <strong>{seconds}</strong>
+        <strong dir="ltr">{seconds}</strong>
         <span>{flow.seconds[lang]}</span>
       </div>
     </div>
@@ -34,8 +57,8 @@ const C = 2 * Math.PI * 46;
         <p class="lede">{flow.lede[lang]}</p>
       </div>
       <ol class="flow__steps">
-        {flow.steps.map((step) => (
-          <li class="flow__step">
+        {flow.steps.map((step, index) => (
+          <li class="flow__step" data-step={String(index + 1)} tabindex="0">
             <div>
               <h3>{step.title[lang]}</h3>
               <p>{step.body[lang]}</p>
@@ -45,11 +68,19 @@ const C = 2 * Math.PI * 46;
       </ol>
       <p class="words">
         <span>{flow.confirmWords[lang]}</span>
-        {confirmWords.map((word) => <code lang={wordLang(word)}>{word}</code>)}
+        {confirmWords.map((word) => (
+          <button type="button" class="word-pill" data-vault-action="confirm">
+            <code lang={wordLang(word)}>{word}</code>
+          </button>
+        ))}
       </p>
       <p class="words">
         <span>{flow.cancelWords[lang]}</span>
-        {cancelWords.map((word) => <code lang={wordLang(word)}>{word}</code>)}
+        {cancelWords.map((word) => (
+          <button type="button" class="word-pill" data-vault-action="cancel">
+            <code lang={wordLang(word)}>{word}</code>
+          </button>
+        ))}
       </p>
     </div>
   </div>

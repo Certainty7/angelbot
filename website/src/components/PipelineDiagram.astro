@@ -25,7 +25,7 @@ const copy = rtl
       stages: ['حدث من Discord', 'الموجّه اللغوي', 'الذاكرة والأرشيف', 'قرار مقترح', 'تنفيذ بعد التأكيد'],
       gate: 'بوابة التأكيد',
       noConfirm: 'بلا تأكيد: لا تنفيذ',
-      foot: 'النموذج يقترح والبوابة تقرّر، ولا يُنفَّذ إجراء إشرافي دون تأكيد.',
+      foot: 'النموذج يقترح والبوابة تقرّر، ولا يُنفَّذ إجراء إداري دون تأكيد.',
       caption: 'مسار الرسالة: من الحدث إلى التنفيذ، وبوابة تأكيد في المنتصف.',
     }
   : {
@@ -57,9 +57,11 @@ const GATE = 240;
       <path class="link" d={`M${x(302)} 150 H${x(GATE + 16)}`} />
       <path class="link" d={`M${x(GATE - 16)} 150 H${x(194)}`} />
       <path class="link__head" d={head(182)} />
+      <path class="signal-bus" d={`M${x(1022)} 150 H${x(GATE + 16)}`} pathLength="1" />
       <g class="gate" transform={`translate(${x(GATE)} 150)`}>
         <rect class="gate__shadow" x="-13" y="-13" width="32" height="32" />
         <rect class="gate__mark" x="-16" y="-16" width="32" height="32" />
+        <rect class="gate__pulse" x="-16" y="-16" width="32" height="32" />
         <text class="gate__label" y="46" text-anchor="middle" direction={dir}>{copy.gate}</text>
       </g>
       {/* The unconfirmed path returns under stage 4, stopping below its labels instead of crossing them. */}

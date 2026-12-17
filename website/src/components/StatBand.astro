@@ -27,7 +27,7 @@ const stats = [
       {stats.map((stat) => (
         <div class="stat">
           <dt class="stat__label">{stat.label}</dt>
-          <dd class="stat__value" data-count={stat.value}>{stat.value}</dd>
+          <dd class="stat__value" data-count={stat.value} dir="ltr">{stat.value}</dd>
         </div>
       ))}
     </dl>

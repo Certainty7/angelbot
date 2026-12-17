@@ -99,9 +99,8 @@ export function initCommands(): void {
     } catch {
       const area = document.createElement('textarea');
       area.value = value;
+      area.className = 'visually-hidden';
       area.setAttribute('readonly', '');
-      area.style.position = 'fixed';
-      area.style.opacity = '0';
       document.body.appendChild(area);
       area.select();
       try {
@@ -115,12 +114,16 @@ export function initCommands(): void {
     if (!copied) return;
 
     button.dataset.state = 'copied';
+    delete button.dataset.copied;
+    void button.offsetWidth;
+    button.dataset.copied = 'true';
     if (label) label.textContent = copiedLabel;
     window.clearTimeout(resets.get(button));
     resets.set(
       button,
       window.setTimeout(() => {
         delete button.dataset.state;
+        delete button.dataset.copied;
         if (label) label.textContent = copyLabel;
         resets.delete(button);
       }, 1500),
