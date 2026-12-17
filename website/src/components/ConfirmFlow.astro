@@ -58,7 +58,7 @@ const ticks = Array.from({ length: 60 }, (_, i) => {
       </div>
       <ol class="flow__steps">
         {flow.steps.map((step, index) => (
-          <li class="flow__step" data-step={String(index + 1)} tabindex="0">
+          <li class="flow__step" data-step={String(index + 1)}>
             <div>
               <h3>{step.title[lang]}</h3>
               <p>{step.body[lang]}</p>
@@ -82,6 +82,13 @@ const ticks = Array.from({ length: 60 }, (_, i) => {
           </button>
         ))}
       </p>
+      <p
+        class="visually-hidden"
+        aria-live="polite"
+        data-vault-status
+        data-msg-confirmed={flow.vaultConfirmed[lang]}
+        data-msg-cancelled={flow.vaultCancelled[lang]}
+      ></p>
     </div>
   </div>
 </section>

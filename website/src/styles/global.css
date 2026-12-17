@@ -1022,11 +1022,16 @@
     border: 2px solid var(--border);
     background: var(--surface);
     box-shadow: var(--shadow-hard);
-    transition: transform 160ms var(--ease-detent);
+    transition: translate 160ms var(--ease-detent);
   }
   .spot-card:hover {
-    transform: translate(calc(2px * var(--dir)), 2px);
+    translate: calc(2px * var(--dir)) 2px;
     box-shadow: var(--shadow-sm);
+  }
+  .spot-card:active {
+    transition: translate 60ms var(--ease-press);
+    translate: calc(3px * var(--dir)) 3px;
+    box-shadow: 0 0 0 var(--shadow-color);
   }
   .feature {
     display: grid;
@@ -1068,7 +1073,13 @@
     padding-inline: 8px;
     color: var(--accent-text);
   }
-  .feature__index-face--alt {
+  .feature__index-track::after {
+    content: attr(data-index);
+    display: grid;
+    place-items: center;
+    block-size: 1.75em;
+    flex: none;
+    padding-inline: 8px;
     background: var(--accent);
     color: var(--accent-ink);
   }
@@ -2214,7 +2225,7 @@
    - Protected content (.hero__title, .bento .feature, sections, cards) stays opacity: 1 always.
    - No animation is attached directly to .hero__title, .bento .feature or the hero CTA button.
    - All animation attachments live under prefers-reduced-motion: no-preference; @view-transition
-     opt-in stays top-level so Chromium does not abort cross-document navigations.
+     is owned by the CSP-hashed inline style in Base.astro.
    - Scroll-driven animations are additionally gated by @supports and declare animation-timeline /
      animation-range after the animation shorthand.
    - Physical left/right transform origins only, mirrored explicitly for [dir="rtl"]. */
@@ -2320,10 +2331,6 @@ html[data-theme-switching] *::after {
 }
 .flow__step[data-active="true"] {
   border-color: var(--accent);
-}
-
-@view-transition {
-  navigation: auto;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -2622,7 +2629,7 @@ hr.divider.shell {
 .pipeline .link__head { fill: var(--border); }
 .pipeline .stage__shadow,
 .pipeline .gate__shadow { fill: var(--shadow-color); stroke: none; }
-.pipeline .stage__ring { fill: none; stroke: var(--border); stroke-width: 2; }
+.pipeline .stage__ring { fill: var(--bg); stroke: var(--border); stroke-width: 2; }
 .pipeline .stage__disc { fill: var(--surface); stroke: var(--border); stroke-width: 2; }
 .pipeline .stage__num { font-family: var(--font-mono); font-size: 17px; font-weight: 700; fill: var(--accent-text); }
 .pipeline .stage__title { font-weight: 600; font-size: 19px; fill: var(--fg); }
@@ -2663,12 +2670,20 @@ hr.divider.shell {
   .pipeline .signal-bus {
     opacity: 1;
     animation: signal-flow 2.8s var(--ease-snap) infinite;
+    animation-play-state: paused;
   }
   .pipeline .gate__pulse {
     animation: gate-lock-pulse 2.8s ease-out infinite;
+    animation-play-state: paused;
   }
   .pipeline .return {
     animation: return-march 2.2s linear infinite;
+    animation-play-state: paused;
+  }
+  .pipeline[data-in-view="true"] .signal-bus,
+  .pipeline[data-in-view="true"] .gate__pulse,
+  .pipeline[data-in-view="true"] .return {
+    animation-play-state: running;
   }
 }
 @keyframes signal-flow {

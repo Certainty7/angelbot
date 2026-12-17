@@ -322,6 +322,8 @@ export const flow = {
   ],
   confirmWords: { ar: 'كلمات التأكيد:', en: 'Confirm words:' },
   cancelWords: { ar: 'كلمات الإلغاء:', en: 'Cancel words:' },
+  vaultConfirmed: { ar: 'تم تأكيد الإجراء.', en: 'Action confirmed.' },
+  vaultCancelled: { ar: 'تم إلغاء الإجراء.', en: 'Action cancelled.' },
 };
 
 export type TrustItem = {

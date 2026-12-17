@@ -74,7 +74,20 @@ function setupMenu(): void {
   });
 }
 
+function setupPipeline(): void {
+  const pipelines = [...document.querySelectorAll<SVGElement>('svg.pipeline')];
+  if (!pipelines.length) return;
+  const observer = new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      if (entry.isIntersecting) entry.target.setAttribute('data-in-view', 'true');
+      else entry.target.removeAttribute('data-in-view');
+    }
+  }, { threshold: 0.05 });
+  for (const svg of pipelines) observer.observe(svg);
+}
+
 export function initSite(): void {
   setupTheme();
   setupMenu();
+  setupPipeline();
 }

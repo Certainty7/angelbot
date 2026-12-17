@@ -52,13 +52,13 @@ function setupVault(): void {
       step.dataset.active = 'true';
     };
     const off = (): void => {
-      if (ring.dataset.activeStep !== id) return;
-      ring.dataset.activeStep = '0';
       delete step.dataset.active;
+      if (ring.dataset.activeStep === id) ring.dataset.activeStep = '0';
     };
-    for (const ev of ['pointerenter', 'focus']) step.addEventListener(ev, on, { passive: true });
-    for (const ev of ['pointerleave', 'blur']) step.addEventListener(ev, off, { passive: true });
+    step.addEventListener('pointerenter', on, { passive: true });
+    step.addEventListener('pointerleave', off, { passive: true });
   }
+  const status = root.querySelector<HTMLElement>('[data-vault-status]');
   let timer = 0;
   root.addEventListener('click', (event) => {
     const pill = event.target instanceof Element && event.target.closest<HTMLElement>('.word-pill[data-vault-action]');
@@ -69,9 +69,15 @@ function setupVault(): void {
       void ring.offsetWidth;
     }
     ring.dataset.vault = state;
+    if (status) {
+      status.textContent = state === 'confirmed'
+        ? (status.dataset.msgConfirmed ?? '')
+        : (status.dataset.msgCancelled ?? '');
+    }
     window.clearTimeout(timer);
     timer = window.setTimeout(() => {
       ring.dataset.vault = 'idle';
+      if (status) status.textContent = '';
     }, 1600);
   });
 }

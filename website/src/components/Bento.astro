@@ -23,15 +23,15 @@ const ICONS = { archive: Archive, confirm: ShieldCheck, media: Link2, community:
     <div class="bento">
       {features.items.map((item, index) => {
         const Icon = ICONS[item.icon];
+        const label = String(index + 1).padStart(2, '0');
         return (
           <div class:list={['spot-card', 'bento__cell', `bento__cell--${index + 1}`]}>
             <article class="feature" id={`feature-${item.id}`}>
               <div class="feature__top">
                 <span class={index % 3 === 1 ? 'feature__icon feature__icon--dawn' : 'feature__icon'} aria-hidden="true"><Icon /></span>
-                <span class="feature__index num" aria-hidden="true">
-                  <span class="feature__index-track">
-                    <span class="feature__index-face">{String(index + 1).padStart(2, '0')}</span>
-                    <span class="feature__index-face feature__index-face--alt">{String(index + 1).padStart(2, '0')}</span>
+                <span class="feature__index num" data-index={label} aria-hidden="true">
+                  <span class="feature__index-track" data-index={label}>
+                    <span class="feature__index-face">{label}</span>
                   </span>
                 </span>
               </div>
