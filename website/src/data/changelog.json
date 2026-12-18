@@ -6,6 +6,72 @@
   ],
   "releases": [
     {
+      "version": "2.0.0",
+      "date": "2026-12-18",
+      "summary": {
+        "en": "AngelBot v2: a leaner, easier-to-audit bot with a streamlined command surface, a consolidated database schema, a simpler media and language pipeline, unified Arabic copy, and a rebuilt bilingual website.",
+        "ar": "الإصدار الثاني من AngelBot: نسخة أخف وأكثر تحصينًا، بواجهة أوامر مختصرة ومخطط قاعدة بيانات موحّد ومسار وسائط ولغة أبسط وصياغة عربية موحّدة وموقع ثنائي اللغة مُعاد بناؤه بالكامل."
+      },
+      "sections": [
+        {
+          "title": {
+            "en": "Simplification and architecture",
+            "ar": "التبسيط والمعمارية"
+          },
+          "items": [
+            {
+              "en": "Cut more than 11,800 net lines across the codebase and reduced the command surface from 71 to 48 commands: 45 slash commands and 3 context menus across 10 categories.",
+              "ar": "خفّض حجم الشيفرة بأكثر من 11,800 سطر صافٍ وقُلّصت واجهة الأوامر من 71 أمرًا إلى 48 أمرًا: 45 أمر شرطة مائلة و3 قوائم سياق ضمن 10 فئات."
+            },
+            {
+              "en": "Consolidated the SQLite schema from 32 tables to 12 core tables plus 3 FTS5 indexes, with a non-destructive, idempotent v1.1.3 migration and an explicit `--cleanup-legacy-tables` operator CLI flag.",
+              "ar": "وُحّد مخطط SQLite من 32 جدولًا إلى 12 جدولًا أساسيًا مع 3 فهارس FTS5، عبر ترحيل غير مدمّر وقابل للتكرار من الإصدار 1.1.3 وخيار تشغيلي صريح `--cleanup-legacy-tables` لتنظيف الجداول القديمة."
+            },
+            {
+              "en": "Simplified the media pipeline to be `yt-dlp`-first with a safe photo fallback while preserving SSRF guards, byte budgets and process-tree isolation.",
+              "ar": "بُسِّط مسار الوسائط ليبدأ بـ `yt-dlp` مع بديل آمن للصور، مع الإبقاء على حراسة SSRF وحدود الحجم وعزل مجموعة العمليات."
+            },
+            {
+              "en": "Collapsed the natural-language router to safe member-only intents, removed `[EXEC]`, and restricted moderation to slash commands while keeping the `ANGEL_OWNER_ID` runtime bypass in `require_perm_or_owner`.",
+              "ar": "اختُصر الموجّه اللغوي الطبيعي إلى نوايا آمنة للأعضاء فقط، وأُزيل `[EXEC]`، وقصر الإشراف على أوامر السلاش مع الإبقاء على تجاوز المالك وقت التشغيل عبر `ANGEL_OWNER_ID` في `require_perm_or_owner`."
+            }
+          ]
+        },
+        {
+          "title": {
+            "en": "Security and reliability",
+            "ar": "الأمان والموثوقية"
+          },
+          "items": [
+            {
+              "en": "Hardened `/data delete` with per-user legacy erasure, enforced opt-out on reads and during migration, and added a newest-first `/catchup` cap with a per-member quota.",
+              "ar": "حُصِّن `/data delete` بمحو البيانات القديمة لكل مستخدم على حدة، وفُرض الانسحاب على القراءات وعند الترحيل، وأُضيف حد لـ `/catchup` بترتيب الأحدث أولًا مع حصة لكل عضو."
+            },
+            {
+              "en": "Made `/sync` report errors honestly, scoped YouTube search cookies to YouTube targets, and hardened maintenance and shutdown paths.",
+              "ar": "صار `/sync` يعرض الأخطاء بصدق، وحُصرت ملفات تعريف ارتباط بحث يوتيوب بأهداف يوتيوب، وحُصِّنت مسارات الصيانة والإغلاق."
+            }
+          ]
+        },
+        {
+          "title": {
+            "en": "Website and Arabic copy",
+            "ar": "الموقع والصياغة العربية"
+          },
+          "items": [
+            {
+              "en": "Unified natural Arabic copy across the bot and website and added Discord Arabic Bi-Di isolation through `angel.text.ltr`.",
+              "ar": "وُحّدت الصياغة العربية الطبيعية بين البوت والموقع، وأُضيف عزل ثنائي الاتجاه للنص العربي في ديسكورد عبر `angel.text.ltr`."
+            },
+            {
+              "en": "Rebuilt the website with bilingual `/terms/` and `/ar/terms/` pages, RFC 9116 `security.txt`, strict SHA-256 CSP, JSON-LD structured data, maskable PWA icons, and Lighthouse scores of 100 across all 8 audits.",
+              "ar": "أُعيد بناء الموقع بصفحات `/terms/` و`/ar/terms/` ثنائية اللغة، وملف `security.txt` وفق RFC 9116، وسياسة CSP صارمة بتجزئات SHA-256، وبيانات JSON-LD مهيكلة، وأيقونات PWA قابلة للقص، مع نتائج 100 في جميع فحوص Lighthouse الثمانية."
+            }
+          ]
+        }
+      ]
+    },
+    {
       "version": "1.1.3",
       "date": "2026-12-15",
       "summary": {

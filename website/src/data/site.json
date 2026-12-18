@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "1.1.3",
+  "version": "2.0.0",
   "license": "MIT",
   "license_url": "https://github.com/Certainty7/angelbot/blob/master/LICENSE",
   "repository": "https://github.com/Certainty7/angelbot",
@@ -23,11 +23,11 @@
     ]
   },
   "latest_release": {
-    "version": "1.1.3",
-    "date": "2026-12-15",
+    "version": "2.0.0",
+    "date": "2026-12-18",
     "summary": {
-      "en": "Security and quota hardening for keyword deletion, snipe privacy and owner-only actions, reliability fixes for voice playback, memory prompts and queue shutdown, and clearer developer documentation.",
-      "ar": "تحصين أمني لحذف الكلمات المفتاحية وخصوصية القنص والأفعال المخصّصة للمالك، مع إصلاحات للموثوقية في التشغيل الصوتي والمطالبات وإغلاق الطابور، وتوثيق أوضح للمطورين."
+      "en": "AngelBot v2: a leaner, easier-to-audit bot with a streamlined command surface, a consolidated database schema, a simpler media and language pipeline, unified Arabic copy, and a rebuilt bilingual website.",
+      "ar": "الإصدار الثاني من AngelBot: نسخة أخف وأكثر تحصينًا، بواجهة أوامر مختصرة ومخطط قاعدة بيانات موحّد ومسار وسائط ولغة أبسط وصياغة عربية موحّدة وموقع ثنائي اللغة مُعاد بناؤه بالكامل."
     }
   }
 }
