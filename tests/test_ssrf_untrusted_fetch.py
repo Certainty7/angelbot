@@ -131,53 +131,30 @@ def test_pollinations_fallback_blocks_redirect_to_metadata_ip(monkeypatch):
     assert all("169.254.169.254" not in call for call in session.calls)
 
 
-def test_instagram_embed_blocks_redirect_to_loopback():
-    from angel.media_pipeline import instagram
+def test_extracted_video_url_refuses_loopback_without_a_request(monkeypatch):
+    session = _RecordingSession()
+    _patch_session(monkeypatch, session)
 
-    session = _RecordingSession(_Resp(302, {"Location": "http://127.0.0.1:8080/secret"}))
-
-    slides = asyncio.run(
-        instagram._fetch_ig_embed_and_graphql_slides(session, "ABC123", False)
-    )
-
-    assert slides == []
-    assert session.requests, "no request recorded"
-    for method, _url, kwargs in session.requests:
-        assert kwargs.get("allow_redirects") is False, f"{method} followed redirects"
-    assert all("127.0.0.1" not in call for call in session.calls)
-
-
-def test_instagram_snapsave_post_disables_redirects():
-    from angel.media_pipeline import instagram
-
-    session = _RecordingSession(_Resp(302, {"Location": "http://169.254.169.254/"}))
-
-    slides = asyncio.run(
-        instagram._fetch_snapsave_instagram_slides(
-            session, "https://www.instagram.com/p/ABC123/", False
+    files, caption = asyncio.run(
+        media._download_from_info(
+            {"url": "http://127.0.0.1:9/video.mp4", "ext": "mp4"},
+            "https://www.tiktok.com/@u/video/123",
+            1024 * 1024,
         )
     )
 
-    assert slides == []
-    assert session.requests, "no request recorded"
-    for method, _url, kwargs in session.requests:
-        assert kwargs.get("allow_redirects") is False, f"{method} followed redirects"
-    assert all("169.254.169.254" not in call for call in session.calls)
+    assert files == [] and caption is None
+    assert session.calls == [], f"guard let a request through: {session.calls}"
 
 
-def test_tiktok_api_endpoints_block_redirects_to_loopback(monkeypatch):
-    from angel import media as media_mod
-    from angel.media_pipeline import tiktok
-
-    session = _RecordingSession(_Resp(302, {"Location": "http://127.0.0.1:9/"}))
+def test_photo_fallback_blocks_redirect_to_loopback(monkeypatch):
+    session = _RecordingSession(_Resp(302, {"Location": "http://127.0.0.1:8080/secret"}))
     _patch_session(monkeypatch, session)
-    monkeypatch.setattr(tiktok, "yt_dlp", None)
-    monkeypatch.setattr(media_mod, "yt_dlp", None)
-    monkeypatch.setattr(tiktok, "_LAST_TIKWM_CALL_AT", 0.0)
 
-    asyncio.run(tiktok.extract_tiktok_media_items("https://www.tiktok.com/@u/video/123"))
+    slides = asyncio.run(media._fallback_photo_slides("https://www.instagram.com/p/ABC123/", 1024 * 1024))
 
-    assert session.requests, "no request recorded"
-    for method, _url, kwargs in session.requests:
-        assert kwargs.get("allow_redirects") is False, f"{method} followed redirects"
+    assert slides == []
+    assert session.calls, "no request recorded"
+    for _method, _url, kwargs in session.requests:
+        assert kwargs.get("allow_redirects") is False, "fallback followed redirects"
     assert all("127.0.0.1" not in call for call in session.calls)

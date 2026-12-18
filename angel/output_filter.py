@@ -73,7 +73,7 @@ _CLAIM = re.compile(
 def filter_outgoing(text: str, action_status: str = "none") -> str:
   """Return the text with cheap unsafe classes removed or corrected.
 
-  action_status is the aggregate result of execute_ai_inferred_action for this turn:
+  action_status is the aggregate result for this turn:
   executed / queued / blocked / failed / none. `pending` means the action gate has not run
   yet because it waits for delivery: the claim becomes a promise, never a success
   """

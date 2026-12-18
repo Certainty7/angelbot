@@ -26,7 +26,7 @@ making queue behavior testable offline and resilient to library updates.
 ## Confirmation boundary for moderation
 
 Irreversible actions (`/purge`, `/ban`, `/clear_warnings`, and destructive natural-language, custom
-trigger, or model-proposed `[EXEC: ...]` actions) queue behind an explicit 60-second in-channel
+trigger, or model-proposed `slash commands` actions) queue behind an explicit 60-second in-channel
 `تأكيد` prompt that re-checks caller permissions and target identity at execution time. Single-target
 reversible moderation (`/timeout`, `/untimeout`, `/kick`, `/lock`, `/unlock`, `/slowmode`,
 `/add_role`, `/remove_role`, `/warn`, `/unban`) executes immediately after permission and role

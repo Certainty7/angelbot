@@ -16,7 +16,7 @@ from angel.config import (
     has_perm_or_mistress,
     is_mistress,
 )
-from angel.confirmations import queue_slash_confirmation
+from angel.slash_confirm import queue_slash_confirmation
 from angel.interactions import run_moderation_action
 
 

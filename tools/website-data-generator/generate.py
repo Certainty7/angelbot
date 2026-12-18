@@ -495,12 +495,12 @@ _PLATFORM_HOSTS = (
 
 
 def confirmation_facts(repo: pathlib.Path) -> dict:
-    """The typed-confirmation window and words, read from `angel/confirmations.py`.
+    """The typed-confirmation window and words, read from `angel/slash_confirm.py`.
 
     Parsed with `ast`, not imported: the module needs discord.py, and the site must show what the
     router accepts, not a hand-copied list that drifts.
     """
-    tree = ast.parse((repo / "angel" / "confirmations.py").read_text(encoding="utf-8"))
+    tree = ast.parse((repo / "angel" / "slash_confirm.py").read_text(encoding="utf-8"))
     found: dict = {}
     for node in tree.body:
         if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
@@ -509,7 +509,7 @@ def confirmation_facts(repo: pathlib.Path) -> dict:
                 found[name] = ast.literal_eval(node.value)
     missing = {"CONFIRM_TTL", "CONFIRM_WORDS", "CANCEL_WORDS"} - set(found)
     if missing:
-        raise SystemExit(f"angel/confirmations.py no longer defines {sorted(missing)}")
+        raise SystemExit(f"angel/slash_confirm.py no longer defines {sorted(missing)}")
     return {
         "seconds": int(found["CONFIRM_TTL"]),
         "confirm_words": list(found["CONFIRM_WORDS"]),

@@ -19,7 +19,7 @@ angelbot/
 │   ├── persona.py          # persona, style modes, prompt builder, filters
 │   ├── quota.py            # Gemini quota/latency tracker
 │   ├── cost.py             # USD spend breaker + local-day accounting
-│   ├── media_pipeline/     # platform extractors (instagram, tiktok, x_twitter, maintenance, common)
+│   ├── media_pipeline/     # yt-dlp-first fetch helpers (common, maintenance)
 │   ├── media.py            # facade re-exporting media resolvers, helpers, and cleanup tasks
 │   ├── audio_source.py     # yt-dlp resolve + smart ranking (SoundCloud, YouTube)
 │   ├── voice_engine.py     # queue/playback (MusicEngine, GuildQueue), DAVE state
@@ -31,7 +31,7 @@ angelbot/
 │   ├── ui.py               # ArtStudioView for image generation
 │   ├── summarize.py        # analyze_channel_history_deep(bot, channel, requester, ...)
 │   └── rules.py, sendqueue.py, context_acl.py, downloader.py, archive.py, output_filter.py,
-│       cache.py, confirmations.py, work_queue.py
+│       cache.py, slash_confirm.py, work_queue.py
 ├── cogs/                   # command surface: admin 17, community 4, memory_rules 7, flagship 3,
 │                           # ai_chat 4, context_menus 3, control 2, media_tools 2,
 │                           # setup_and_catchup 2 = 44 eager

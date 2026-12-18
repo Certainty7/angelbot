@@ -209,7 +209,7 @@ class CatalogueTest(unittest.TestCase):
         self.assertEqual(facts["media_platforms"], 4)
         self.assertIn("version", facts["latest_release"])
         # The confirmation facts must be the router's own values, not a copy.
-        guards = (REPO / "angel" / "router" / "guards.py").read_text(encoding="utf-8")
+        guards = (REPO / "angel" / "slash_confirm.py").read_text(encoding="utf-8")
         confirm = facts["confirmation"]
         self.assertEqual(confirm["seconds"], 60)
         for word in confirm["confirm_words"] + confirm["cancel_words"]:

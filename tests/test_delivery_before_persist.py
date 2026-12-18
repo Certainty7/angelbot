@@ -191,7 +191,7 @@ class PreparationTest(unittest.TestCase):
     def test_pipeline_has_no_second_memory_writer(self):
         import pathlib
 
-        source = (pathlib.Path(__file__).resolve().parent.parent / "bot.py").read_text(encoding="utf-8")
+        source = (pathlib.Path(__file__).resolve().parent.parent / "angel" / "events.py").read_text(encoding="utf-8")
 
         self.assertNotIn('f"Angel: {reply[:120]}"', source)
         self.assertEqual(source.count("bot.deliver_turn("), 1)

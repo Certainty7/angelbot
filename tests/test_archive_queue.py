@@ -188,7 +188,7 @@ class PipelineWiringTest(unittest.TestCase):
     """The message path must go through the queue, not through a bare task per message."""
 
     def test_the_pipeline_submits_instead_of_spawning_tasks(self):
-        source = (REPO / "bot.py").read_text(encoding="utf-8")
+        source = (REPO / "angel" / "events.py").read_text(encoding="utf-8")
 
         self.assertNotIn("create_task(bot.db.log_server_message", source)
         self.assertNotIn("create_task(touch", source)

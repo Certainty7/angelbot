@@ -26,8 +26,7 @@ def get_bot():
 
 
 # Load .env before the first os.getenv: FFMPEG_PATH, ANGEL_TIMEZONE and
-# ANGEL_AUTO_INSTALL used to be read before this call, so a .env-only host
-# silently ignored them (and could pick the crashing static ffmpeg).
+# other host settings are read below, so a .env-only host sees them.
 load_dotenv()
 
 
@@ -472,23 +471,11 @@ def can_assign_role(
   return True, ""
 
 
-async def get_or_fetch_member(guild: discord.Guild, user_id: int) -> Optional[discord.Member]:
-  """Resolve a member without requiring Privileged Server Members Intent."""
-  member = guild.get_member(user_id)
-  if member is not None:
-    return member
-  try:
-    return await guild.fetch_member(user_id)
-  except Exception:
-    return None
-
-
 def has_effective_perm(channel, member, **perms: bool) -> bool:
   """True when `member` holds every requested permission in *this* channel.
 
-  One helper for both the slash checks and their natural-language twins: the guild-level
-  flag can be granted while the channel overwrites it, and the NL twin of a staff-only
-  command must apply the same rule.
+  One helper for the slash checks: the guild-level flag can be granted while the channel
+  overwrites it, so every channel-scoped check must apply the same rule.
   """
   if is_mistress(member):
     return True
@@ -559,7 +546,7 @@ def can_read_history(channel, member) -> bool:
   """True when `member` may read this channel's message history.
 
   The bot's own permission to read history says nothing about the person asking, so both
-  `/summarize_channel` and the natural-language twin must call this.
+  `/summarize_channel` and the chat summary intent must call this.
   """
   if channel is None or member is None:
     return False

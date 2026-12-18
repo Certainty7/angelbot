@@ -6,8 +6,6 @@ import ast
 import asyncio
 import importlib
 import pathlib
-from types import SimpleNamespace
-from unittest import mock
 
 from angel import media, nl_router
 
@@ -40,29 +38,26 @@ def test_media_facade_exposes_pipeline_symbols_and_propagates_patches(monkeypatc
 
 
 def test_nl_router_facade_preserves_ast_signatures_and_patch_seams():
-    """All router entry points keep `bot` first on `angel/nl_router.py` and propagate patches."""
+    """Safe natural-language entry points keep `bot` first on `angel/nl_router.py`."""
     src = (ROOT / "angel" / "nl_router.py").read_text(encoding="utf-8")
-    tree = ast.parse(src)
+    tree = ast.parse(src, filename=str(ROOT / "angel" / "nl_router.py"))
     defs = {
-        node.name: [arg.arg for arg in node.args.args]
+        node.name: [a.arg for a in node.args.args]
         for node in tree.body
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
     }
-    expected_entries = (
-        "resolve_natural_target_member",
-        "execute_ai_inferred_action",
+    for name in (
+        "_handle_greeting_fast_path",
+        "_handle_confirmation_reply",
+        "_handle_memory_and_style",
+        "_handle_image_generation",
+        "_handle_channel_summary_and_avatar",
         "try_execute_natural_command",
-    )
-    for name in expected_entries:
+    ):
         assert name in defs, f"missing AST entry point {name} in angel/nl_router.py"
-        assert defs[name][0] == "bot", f"{name} must accept `bot` as first positional parameter"
-
-    for attr in ("_EXEC_INTENT_GUARDS", "_CONFIRM_REQUIRED", "_CONFIRM_WORDS", "parse_arabic_duration_minutes"):
-        assert hasattr(nl_router, attr)
-
-    router_common = importlib.import_module("angel.router.common")
-    with mock.patch.object(nl_router, "check_staff_action_permission", return_value=False):
-        assert router_common.check_staff_action_permission_proxy(SimpleNamespace(), SimpleNamespace(), "BAN") is False
+        assert defs[name] and defs[name][0] == "bot", f"{name} must take bot first"
+    assert nl_router.__file__.endswith("angel/nl_router.py")
+    assert not (ROOT / "angel" / "router").exists()
 
 
 def test_glossary_and_adrs_exist_and_stay_indexed():

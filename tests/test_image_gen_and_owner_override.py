@@ -9,7 +9,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import discord
 
 from angel.brain import AngelBrainService
-from angel.router import commands
+from angel import nl_router
 from angel.ui import ArtStudioView
 from cogs.setup_and_catchup import SetupAndCatchup
 
@@ -77,9 +77,11 @@ class ImageUserPassthroughTest(unittest.TestCase):
         author = MagicMock()
         author.id = 7
 
-        with patch.object(commands, "safe_reply_proxy", AsyncMock()) as reply:
+        bot.db.consume_guild_ai_quota = AsyncMock(return_value=(True, 1))
+        message.guild = None
+        with patch.object(nl_router, "safe_reply", AsyncMock()) as reply:
             handled = asyncio.run(
-                commands._handle_image_generation(bot, message, author, False, "ارسم صورة قطة", "ارسم صورة قطة")
+                nl_router._handle_image_generation(bot, message, author, False, "ارسم صورة قطة", "ارسم صورة قطة")
             )
 
         self.assertTrue(handled)

@@ -7,14 +7,11 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import discord
 import pytest
 
-from angel import nl_router
 from angel.brain import AIServiceError
 from angel.cache import WeakLockMap
 from angel.client import AngelDiscordBot
 from angel.config import check_staff_action_permission
 from angel.quota import admit_ai_request, refund_guild_quota
-from angel.router import commands
-from angel.router.guards import _CONFIRM_REQUIRED, _EXEC_INTENT_GUARDS
 from cogs.ai_chat import AiChat
 from cogs.memory_rules import MemoryRules
 
@@ -50,61 +47,10 @@ def _message(author, guild, content):
   return msg
 
 
-# --- S1: FORGET_KEYWORD intent guard, confirmation, owner of deletion -----------------
-
-def test_s1_forget_keyword_is_guarded_confirmed_and_member_allowed():
-  assert "FORGET_KEYWORD" in _EXEC_INTENT_GUARDS
-  assert "FORGET_KEYWORD" in _CONFIRM_REQUIRED
-  guild = _guild()
-  member = _member(7)
-  assert check_staff_action_permission(member, guild, "FORGET_KEYWORD") is True
 
 
-def test_s1_forget_keyword_queues_and_executes_only_after_confirmation():
-  guild = _guild()
-  author = _member(7)
-  bot = MagicMock()
-  bot.pending_confirm = {}
-  bot.db = MagicMock()
-  bot.db.forget_user_keyword = AsyncMock()
-  msg = _message(author, guild, "انس كلمة القهوة")
-
-  outcome = asyncio.run(
-      nl_router.execute_ai_inferred_action(
-          bot, msg, "FORGET_KEYWORD|kw=القهوة", confirmed=False, actor=author
-      )
-  )
-  assert outcome == "queued"
-  bot.db.forget_user_keyword.assert_not_awaited()
-  assert "FORGET_KEYWORD" in bot.pending_confirm[(guild.id, author.id)]["cmd"]
-
-  outcome = asyncio.run(
-      nl_router.execute_ai_inferred_action(
-          bot, msg, "FORGET_KEYWORD|kw=القهوة", confirmed=True, actor=author
-      )
-  )
-  assert outcome == "executed"
-  bot.db.forget_user_keyword.assert_awaited_once_with(author.id, "القهوة")
 
 
-def test_s1_forget_keyword_requires_target_keyword_in_triggering_message():
-  guild = _guild()
-  author = _member(7)
-  bot = MagicMock()
-  bot.pending_confirm = {}
-  bot.db = MagicMock()
-  bot.db.forget_user_keyword = AsyncMock()
-  msg = _message(author, guild, "انس شي غريب")
-
-  for confirmed in (False, True):
-    outcome = asyncio.run(
-        nl_router.execute_ai_inferred_action(
-            bot, msg, "FORGET_KEYWORD|kw=القهوة", confirmed=confirmed, actor=author
-        )
-    )
-    assert outcome == "blocked"
-  bot.db.forget_user_keyword.assert_not_awaited()
-  assert bot.pending_confirm == {}
 
 
 # --- S2: unified guild + user quota admission / refund --------------------------------
@@ -271,31 +217,5 @@ def test_s4_administrator_is_allowed_ban_and_member_is_denied():
   assert check_staff_action_permission(owner, guild, "BAN") is True
 
 
-# --- S5: NL knowledge-add requires manage_guild ---------------------------------------
 
 
-def test_s5_nl_knowledge_requires_manage_guild():
-  guild = _guild()
-  message = MagicMock()
-  message.channel = SimpleNamespace(id=77)
-  bot = MagicMock()
-  bot.db = MagicMock()
-  bot.db.add_knowledge = AsyncMock(return_value=1)
-
-  staff_without_manage = _member(7, ban_members=True, kick_members=True)
-  with patch.object(commands, "safe_reply_proxy", AsyncMock()):
-    handled = asyncio.run(commands._handle_guild_info_and_config(
-        bot, message, staff_without_manage, guild, False, None,
-        "احفظي في معرفة السيرفر عن القوانين: ممنوع السبام", "احفظي في معرفة السيرفر عن القوانين: ممنوع السبام",
-    ))
-  assert handled is False
-  bot.db.add_knowledge.assert_not_awaited()
-
-  manager = _member(8, manage_guild=True)
-  with patch.object(commands, "safe_reply_proxy", AsyncMock()):
-    handled = asyncio.run(commands._handle_guild_info_and_config(
-        bot, message, manager, guild, False, None,
-        "احفظي في معرفة السيرفر عن القوانين: ممنوع السبام", "احفظي في معرفة السيرفر عن القوانين: ممنوع السبام",
-    ))
-  assert handled is True
-  bot.db.add_knowledge.assert_awaited_once()

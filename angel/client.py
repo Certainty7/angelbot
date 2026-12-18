@@ -10,7 +10,7 @@ import os
 import time
 from collections import deque
 from .cache import BoundedDefaultDict, BoundedDict, WeakLockMap, channel_buffer, cooldown_map
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional, Set, Tuple
 
@@ -35,7 +35,6 @@ from angel.db import BotDatabase
 from angel.images import parse_ai_special_tags
 from angel.media import perform_storage_cleanup
 from angel.net import close_shared_http_session
-from angel.nl_router import execute_ai_inferred_action
 from angel.output_filter import filter_outgoing
 from angel.persona import humanize as persona_humanize, humanize_reply, reply_directives, detect_reply_rhythm, trim_emoji
 from angel.quota import QuotaGuard, admit_ai_request, refund_guild_quota
@@ -58,7 +57,6 @@ class ConversationTurn:
   channel_id: int = 0
   user_id: int = 0
   prompt: str = ""
-  exec_cmds: List[str] = field(default_factory=list)
   opt_out: bool = False
   is_dm: bool = False
   message_context: Optional[discord.Message] = None
@@ -120,7 +118,7 @@ async def _generate_conversation_turn(
         ),
     )
 
-    clean_reply, gif_action, image_prompt, exec_cmds = parse_ai_special_tags(
+    clean_reply, gif_action, image_prompt = parse_ai_special_tags(
         raw_reply, prompt,
         is_female_tier=is_mistress(user),
         allow_romantic=allow_romantic,
@@ -133,11 +131,7 @@ async def _generate_conversation_turn(
     clean_reply = humanize_reply(clean_reply)
     clean_reply = trim_emoji(persona_humanize(clean_reply, client.settings), 1)
 
-    action_status = "pending" if (exec_cmds and message_Context and message_Context.guild) else "none"
-    # The model's prose is generated before the action gate runs, so a claim cannot be
-    # verified yet: `pending` replaces it with a promise instead of a false success. The
-    # actions themselves run in `commit_turn`, after the reply is delivered.
-    clean_reply = filter_outgoing(clean_reply, action_status=action_status)
+    clean_reply = filter_outgoing(clean_reply)
 
     gif_bytes: Optional[bytes] = None
     gif_url: Optional[str] = None
@@ -164,7 +158,6 @@ async def _generate_conversation_turn(
         channel_id=effective_channel_id,
         user_id=user.id,
         prompt=prompt or "",
-        exec_cmds=list(exec_cmds or []),
         opt_out=bool(prefs.get("opt_out")),
         is_dm=bool(message_Context is not None and message_Context.guild is None),
         message_context=message_Context,
@@ -224,7 +217,7 @@ class AngelDiscordBot(commands.Bot):
     self.settings: Dict[str, float] = {"verbosity": 0.4, "emoji_rate": 0.05, "typo_rate": 0.01, "curiosity": 0.55}
     self.listening: bool = False
     self.sender: Optional[sendqueue.Sender] = None
-    # Destructive [EXEC] commands wait here for an explicit "تأكيد" from the same user.
+    # Irreversible slash commands wait here for an explicit "تأكيد" from the same user.
     self.pending_confirm: Dict[Any, Dict[str, Any]] = BoundedDict(2000)
     # /summarize_channel and the natural-language twin share one per-user cooldown.
     self.summarize_cooldowns: Dict[int, float] = cooldown_map()
@@ -510,27 +503,13 @@ class AngelDiscordBot(commands.Bot):
         await refund_guild_quota(self.db, effective_guild.id)
       raise
 
-  async def commit_turn(self, turn: ConversationTurn) -> str:
+  async def commit_turn(self, turn: ConversationTurn, context=None) -> str:
     """Record a delivered turn: actions, rolling memory, ambient state.
 
-    Called only when the caller knows every chunk and file arrived. Returns the aggregate
-    action status so callers can log what actually happened.
+    Called only when the caller knows every chunk and file arrived. Returns "none"
+    for compatibility with existing callers and logs.
     """
     action_status = "none"
-    context = turn.message_context
-    if turn.exec_cmds and context is not None and context.guild is not None:
-      statuses = []
-      for cmd_str in turn.exec_cmds:
-        try:
-          statuses.append(await execute_ai_inferred_action(self, context, cmd_str))
-        except Exception as act_err:  # noqa: BLE001 - a failed action must not lose the turn
-          logger.warning(f"inferred action failed: {type(act_err).__name__}: {act_err}")
-          statuses.append("failed")
-      for candidate in ("queued", "failed", "executed", "blocked"):
-        if candidate in statuses:
-          action_status = candidate
-          break
-
     if not turn.opt_out:
       await self.db.add_exchange(turn.channel_id, turn.user_id, turn.prompt or "[صورة]", turn.text)
 
@@ -590,7 +569,7 @@ class AngelDiscordBot(commands.Bot):
           await refund_guild_quota(self.db, message.guild.id)
         return False
 
-    await self.commit_turn(turn)
+    await self.commit_turn(turn, message)
     return True
 
   async def _background_summarize_user(self, user_id: int, channel_id: int):

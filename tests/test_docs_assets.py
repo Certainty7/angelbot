@@ -23,7 +23,7 @@ def test_each_readme_ships_the_architecture_and_pipeline_diagrams():
         blocks = _diagrams(name)
         assert len(blocks) == 2, f"{name}: expected 2 Mermaid diagrams, found {len(blocks)}"
         architecture, pipeline = blocks
-        for module in ("angel/router/", "angel/db/", "angel/confirmations.py", "angel/net.py"):
+        for module in ("angel/nl_router.py", "angel/db/", "angel/slash_confirm.py", "angel/net.py"):
             assert module in architecture, f"{name}: architecture diagram lost {module}"
         assert "60 s" in pipeline and "angel/output_filter.py" in pipeline, name
 

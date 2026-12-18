@@ -12,7 +12,7 @@ from unittest import mock
 
 import discord
 
-import angel.confirmations as confirmations
+import angel.slash_confirm as confirmations
 import angel.nl_router as nl_router
 import cogs.admin as admin_module
 from cogs.admin import Admin
@@ -287,43 +287,3 @@ class ConfirmationLifecycleTest(_Base):
 
         self.target.ban.assert_not_awaited()
         self.assertIn((self.guild.id, self.author.id), self.bot.pending_confirm)
-
-
-class NaturalLanguageScopeTest(_Base):
-    def test_a_direct_nl_ban_is_queued(self):
-        message = _message(self.author, self.guild, "انجل احظري m8", mentions=[self.target])
-
-        handled = _run(nl_router.try_execute_natural_command(self.bot, message, message.content))
-
-        self.assertTrue(handled)
-        self.target.ban.assert_not_awaited()
-        self.assertIn((self.guild.id, self.author.id), self.bot.pending_confirm)
-
-    def test_a_direct_nl_purge_is_queued(self):
-        message = _message(self.author, self.guild, "انجل امسحي 5 رسائل")
-
-        _run(nl_router.try_execute_natural_command(self.bot, message, message.content))
-
-        self.guild.channels[0].purge.assert_not_awaited()
-        self.assertIn((self.guild.id, self.author.id), self.bot.pending_confirm)
-
-
-class LegacyEntryTest(_Base):
-    def test_an_entry_without_a_closure_still_runs_the_exec_path(self):
-        message = _message(self.author, self.guild, "غير اللقب", mentions=[self.target])
-        self.bot.pending_confirm[(self.guild.id, self.author.id)] = {
-            "cmd": "NICKNAME|name=new",
-            "message": message,
-            "channel_id": message.channel.id,
-            "ts": confirmations.time.monotonic(),
-        }
-        self.target.edit = mock.AsyncMock()
-        self.guild.fetch_member = mock.AsyncMock(return_value=self.author)
-        patcher = mock.patch.object(nl_router, "check_staff_action_permission", return_value=True)
-        patcher.start()
-        self.addCleanup(patcher.stop)
-
-        handled, _ = self.confirm()
-
-        self.assertTrue(handled)
-        self.target.edit.assert_awaited_once()

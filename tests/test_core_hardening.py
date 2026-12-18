@@ -136,18 +136,6 @@ class TestGuildQuota(unittest.TestCase):
         self.assertEqual(_sniff_raster_mime(b"\x89PNG\r\n\x1a\nrest"), "image/png")
         self.assertEqual(_sniff_raster_mime(b"GIF89arest"), "image/gif")
 
-    def test_instagram_json_walk_is_depth_limited(self):
-        from angel.media import _collect_ig_slides_from_json_obj
-
-        root = {}
-        cursor = root
-        for _ in range(100):
-            cursor["next"] = {}
-            cursor = cursor["next"]
-        slides = []
-        _collect_ig_slides_from_json_obj(root, slides, set())
-        self.assertEqual(slides, [])
-
     def test_arabizi_scam_guard(self):
         self.assertTrue(is_suspicious_arabic_scam("اربح 500 دولار مجانا https://x.example"))
         self.assertTrue(is_suspicious_arabic_scam("نيتـرو مجاني هدية"))

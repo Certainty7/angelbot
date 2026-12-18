@@ -1,5 +1,4 @@
-"""Modular social media extraction, normalization, and host maintenance package."""
-
+"""Shared media download, validation, transcoding, and maintenance primitives."""
 from .common import (
     MAX_JOB_BYTES,
     SOCIAL_URL_REGEX,
@@ -24,39 +23,21 @@ from .common import (
     is_gif_payload,
     resolve_social_redirect_and_clean,
 )
-from .instagram import (
-    _collect_ig_slides_from_json_obj,
-    _decode_snapsave_eval,
-    _extract_single_ig_node_media,
-    _fetch_ig_embed_and_graphql_slides,
-    _fetch_snapsave_instagram_slides,
-    _unescape_ig_url,
-    extract_instagram_direct_mp4,
-    extract_instagram_media,
-    extract_instagram_media_items,
-)
 from .maintenance import (
     _get_active_audio_stage_files,
     perform_full_system_and_bot_update,
     perform_storage_cleanup,
 )
-from .tiktok import extract_tiktok_media_items
-from .x_twitter import _x_fallback_url, _x_status_id, extract_x_media_items
 
 __all__ = [
     "MAX_JOB_BYTES",
     "SOCIAL_URL_REGEX",
     "_allowed_social_host",
-    "_collect_ig_slides_from_json_obj",
     "_create_private_temp_dir",
-    "_decode_snapsave_eval",
     "_dedupe_downloaded_slides",
     "_download_one_video",
     "_download_photo_slides",
     "_ensure_discord_playable_mp4",
-    "_extract_single_ig_node_media",
-    "_fetch_ig_embed_and_graphql_slides",
-    "_fetch_snapsave_instagram_slides",
     "_fit_byte_budget",
     "_fit_file_budget",
     "_get_active_audio_stage_files",
@@ -66,17 +47,9 @@ __all__ = [
     "_normalize_image_bytes",
     "_normalize_image_bytes_sync",
     "_read_file_sync",
-    "_unescape_ig_url",
     "_write_file_sync",
-    "_x_fallback_url",
-    "_x_status_id",
     "cap_retained_photos",
     "chunk_slides",
-    "extract_instagram_direct_mp4",
-    "extract_instagram_media",
-    "extract_instagram_media_items",
-    "extract_tiktok_media_items",
-    "extract_x_media_items",
     "facade_attr",
     "is_gif_payload",
     "perform_full_system_and_bot_update",

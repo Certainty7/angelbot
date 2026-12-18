@@ -11,7 +11,7 @@ Where Angel sits among Discord bots that server owners actually choose between. 
 | Language | Python 3.12 | Python | Go | Not published |
 | How it runs | One self-hosted process | Self-hosted, plugin framework | Public hosted instance, or self-hosted | Hosted service only |
 | Storage | One SQLite file (WAL, FTS5) | JSON files by default, or PostgreSQL | PostgreSQL and Redis | Not published |
-| Arabic | Arabic-first replies and natural-language commands | Not a project goal | Not a project goal | Arabic interface; markets itself as the leading Arabic bot |
+| Arabic | Arabic-first replies and safe natural-language chat intents | Not a project goal | Not a project goal | Arabic interface; markets itself as the leading Arabic bot |
 
 ## Facts and sources
 

@@ -79,7 +79,7 @@ class StaleAdvanceRetryTest(unittest.TestCase):
 
 
 def _bot_module():
-    import bot as bot_module
+    from angel import events as bot_module
     return bot_module
 
 
@@ -190,7 +190,7 @@ class GhostPingTest(unittest.TestCase):
         # The handler reads the module-global client; without this patch it would use the
         # real one, open a database the test never closes, and its non-daemon aiosqlite
         # thread would keep the whole pytest process alive forever.
-        with patch.object(module, "bot", bot):
+        with patch.object(module, "get_bot", return_value=bot):
             asyncio.run(module.on_message_delete(message))
         message.channel.send.assert_not_awaited()
 
