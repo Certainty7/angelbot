@@ -2687,17 +2687,21 @@ bdi[dir="ltr"] {
 [data-confirm-state="confirm"] .confirm-stamp,
 [data-confirm-state="cancel"] .confirm-stamp,
 .confirm-stamp[data-confirm-state="confirm"],
-.confirm-stamp[data-confirm-state="cancel"] {
+.confirm-stamp[data-confirm-state="cancel"],
+.confirm-stamp--confirm,
+.confirm-stamp--cancel {
   opacity: 1;
   transform: scale(1);
 }
 [data-confirm-state="confirm"] .confirm-stamp,
-.confirm-stamp[data-confirm-state="confirm"] {
+.confirm-stamp[data-confirm-state="confirm"],
+.confirm-stamp--confirm {
   border-color: var(--ok);
   color: var(--ok);
 }
 [data-confirm-state="cancel"] .confirm-stamp,
-.confirm-stamp[data-confirm-state="cancel"] {
+.confirm-stamp[data-confirm-state="cancel"],
+.confirm-stamp--cancel {
   border-color: var(--danger);
   color: var(--danger);
 }

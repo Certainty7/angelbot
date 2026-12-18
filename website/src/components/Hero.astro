@@ -18,7 +18,7 @@ const { lang } = Astro.props;
       <h1 class="display hero__title" id="hero-title" set:html={hero.title[lang]} />
       <p class="lede" set:html={inline(hero.lede[lang])} />
       <div class="hero__actions">
-        <a class="btn btn--primary" href={invite.invite_url}>{ui.invite[lang]}</a>
+        <a class="btn btn--primary" href={invite.invite_url} target="_blank" rel="noopener noreferrer">{ui.invite[lang]}</a>
         <a class="btn btn--ghost" href={href(lang, 'commands')}>
           {ui.browse[lang]}
           <ArrowRight className="icon-flip" aria-hidden="true" />

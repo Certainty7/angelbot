@@ -13,7 +13,7 @@ const { lang } = Astro.props;
   <h2 class="title-2" id={`cta-title-${lang}`}>{ui.ctaTitle[lang]}</h2>
   <p set:html={inline(ui.ctaBody[lang])} />
   <div class="cta__actions">
-    <a class="btn btn--primary" href={invite.invite_url}>{ui.invite[lang]}</a>
+    <a class="btn btn--primary" href={invite.invite_url} target="_blank" rel="noopener noreferrer">{ui.invite[lang]}</a>
     <a class="btn btn--ghost" href={href(lang, 'commands')}>
       {ui.browse[lang]}
       <ArrowRight className="icon-flip" aria-hidden="true" />
