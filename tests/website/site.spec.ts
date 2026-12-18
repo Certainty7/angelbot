@@ -106,7 +106,7 @@ for (const { path, confirm, cancel, done, cancelled } of [
     await open(page, path);
     const demo = page.locator('.demo');
     const tabs = demo.getByRole('tab');
-    await expect(tabs).toHaveCount(4);
+    await expect(tabs).toHaveCount(3);
     await expect(tabs.first()).toHaveAttribute('aria-selected', 'true');
     // The first reply is server-rendered: the preview is never an empty box.
     await expect(demo.locator('.embed')).toBeVisible();
@@ -118,9 +118,9 @@ for (const { path, confirm, cancel, done, cancelled } of [
     await page.keyboard.press(path === '/ar/' ? 'ArrowLeft' : 'ArrowRight');
     await expect(tabs.nth(1)).toHaveAttribute('aria-selected', 'true');
     await expect(tabs.nth(1)).toBeFocused();
-    await expect(demo.locator('.embed__title')).toContainText('🏆');
+    await expect(demo.locator('.msg__text')).toContainText('📌');
 
-    await tabs.nth(3).click();
+    await tabs.nth(2).click();
     await expect(demo.locator('.msg__text').last()).toContainText('BAN');
     // The reply shows in the channel and is announced once through the live region. Focus moves to
     // the next choice, so a keyboard user is not dropped on the page body.
