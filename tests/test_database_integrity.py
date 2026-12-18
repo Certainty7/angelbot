@@ -1,6 +1,7 @@
 """Database correctness: LIKE escaping, one-time migrations, FTS hygiene, Arabic search."""
 import asyncio
 import os
+import sqlite3
 import tempfile
 import unittest
 
@@ -60,21 +61,14 @@ class MigrationTest(unittest.TestCase):
     """initialize() must be idempotent and non-destructive."""
 
     def test_a_short_summary_survives_a_second_initialize(self):
-        """summaries now carry a channel. A summary written after the v4 migration
-        must survive a restart; rows from before it are discarded because no channel can be
-        attributed to them (see test_memory_channel_scope)."""
+        """A short summary written after v2 migration must survive a restart."""
 
         async def _run():
             path = _fresh_db()
             db = BotDatabase(path)
             try:
                 await db.initialize()
-                async with db._connect() as conn:
-                    await conn.execute(
-                        "INSERT INTO user_summaries (channel_id, user_id, summary) VALUES (1, 42, ?)",
-                        ("يحب القهوة",),
-                    )
-                    await conn.commit()
+                await db.apply_summary_and_prune(1, 42, "يحب القهوة", 0)
                 await db.close()
                 db = BotDatabase(path)
                 await db.initialize()
@@ -127,38 +121,54 @@ class MigrationTest(unittest.TestCase):
 
         self.assertTrue(asyncio.run(_run()), "the pending rebuild was not resumed")
 
-    def test_legacy_dossier_rows_are_cleared_once(self):
+    def test_legacy_dossier_rows_migrate_once(self):
         async def _run():
             path = _fresh_db()
+            legacy = sqlite3.connect(path)
+            legacy.executescript(
+                "CREATE TABLE user_dossier (user_id INTEGER PRIMARY KEY, summary TEXT);"
+                "INSERT INTO user_dossier (user_id, summary) VALUES (7, 'legacy');"
+                "PRAGMA user_version = 1;"
+            )
+            legacy.commit()
+            legacy.close()
             db = BotDatabase(path)
             try:
                 await db.initialize()
-                async with db._connect() as conn:
-                    await conn.execute(
-                        "INSERT OR REPLACE INTO user_dossier (user_id, summary) VALUES (7, 'legacy')"
-                    )
-                    await conn.execute("PRAGMA user_version = 1")
-                    await conn.commit()
                 await db.close()
                 db = BotDatabase(path)
                 await db.initialize()
-                return await db.get_user_dossier(7)
+                dossier = await db.get_user_dossier(7)
+                async with db._connect() as conn:
+                    async with conn.execute(
+                        "SELECT COUNT(*) FROM user_memory WHERE kind = 'dossier' AND user_id = 7"
+                    ) as cur:
+                        count = (await cur.fetchone())[0]
+                return dossier, count
             finally:
                 await db.close()
                 os.unlink(path)
 
-        self.assertIsNone(asyncio.run(_run()))
+        dossier, count = asyncio.run(_run())
+        self.assertEqual(dossier["summary"], "legacy")
+        self.assertEqual(count, 1)
 
-    def test_legacy_user_profile_rows_are_cleared_once(self):
+    def test_legacy_user_profile_rows_migrate_once(self):
         async def _run():
             path = _fresh_db()
+            legacy = sqlite3.connect(path)
+            legacy.executescript(
+                "CREATE TABLE user_profile (user_id INTEGER NOT NULL, fact_key TEXT NOT NULL,"
+                " fact_value TEXT NOT NULL, confidence REAL DEFAULT 0.7, source TEXT DEFAULT 'chat',"
+                " updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY (user_id, fact_key));"
+                "INSERT INTO user_profile (user_id, fact_key, fact_value) VALUES (7, 'city', 'muscat');"
+                "PRAGMA user_version = 4;"
+            )
+            legacy.commit()
+            legacy.close()
             db = BotDatabase(path)
             try:
                 await db.initialize()
-                await db.upsert_profile_fact(7, "city", "muscat")
-                async with db._connect() as conn:
-                    await conn.execute("PRAGMA user_version = 4")
-                    await conn.commit()
                 await db.close()
                 db = BotDatabase(path)
                 await db.initialize()
@@ -167,7 +177,8 @@ class MigrationTest(unittest.TestCase):
                 await db.close()
                 os.unlink(path)
 
-        self.assertEqual(asyncio.run(_run()), [])
+        facts = asyncio.run(_run())
+        self.assertEqual([(f["fact_key"], f["fact_value"]) for f in facts], [("city", "muscat")])
 
 
 class RulesIndexTest(unittest.TestCase):

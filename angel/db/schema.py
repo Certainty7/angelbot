@@ -1,14 +1,43 @@
-"""SQLite connection management, schema initialization, migrations, and retention."""
+"""SQLite connection management, lean v2 schema, migrations, and retention."""
 
 import asyncio
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
+import json
 import os
 from typing import Optional, Tuple
 
 import aiosqlite
 
 from ..config import logger
+
+SCHEMA_VERSION = 8
+MIGRATION_MARKER = "db_v2_migrated"
+
+LEGACY_MEMORY_TABLES = (
+    "user_summaries",
+    "user_preferences",
+    "user_profile",
+    "user_dossier",
+    "user_index",
+    "admin_memory",
+)
+LEGACY_DEAD_TABLES = (
+    "harem_members",
+    "custom_action_triggers",
+    "giveaways",
+    "sticky_messages",
+    "user_xp",
+    "afk_users",
+    "auto_triggers",
+    "gif_pool",
+    "ambient_log",
+    "persona_culture",
+    "dm_logs",
+    "bot_flags",
+    "user_profile_fts",
+    "saved_playlists_legacy",
+)
 
 
 class SchemaMixin:
@@ -81,11 +110,13 @@ class SchemaMixin:
       await db.execute("PRAGMA cache_size=-4000")
       await db.execute("PRAGMA busy_timeout=5000")
       # `auto_vacuum` only sticks on a brand-new empty database before the first table
-      # exists; an existing database is converted by migration v7 with a one-time VACUUM.
+      # exists; an existing database is converted by migration with a one-time VACUUM.
       async with db.execute("SELECT COUNT(*) FROM sqlite_master") as cur:
         master_count = (await cur.fetchone())[0]
       if master_count == 0:
         await db.execute("PRAGMA auto_vacuum = INCREMENTAL")
+
+      # Lean v2 core tables only. Legacy v1.1.3 tables are never created or dropped here.
       await db.execute("""
                 CREATE TABLE IF NOT EXISTS messages (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -97,23 +128,27 @@ class SchemaMixin:
                 )
             """)
       await db.execute("""
-                CREATE TABLE IF NOT EXISTS user_summaries (
+                CREATE TABLE IF NOT EXISTS user_memory (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    kind TEXT NOT NULL,
+                    guild_id INTEGER NOT NULL DEFAULT 0,
                     channel_id INTEGER NOT NULL DEFAULT 0,
-                    user_id INTEGER NOT NULL,
-                    summary TEXT NOT NULL,
-                    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                    PRIMARY KEY (channel_id, user_id)
-                )
-            """)
-      await db.execute("""
-                CREATE TABLE IF NOT EXISTS user_preferences (
-                    user_id INTEGER PRIMARY KEY,
-                    pinned_facts TEXT DEFAULT '',
-                    style_mode TEXT DEFAULT 'realistic',
-                    opt_out INTEGER DEFAULT 0,
+                    user_id INTEGER NOT NULL DEFAULT 0,
+                    key TEXT NOT NULL DEFAULT '',
+                    value TEXT NOT NULL DEFAULT '',
+                    topic TEXT NOT NULL DEFAULT '',
+                    confidence REAL DEFAULT 0.7,
+                    source TEXT DEFAULT 'chat',
+                    meta TEXT NOT NULL DEFAULT '{}',
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
                 )
             """)
+      await db.execute(
+          "CREATE UNIQUE INDEX IF NOT EXISTS idx_user_memory_key "
+          "ON user_memory (kind, guild_id, channel_id, user_id, key)"
+      )
+      await db.execute("CREATE INDEX IF NOT EXISTS idx_user_memory_user ON user_memory (user_id)")
       await db.execute("""
                 CREATE TABLE IF NOT EXISTS server_knowledge (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -135,9 +170,6 @@ class SchemaMixin:
                     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
                 )
             """)
-      await db.execute(
-          "CREATE INDEX IF NOT EXISTS idx_saved_playlists_guild_name ON saved_playlists (guild_id, name)"
-      )
       await db.execute("""
                 CREATE TABLE IF NOT EXISTS warnings (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -157,22 +189,13 @@ class SchemaMixin:
                     dmlog_channel_id INTEGER,
                     autorole_id INTEGER,
                     guard_mode TEXT DEFAULT 'off',
-                    stay_voice_channel_id INTEGER
+                    stay_voice_channel_id INTEGER,
+                    dialect TEXT DEFAULT 'gulf',
+                    social_fixer_enabled INTEGER DEFAULT 1,
+                    daily_ai_limit INTEGER DEFAULT 40,
+                    updated_at TEXT
                 )
             """)
-      for col_sql in (
-          "ALTER TABLE guild_settings ADD COLUMN autorole_id INTEGER",
-          "ALTER TABLE guild_settings ADD COLUMN guard_mode TEXT DEFAULT 'off'",
-          "ALTER TABLE guild_settings ADD COLUMN stay_voice_channel_id INTEGER",
-          "ALTER TABLE guild_settings ADD COLUMN dialect TEXT DEFAULT 'gulf'",
-          "ALTER TABLE guild_settings ADD COLUMN social_fixer_enabled INTEGER DEFAULT 1",
-          "ALTER TABLE guild_settings ADD COLUMN daily_ai_limit INTEGER DEFAULT 40",
-          "ALTER TABLE guild_settings ADD COLUMN updated_at TEXT",
-      ):
-        try:
-          await db.execute(col_sql)
-        except Exception as exc:
-          logger.debug("guild_settings migration skipped: %s", exc)
       await db.execute("""
                 CREATE TABLE IF NOT EXISTS guild_daily_usage (
                     guild_id INTEGER NOT NULL,
@@ -183,113 +206,6 @@ class SchemaMixin:
                 )
             """)
       await db.execute("""
-                CREATE TABLE IF NOT EXISTS dm_logs (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    sender_id INTEGER NOT NULL,
-                    sender_name TEXT NOT NULL,
-                    content TEXT NOT NULL,
-                    attachments TEXT,
-                    angel_reply TEXT,
-                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-                )
-            """)
-      await db.execute("""
-                CREATE TABLE IF NOT EXISTS afk_users (
-                    guild_id INTEGER NOT NULL DEFAULT 0,
-                    user_id INTEGER NOT NULL,
-                    reason TEXT NOT NULL,
-                    since TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                    PRIMARY KEY (guild_id, user_id)
-                )
-            """)
-      # Migrate the legacy per-user table once; AFK reasons must not cross guilds.
-      async with db.execute("PRAGMA table_info(afk_users)") as cur:
-        afk_cols = [row[1] for row in await cur.fetchall()]
-      if "guild_id" not in afk_cols:
-        await db.execute("""
-                  CREATE TABLE afk_users_scoped (
-                      guild_id INTEGER NOT NULL DEFAULT 0,
-                      user_id INTEGER NOT NULL,
-                      reason TEXT NOT NULL,
-                      since TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                      PRIMARY KEY (guild_id, user_id)
-                  )
-              """)
-        await db.execute(
-            "INSERT OR IGNORE INTO afk_users_scoped (guild_id, user_id, reason, since) "
-            "SELECT 0, user_id, reason, since FROM afk_users"
-        )
-        await db.execute("DROP TABLE afk_users")
-        await db.execute("ALTER TABLE afk_users_scoped RENAME TO afk_users")
-      await db.execute("""
-                CREATE TABLE IF NOT EXISTS user_xp (
-                    guild_id INTEGER NOT NULL,
-                    user_id INTEGER NOT NULL,
-                    xp INTEGER DEFAULT 0,
-                    level INTEGER DEFAULT 1,
-                    messages_count INTEGER DEFAULT 0,
-                    rep_points INTEGER DEFAULT 0,
-                    PRIMARY KEY (guild_id, user_id)
-                )
-            """)
-      try:
-        await db.execute("ALTER TABLE user_xp ADD COLUMN rep_points INTEGER DEFAULT 0")
-      except Exception as exc:
-        logger.debug("user_xp migration skipped: %s", exc)
-      await db.execute("""
-                CREATE TABLE IF NOT EXISTS auto_triggers (
-                    guild_id INTEGER NOT NULL,
-                    trigger_word TEXT NOT NULL,
-                    response_text TEXT NOT NULL,
-                    PRIMARY KEY (guild_id, trigger_word)
-                )
-            """)
-      await db.execute("""
-                CREATE TABLE IF NOT EXISTS giveaways (
-                    message_id INTEGER PRIMARY KEY,
-                    channel_id INTEGER NOT NULL,
-                    guild_id INTEGER NOT NULL,
-                    prize TEXT NOT NULL,
-                    winners_count INTEGER NOT NULL,
-                    end_at TIMESTAMP NOT NULL,
-                    participants TEXT DEFAULT '',
-                    ended INTEGER DEFAULT 0
-                )
-            """)
-      await db.execute("""
-                CREATE TABLE IF NOT EXISTS harem_members (
-                    user_id INTEGER PRIMARY KEY,
-                    display_name TEXT NOT NULL,
-                    custom_title TEXT DEFAULT 'الحريم',
-                    added_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-                )
-            """)
-      await db.execute("""
-                CREATE TABLE IF NOT EXISTS custom_action_triggers (
-                    guild_id INTEGER NOT NULL,
-                    phrase TEXT NOT NULL,
-                    action_type TEXT NOT NULL,
-                    param_value INTEGER DEFAULT 15,
-                    custom_reply TEXT DEFAULT '',
-                    usage_count INTEGER DEFAULT 0,
-                    PRIMARY KEY (guild_id, phrase)
-                )
-            """)
-      try:
-        await db.execute("ALTER TABLE custom_action_triggers ADD COLUMN usage_count INTEGER DEFAULT 0")
-      except Exception as exc:
-        logger.debug("custom_action migration skipped: %s", exc)
-      await db.execute("""
-                CREATE TABLE IF NOT EXISTS sticky_messages (
-                    channel_id INTEGER PRIMARY KEY,
-                    guild_id INTEGER NOT NULL,
-                    content TEXT NOT NULL,
-                    last_message_id INTEGER DEFAULT 0
-                )
-            """)
-      # Legacy clean-up and retention are versioned and bounded; see _run_migrations().
-      # --- Social memory, silence map & autonomous-chat state ---
-      await db.execute("""
                 CREATE TABLE IF NOT EXISTS silent_channels (
                     guild_id INTEGER NOT NULL,
                     channel_id INTEGER NOT NULL,
@@ -298,56 +214,6 @@ class SchemaMixin:
                     PRIMARY KEY (guild_id, channel_id)
                 )
             """)
-      await db.execute("""
-                CREATE TABLE IF NOT EXISTS user_profile (
-                    user_id INTEGER NOT NULL,
-                    fact_key TEXT NOT NULL,
-                    fact_value TEXT NOT NULL,
-                    confidence REAL DEFAULT 0.7,
-                    source TEXT DEFAULT 'chat',
-                    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                    PRIMARY KEY (user_id, fact_key)
-                )
-            """)
-      await db.execute("""
-                CREATE TABLE IF NOT EXISTS user_index (
-                    guild_id INTEGER NOT NULL,
-                    user_id INTEGER NOT NULL,
-                    display_name TEXT DEFAULT '',
-                    first_seen TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                    last_seen TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                    msg_count INTEGER DEFAULT 0,
-                    topics TEXT DEFAULT '',
-                    PRIMARY KEY (guild_id, user_id)
-                )
-            """)
-      await db.execute("""
-                CREATE TABLE IF NOT EXISTS gif_pool (
-                    url TEXT PRIMARY KEY,
-                    action TEXT DEFAULT '',
-                    source TEXT DEFAULT '',
-                    sapphic INTEGER DEFAULT 0,
-                    added_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-                )
-            """)
-      await db.execute("""
-                CREATE TABLE IF NOT EXISTS bot_flags (
-                    flag_key TEXT PRIMARY KEY,
-                    flag_value TEXT DEFAULT '',
-                    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-                )
-            """)
-      await db.execute("""
-                CREATE TABLE IF NOT EXISTS ambient_log (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    guild_id INTEGER NOT NULL,
-                    channel_id INTEGER NOT NULL,
-                    user_id INTEGER DEFAULT 0,
-                    angel_text TEXT NOT NULL,
-                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-                )
-            """)
-      # --- Rules, usage, state, and admin memory ---
       await db.execute("""
                 CREATE TABLE IF NOT EXISTS server_messages (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -360,28 +226,6 @@ class SchemaMixin:
                     message_id TEXT
                 )
             """)
-      await db.execute("CREATE INDEX IF NOT EXISTS idx_srv_msg_guild ON server_messages (guild_id, created_at)")
-      await db.execute("CREATE INDEX IF NOT EXISTS idx_srv_msg_created ON server_messages (created_at)")
-      await db.execute("CREATE INDEX IF NOT EXISTS idx_srv_msg_user ON server_messages (user_id, created_at)")
-      await db.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_srv_msg_mid ON server_messages (message_id)")
-      await db.execute("""
-                CREATE TABLE IF NOT EXISTS user_dossier (
-                    user_id INTEGER PRIMARY KEY, display_name TEXT, summary TEXT,
-                    facts_json TEXT, style TEXT, topics TEXT, notes TEXT,
-                    msg_count INTEGER, model TEXT, updated_at TEXT
-                )
-            """)
-      await db.execute("""
-                CREATE TABLE IF NOT EXISTS admin_memory (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    guild_id INTEGER NOT NULL,
-                    channel_id INTEGER NOT NULL,
-                    topic TEXT NOT NULL,
-                    content TEXT NOT NULL,
-                    author_id INTEGER DEFAULT 0,
-                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-                )
-            """)
       await db.execute("""
                 CREATE TABLE IF NOT EXISTS rules (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -390,64 +234,6 @@ class SchemaMixin:
                     content TEXT NOT NULL,
                     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                     UNIQUE(guild_id, rule_key)
-                )
-            """)
-      await db.execute("""
-                CREATE VIRTUAL TABLE IF NOT EXISTS rules_fts USING fts5(
-                    rule_key, content, content='rules', content_rowid='id',
-                    tokenize='unicode61 remove_diacritics 2'
-                )
-            """)
-      await db.execute("""
-                CREATE TRIGGER IF NOT EXISTS rules_ai AFTER INSERT ON rules BEGIN
-                    INSERT INTO rules_fts(rowid, rule_key, content) VALUES (new.id, new.rule_key, new.content);
-                END
-            """)
-      await db.execute("""
-                CREATE TRIGGER IF NOT EXISTS rules_au AFTER UPDATE ON rules BEGIN
-                    INSERT INTO rules_fts(rules_fts, rowid, rule_key, content)
-                    VALUES ('delete', old.id, old.rule_key, old.content);
-                    INSERT INTO rules_fts(rowid, rule_key, content) VALUES (new.id, new.rule_key, new.content);
-                END
-            """)
-      # Without this trigger a deleted rule stays in the index and keeps matching forever.
-      await db.execute("""
-                CREATE TRIGGER IF NOT EXISTS rules_ad AFTER DELETE ON rules BEGIN
-                    INSERT INTO rules_fts(rules_fts, rowid, rule_key, content)
-                    VALUES ('delete', old.id, old.rule_key, old.content);
-                END
-            """)
-      await db.execute("""
-                CREATE VIRTUAL TABLE IF NOT EXISTS user_profile_fts USING fts5(
-                    fact_key, fact_value, content='user_profile', content_rowid='rowid',
-                    tokenize='unicode61 remove_diacritics 2'
-                )
-            """)
-      await db.execute("""
-                CREATE TRIGGER IF NOT EXISTS user_profile_ai AFTER INSERT ON user_profile BEGIN
-                    INSERT INTO user_profile_fts(rowid, fact_key, fact_value)
-                    VALUES (new.rowid, new.fact_key, new.fact_value);
-                END
-            """)
-      await db.execute("""
-                CREATE TRIGGER IF NOT EXISTS user_profile_au AFTER UPDATE ON user_profile BEGIN
-                    INSERT INTO user_profile_fts(user_profile_fts, rowid, fact_key, fact_value)
-                    VALUES ('delete', old.rowid, old.fact_key, old.fact_value);
-                    INSERT INTO user_profile_fts(rowid, fact_key, fact_value)
-                    VALUES (new.rowid, new.fact_key, new.fact_value);
-                END
-            """)
-      await db.execute("""
-                CREATE TRIGGER IF NOT EXISTS user_profile_ad AFTER DELETE ON user_profile BEGIN
-                    INSERT INTO user_profile_fts(user_profile_fts, rowid, fact_key, fact_value)
-                    VALUES ('delete', old.rowid, old.fact_key, old.fact_value);
-                END
-            """)
-      await db.execute("""
-                CREATE TABLE IF NOT EXISTS persona_culture (
-                    guild_id INTEGER PRIMARY KEY,
-                    notes_json TEXT,
-                    updated_at TEXT
                 )
             """)
       await db.execute("""
@@ -468,6 +254,7 @@ class SchemaMixin:
                 )
             """)
       await db.commit()
+
       await self._run_migrations(db)
       await self._apply_retention(db)
       await db.commit()
@@ -476,117 +263,106 @@ class SchemaMixin:
     await self.ensure_archive_index()
     logger.info("Database initialized.")
 
-  async def _run_migrations(self, db) -> None:
-    """Versioned, one-time data migrations (PRAGMA user_version).
+  async def _table_exists(self, db, table: str) -> bool:
+    async with db.execute(
+        "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?", (table,)
+    ) as cur:
+      return await cur.fetchone() is not None
 
-    The old initialize() rewrote rows and deleted every summary shorter than 35 characters
-    on *every* boot: legitimate data ("يحب القهوة") vanished silently, and the write lock was
-    held at startup for 50+ full-table statements. Schema DDL above stays idempotent; only
-    data rewrites belong here.
-    """
-    async with db.execute("PRAGMA user_version") as cur:
-      row = await cur.fetchone()
-    version = int(row[0] if row else 0)
-    if version < 1:
-      for noisy_phrase in (
-          "تفضلي يا اليقين، آمريني؟", "تأمرين يا اليقين، ", "تامرين يا اليقين، ",
-          "يا اليقين، ", "يا اليقين.. ", "يا اليقين. ", " يا اليقين", "يا اليقين",
-          "يا سيدتي، ", "يا سيدتي.. ", " يا سيدتي",
-          "عيون أنجل وقلبها.. ", "عيون أنجل وقلبها، ", "تأمرين ", "تامرين ", "آمريني؟", "آمريني",
-          "عيونof..", "عيونof",
-      ):
-        try:
-          await db.execute(
-              "UPDATE messages SET content = REPLACE(content, ?, '') WHERE role = 'model' AND content LIKE ?",
-              (noisy_phrase, f"%{noisy_phrase}%"),
-          )
-          await db.execute(
-              "UPDATE user_summaries SET summary = REPLACE(summary, ?, '') WHERE summary LIKE ?",
-              (noisy_phrase, f"%{noisy_phrase}%"),
-          )
-          await db.execute(
-              "UPDATE user_preferences SET pinned_facts = REPLACE(pinned_facts, ?, 'صاحبتي') WHERE pinned_facts LIKE ?",
-              (noisy_phrase, f"%{noisy_phrase}%"),
-          )
-        except Exception as exc:
-          logger.debug("preference cleanup skipped: %s", exc)
-      await db.execute("PRAGMA user_version = 1")
-      version = 1
-    if version < 2:
-      # user_dossier has had no writer since automatic profiling was removed; clear any row
-      # inherited from an older build so the README's "no member files" claim is true.
-      # user_index.topics holds the same legacy keyword profiles: `touch()` stopped
-      # writing topics, but rows upgraded from older builds kept them forever.
-      try:
-        await db.execute("DELETE FROM user_dossier")
-        await db.execute("UPDATE user_index SET topics = ''")
-      except Exception as exc:
-        logger.debug("legacy profile cleanup skipped: %s", exc)
-      await db.execute("PRAGMA user_version = 2")
-      version = 2
-    if version < 3:
-      # The archive index was created without `remove_diacritics`; recreate it and rebuild
-      # once so a search for "مُحَمَّد" can match "محمد". A durable marker survives a crash
-      # between the drop and the rebuild: otherwise the index would stay empty forever.
-      for trigger in ("server_messages_ai", "server_messages_ad", "server_messages_au"):
-        await db.execute(f"DROP TRIGGER IF EXISTS {trigger}")
-      await db.execute(
-          "INSERT INTO state (key, value, updated_at) VALUES ('fts_rebuild_pending', '1', CURRENT_TIMESTAMP) "
-          "ON CONFLICT(key) DO UPDATE SET value = '1'"
-      )
-      await db.execute("DROP TABLE IF EXISTS server_messages_fts")
-      self._fts_rebuild_needed = True
-      await db.execute("PRAGMA user_version = 3")
-      version = 3
-    if version < 4:
-      # Rolling memory used to be per member, so a DM line could be quoted into a guild
-      # prompt. Legacy rows carry no channel and cannot be attributed, so they are discarded
-      # rather than guessed at.
-      async with db.execute("PRAGMA table_info(user_summaries)") as cur:
-        summary_cols = {row[1] for row in await cur.fetchall()}
-      if "channel_id" not in summary_cols:
-        await db.execute("ALTER TABLE user_summaries RENAME TO user_summaries_legacy")
-        await db.execute("""
-                    CREATE TABLE user_summaries (
-                        channel_id INTEGER NOT NULL DEFAULT 0,
-                        user_id INTEGER NOT NULL,
-                        summary TEXT NOT NULL,
-                        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                        PRIMARY KEY (channel_id, user_id)
-                    )
-                """)
-        await db.execute("DROP TABLE user_summaries_legacy")
-      async with db.execute("PRAGMA table_info(messages)") as cur:
-        message_cols = {row[1] for row in await cur.fetchall()}
-      if "channel_id" not in message_cols:
-        await db.execute(
-            "ALTER TABLE messages ADD COLUMN channel_id INTEGER NOT NULL DEFAULT 0"
-        )
-      await db.execute("DELETE FROM messages")
-      await db.execute("DROP INDEX IF EXISTS idx_user_messages")
-      await db.execute(
-          "CREATE INDEX IF NOT EXISTS idx_channel_user_messages ON messages (channel_id, user_id, id ASC)"
-      )
-      await db.execute("PRAGMA user_version = 4")
-      version = 4
-    if version < 5:
-      # Automatic profiling is disabled; remove any legacy inferred rows from user_profile
-      # inherited from older databases so they never enter model prompts.
-      try:
-        await db.execute("DELETE FROM user_profile")
-      except Exception as exc:
-        logger.debug("legacy user_profile cleanup skipped: %s", exc)
-      await db.execute("PRAGMA user_version = 5")
-      version = 5
-    if version < 6:
-      # A playlist used to hold one track: `PRIMARY KEY (guild_id, name)` made the second
-      # save overwrite the first. Rebuild the table with a surrogate key and normalize the
-      # legacy names to the same lower/strip form the writers use.
-      async with db.execute("PRAGMA table_info(saved_playlists)") as cur:
-        playlist_cols = {row[1] for row in await cur.fetchall()}
-      if "id" not in playlist_cols:
-        await db.execute("ALTER TABLE saved_playlists RENAME TO saved_playlists_legacy")
-        await db.execute("""
+  async def _columns(self, db, table: str) -> set:
+    async with db.execute(f"PRAGMA table_info({table})") as cur:
+      return {row[1] for row in await cur.fetchall()}
+
+  async def _rows(self, db, table: str):
+    if not await self._table_exists(db, table):
+      return []
+    async with db.execute(f"SELECT * FROM {table}") as cur:
+      return [dict(row) for row in await cur.fetchall()]
+
+  async def _create_fts_tables(self, db) -> None:
+    await db.execute("""
+                CREATE VIRTUAL TABLE IF NOT EXISTS rules_fts USING fts5(
+                    rule_key, content, content='rules', content_rowid='id',
+                    tokenize='unicode61 remove_diacritics 2'
+                )
+            """)
+    await db.execute("""
+                CREATE TRIGGER IF NOT EXISTS rules_ai AFTER INSERT ON rules BEGIN
+                    INSERT INTO rules_fts(rowid, rule_key, content) VALUES (new.id, new.rule_key, new.content);
+                END
+            """)
+    await db.execute("""
+                CREATE TRIGGER IF NOT EXISTS rules_au AFTER UPDATE ON rules BEGIN
+                    INSERT INTO rules_fts(rules_fts, rowid, rule_key, content)
+                    VALUES ('delete', old.id, old.rule_key, old.content);
+                    INSERT INTO rules_fts(rowid, rule_key, content) VALUES (new.id, new.rule_key, new.content);
+                END
+            """)
+    await db.execute("""
+                CREATE TRIGGER IF NOT EXISTS rules_ad AFTER DELETE ON rules BEGIN
+                    INSERT INTO rules_fts(rules_fts, rowid, rule_key, content)
+                    VALUES ('delete', old.id, old.rule_key, old.content);
+                END
+            """)
+    await db.execute("""
+                CREATE VIRTUAL TABLE IF NOT EXISTS user_memory_fts USING fts5(
+                    key, value, content='user_memory', content_rowid='id',
+                    tokenize='unicode61 remove_diacritics 2'
+                )
+            """)
+    await db.execute("""
+                CREATE TRIGGER IF NOT EXISTS user_memory_ai AFTER INSERT ON user_memory
+                WHEN new.kind = 'profile' BEGIN
+                    INSERT INTO user_memory_fts(rowid, key, value) VALUES (new.id, new.key, new.value);
+                END
+            """)
+    await db.execute("""
+                CREATE TRIGGER IF NOT EXISTS user_memory_au AFTER UPDATE ON user_memory
+                WHEN old.kind = 'profile' OR new.kind = 'profile' BEGIN
+                    INSERT INTO user_memory_fts(user_memory_fts, rowid, key, value)
+                    SELECT 'delete', old.id, old.key, old.value WHERE old.kind = 'profile';
+                    INSERT INTO user_memory_fts(rowid, key, value)
+                    SELECT new.id, new.key, new.value WHERE new.kind = 'profile';
+                END
+            """)
+    await db.execute("""
+                CREATE TRIGGER IF NOT EXISTS user_memory_ad AFTER DELETE ON user_memory
+                WHEN old.kind = 'profile' BEGIN
+                    INSERT INTO user_memory_fts(user_memory_fts, rowid, key, value)
+                    VALUES ('delete', old.id, old.key, old.value);
+                END
+            """)
+
+  async def _ensure_structural_migrations(self, db) -> None:
+    """Additive, non-destructive upgrades for legacy active tables."""
+    for column, sql_type in (
+        ("autorole_id", "INTEGER"),
+        ("guard_mode", "TEXT DEFAULT 'off'"),
+        ("stay_voice_channel_id", "INTEGER"),
+        ("dialect", "TEXT DEFAULT 'gulf'"),
+        ("social_fixer_enabled", "INTEGER DEFAULT 1"),
+        ("daily_ai_limit", "INTEGER DEFAULT 40"),
+        ("updated_at", "TEXT"),
+    ):
+      if column not in await self._columns(db, "guild_settings"):
+        await db.execute(f"ALTER TABLE guild_settings ADD COLUMN {column} {sql_type}")
+
+    if "channel_id" not in await self._columns(db, "messages"):
+      await db.execute("ALTER TABLE messages ADD COLUMN channel_id INTEGER NOT NULL DEFAULT 0")
+    await db.execute(
+        "CREATE INDEX IF NOT EXISTS idx_channel_user_messages ON messages (channel_id, user_id, id ASC)"
+    )
+
+    playlist_cols = await self._columns(db, "saved_playlists")
+    if "id" not in playlist_cols:
+      # Keep the old table as a rollback copy instead of dropping it.
+      backup = "saved_playlists_legacy"
+      suffix = 2
+      while await self._table_exists(db, backup):
+        backup = f"saved_playlists_legacy_{suffix}"
+        suffix += 1
+      await db.execute(f"ALTER TABLE saved_playlists RENAME TO {backup}")
+      await db.execute("""
                     CREATE TABLE saved_playlists (
                         id INTEGER PRIMARY KEY AUTOINCREMENT,
                         guild_id INTEGER NOT NULL,
@@ -596,35 +372,153 @@ class SchemaMixin:
                         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
                     )
                 """)
-        await db.execute(
-            "INSERT INTO saved_playlists (guild_id, name, query, added_by) "
-            "SELECT guild_id, LOWER(TRIM(name)), query, added_by FROM saved_playlists_legacy"
-        )
-        await db.execute("DROP TABLE saved_playlists_legacy")
+      created_expr = "created_at" if "created_at" in playlist_cols else "CURRENT_TIMESTAMP"
       await db.execute(
-          "CREATE INDEX IF NOT EXISTS idx_saved_playlists_guild_name ON saved_playlists (guild_id, name)"
+          "INSERT OR IGNORE INTO saved_playlists (guild_id, name, query, added_by, created_at) "
+          f"SELECT guild_id, LOWER(TRIM(name)), query, added_by, {created_expr} FROM {backup}"
       )
-      await db.execute("PRAGMA user_version = 6")
-      version = 6
-    if version < 7:
-      # Incremental auto-vacuum lets the 6-hourly maintenance pass return freed pages to
-      # the filesystem without the exclusive lock of a full VACUUM.
-      async with db.execute("PRAGMA auto_vacuum") as cur:
-        av_row = await cur.fetchone()
-      if not av_row or int(av_row[0]) != 2:
-        # VACUUM cannot execute inside an open transaction.
-        await db.commit()
-        await db.execute("PRAGMA auto_vacuum = INCREMENTAL")
-        await db.execute("VACUUM")
-      await db.execute("PRAGMA user_version = 7")
-      version = 7
+    await db.execute(
+        "CREATE INDEX IF NOT EXISTS idx_saved_playlists_guild_name ON saved_playlists (guild_id, name)"
+    )
+    for index_sql in (
+        "CREATE INDEX IF NOT EXISTS idx_srv_msg_guild ON server_messages (guild_id, created_at)",
+        "CREATE INDEX IF NOT EXISTS idx_srv_msg_created ON server_messages (created_at)",
+        "CREATE INDEX IF NOT EXISTS idx_srv_msg_user ON server_messages (user_id, created_at)",
+        "CREATE UNIQUE INDEX IF NOT EXISTS idx_srv_msg_mid ON server_messages (message_id)",
+    ):
+      await db.execute(index_sql)
+    await self._create_fts_tables(db)
+
+  async def _migrate_legacy_memory(self, db) -> None:
+    """Copy legacy v1.1.3 memory rows into user_memory, leaving every old table intact.
+
+    Every insert is keyed so an interrupted or repeated pass cannot duplicate rows.
+    """
+    async def insert_memory(**row):
+      await db.execute(
+          "INSERT OR IGNORE INTO user_memory "
+          "(kind, guild_id, channel_id, user_id, key, value, topic, confidence, source, meta, created_at, updated_at) "
+          "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, COALESCE(?, CURRENT_TIMESTAMP), COALESCE(?, CURRENT_TIMESTAMP))",
+          (
+              row["kind"], row.get("guild_id", 0), row.get("channel_id", 0), row.get("user_id", 0),
+              row.get("key", ""), row.get("value", ""), row.get("topic", ""),
+              row.get("confidence", 0.7), row.get("source", "chat"), row.get("meta", "{}"),
+              row.get("created_at"), row.get("updated_at"),
+          ),
+      )
+
+    for row in await self._rows(db, "user_summaries"):
+      await insert_memory(
+          kind="summary", channel_id=row.get("channel_id", 0) or 0,
+          user_id=row.get("user_id", 0), value=row.get("summary") or "",
+          source="legacy", updated_at=row.get("updated_at"),
+      )
+
+    for row in await self._rows(db, "user_preferences"):
+      uid = row.get("user_id", 0)
+      updated = row.get("updated_at")
+      await insert_memory(
+          kind="preference", user_id=uid, key="pinned_facts",
+          value=row.get("pinned_facts") or "", source="legacy", updated_at=updated,
+      )
+      await insert_memory(
+          kind="preference", user_id=uid, key="style_mode",
+          value=row.get("style_mode") or "realistic", source="legacy", updated_at=updated,
+      )
+      opt_out = int(row.get("opt_out") or 0)
+      await insert_memory(
+          kind="preference", user_id=uid, key="opt_out",
+          value=str(opt_out), source="legacy", updated_at=updated,
+      )
+      if opt_out == 1:
+        await db.execute(
+            "INSERT INTO state (key, value, updated_at) VALUES (?, '1', CURRENT_TIMESTAMP) "
+            "ON CONFLICT(key) DO UPDATE SET value = '1', updated_at = CURRENT_TIMESTAMP",
+            (f"opt_out:{uid}",),
+        )
+
+    for row in await self._rows(db, "user_profile"):
+      await insert_memory(
+          kind="profile", user_id=row.get("user_id", 0),
+          key=row.get("fact_key") or "", value=row.get("fact_value") or "",
+          confidence=float(row.get("confidence") or 0.7), source=row.get("source") or "chat",
+          updated_at=row.get("updated_at"),
+      )
+
+    for row in await self._rows(db, "user_dossier"):
+      await insert_memory(
+          kind="dossier", user_id=row.get("user_id", 0), value=row.get("summary") or "",
+          source="legacy", meta=json.dumps(row, ensure_ascii=False, default=str),
+          updated_at=row.get("updated_at"),
+      )
+
+    for row in await self._rows(db, "user_index"):
+      meta = {
+          "display_name": row.get("display_name") or "",
+          "first_seen": row.get("first_seen"),
+          "last_seen": row.get("last_seen"),
+          "msg_count": int(row.get("msg_count") or 0),
+          "topics": row.get("topics") or "",
+      }
+      await insert_memory(
+          kind="index", guild_id=row.get("guild_id", 0), user_id=row.get("user_id", 0),
+          value=row.get("display_name") or "", source="legacy",
+          meta=json.dumps(meta, ensure_ascii=False),
+          created_at=row.get("first_seen"), updated_at=row.get("last_seen"),
+      )
+
+    for pos, row in enumerate(await self._rows(db, "admin_memory")):
+      original_id = row.get("id", pos)
+      meta = {
+          "author_id": row.get("author_id", 0),
+          "original_id": original_id,
+          "created_at": row.get("created_at"),
+      }
+      await insert_memory(
+          kind="admin", guild_id=row.get("guild_id", 0), channel_id=row.get("channel_id", 0),
+          key=f"legacy:{original_id}", value=row.get("content") or "",
+          topic=row.get("topic") or "", source="legacy",
+          meta=json.dumps(meta, ensure_ascii=False, default=str),
+          created_at=row.get("created_at"),
+      )
+
+  async def _run_migrations(self, db) -> None:
+    """Non-destructive v2 migration; repeated runs are idempotent no-ops."""
+    await self._ensure_structural_migrations(db)
+    async with db.execute("SELECT value FROM state WHERE key = ?", (MIGRATION_MARKER,)) as cur:
+      marker = await cur.fetchone()
+    if not (marker and marker[0] == "1"):
+      await self._migrate_legacy_memory(db)
+      # Rules migrated from v1.1.3 predate the FTS triggers; rebuild once so MATCH sees them.
+      async with db.execute("SELECT COUNT(*) FROM rules") as cur:
+        if int((await cur.fetchone())[0]) > 0:
+          await db.execute("INSERT INTO rules_fts(rules_fts) VALUES('rebuild')")
+      await db.execute(
+          "INSERT INTO state (key, value, updated_at) VALUES (?, '1', CURRENT_TIMESTAMP) "
+          "ON CONFLICT(key) DO UPDATE SET value = '1', updated_at = CURRENT_TIMESTAMP",
+          (MIGRATION_MARKER,),
+      )
+
+    async with db.execute("PRAGMA auto_vacuum") as cur:
+      av_row = await cur.fetchone()
+    if not av_row or int(av_row[0]) != 2:
+      # VACUUM cannot execute inside an open transaction.
+      await db.commit()
+      await db.execute("PRAGMA auto_vacuum = INCREMENTAL")
+      await db.execute("VACUUM")
+
+    async with db.execute("PRAGMA user_version") as cur:
+      row = await cur.fetchone()
+    version = int(row[0] if row else 0)
+    if version < SCHEMA_VERSION:
+      await db.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
 
   async def _apply_retention(self, db) -> int:
     """Documented caps, applied at most once per UTC day instead of on every boot.
 
-    - dm_logs: 30 days (the DM mirror is the most sensitive store in the database).
-    - messages: the `MESSAGES_RETAINED_PER_USER` most recent chat lines per member, which
-      is already far beyond the 10-line summary window the prompt uses.
+    - server_messages: one rolling year of the archive.
+    - messages: the `MESSAGES_RETAINED_PER_USER` most recent chat lines per member and
+      conversation, already far beyond the 10-line summary window the prompt uses.
     """
     today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     async with db.execute("SELECT value FROM state WHERE key = 'retention_day'") as cur:
@@ -633,11 +527,6 @@ class SchemaMixin:
       return 0
     pruned = 0
     try:
-      cur = await db.execute("DELETE FROM dm_logs WHERE created_at < datetime('now', '-30 days')")
-      pruned += cur.rowcount if cur.rowcount and cur.rowcount > 0 else 0
-      # The published promise is one rolling year of the archive. Pruning lives here, once a
-      # day, instead of riding a 1-in-500 insert counter: a bulk backfill could otherwise keep
-      # rows far past the window until the counter happened to fire.
       cur = await db.execute(
           "DELETE FROM server_messages WHERE created_at < ?",
           ((datetime.now(timezone.utc) - timedelta(days=365)).isoformat(timespec="seconds"),),
@@ -679,8 +568,6 @@ class SchemaMixin:
     pruned = 0
     async with self._connect() as db:
       for sql in (
-          "DELETE FROM giveaways WHERE ended = 1 AND end_at <= datetime('now', '-3 days')",
-          "DELETE FROM dm_logs WHERE created_at < datetime('now', '-30 days')",
           f"""
           DELETE FROM messages
           WHERE id NOT IN (
@@ -724,3 +611,26 @@ class SchemaMixin:
         except Exception:
           pass
     return pruned, total_db_bytes
+
+
+async def cleanup_legacy_tables(db_path: str) -> list:
+  """Explicit opt-in post-bake-in cleanup; never called by initialize()."""
+  dropped = []
+  async with aiosqlite.connect(str(db_path)) as db:
+    async with db.execute(
+        "SELECT name FROM sqlite_master WHERE type IN ('table', 'view')"
+    ) as cur:
+      existing = {row[0] for row in await cur.fetchall()}
+    for table in LEGACY_DEAD_TABLES + LEGACY_MEMORY_TABLES:
+      if table in existing:
+        if table == "user_profile_fts":
+          await db.execute("DROP TABLE IF EXISTS user_profile_fts")
+        else:
+          await db.execute(f"DROP TABLE IF EXISTS {table}")
+        dropped.append(table)
+    for table in [t for t in existing if t.startswith("saved_playlists_legacy")]:
+      if table not in dropped:
+        await db.execute(f"DROP TABLE IF EXISTS {table}")
+        dropped.append(table)
+    await db.commit()
+  return dropped

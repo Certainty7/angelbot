@@ -72,7 +72,7 @@ def _run_sqlite_cli_utility(mode: str) -> int:
     ).fetchall()
     tables = [r[0] for r in rows]
     print(f"✅ Tables found ({len(tables)}): {', '.join(tables)}")
-    for tbl in ("messages", "user_summaries", "user_preferences", "harem_members", "guild_settings", "user_xp"):
+    for tbl in ("messages", "user_memory", "guild_settings", "state"):
       if tbl in tables:
         cnt = conn.execute(f"SELECT COUNT(*) FROM {tbl}").fetchone()[0]
         print(f"   • {tbl}: {cnt} rows")

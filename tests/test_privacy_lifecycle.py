@@ -28,57 +28,51 @@ class OptOutTest(unittest.TestCase):
     def test_writes_are_refused_after_opt_out(self):
         async def _run(db):
             await db.delete_all_user_data(42)
-            await db.add_xp(1, 42, 100)
+            await db.upsert_profile_fact(42, "city", "muscat")
             await db.add_exchange(1, 42, "hello", "hi")
             await db.touch_user_index(1, 42, "member", "topic")
-            await db.log_ambient(1, 2, 42, "ambient line")
             await db.log_server_message(1, 2, 42, "member", "archived line")
-            await db.log_dm(42, "member", "dm line", "", "reply")
+            await db.apply_summary_and_prune(1, 42, "summary", 0)
             counts = await db.count_user_data(42)
             return counts
 
         counts = asyncio.run(_with_db(_run))
-        for table in ("user_xp", "messages", "user_index", "ambient_log",
-                      "server_messages", "dm_logs"):
+        for table in ("user_memory", "messages", "server_messages"):
             self.assertEqual(counts[table], 0, f"{table} was re-created after opt-out")
 
     def test_a_member_who_never_opted_out_is_still_stored(self):
         async def _run(db):
-            await db.add_xp(1, 7, 100)
+            await db.upsert_profile_fact(7, "city", "muscat")
             await db.log_server_message(1, 2, 7, "member", "hello")
             return await db.count_user_data(7)
 
         counts = asyncio.run(_with_db(_run))
-        self.assertEqual(counts["user_xp"], 1)
+        self.assertEqual(counts["user_memory"], 1)
         self.assertEqual(counts["server_messages"], 1)
 
 
 class DeletionTest(unittest.TestCase):
     def test_every_personal_store_is_erased(self):
         async def _run(db):
-            await db.add_xp(1, 42, 500)
+            await db.upsert_profile_fact(42, "city", "muscat")
+            await db.pin_user_fact(42, "likes coffee")
             await db.add_exchange(1, 42, "private line", "reply")
             await db.touch_user_index(1, 42, "member", "topic")
-            await db.log_ambient(1, 2, 42, "ambient line")
             await db.log_server_message(1, 2, 42, "member", "archived line")
-            await db.log_dm(42, "member", "dm line", "", "reply")
-            await db.set_afk(1, 42, "busy")
-            await db.add_harem_member(42, "member", "title")
-            await db.set_persona_culture(1, '{"notes": ["said something"]}')
             before = await db.count_user_data(42)
             deleted = await db.delete_all_user_data(42)
             after = await db.count_user_data(42)
             return before, deleted, after
 
         before, deleted, after = asyncio.run(_with_db(_run))
-        self.assertGreater(before["user_xp"], 0)
+        self.assertGreater(before["user_memory"], 0)
         for table, value in after.items():
             self.assertEqual(value, 0, f"{table} survived /data delete")
-        self.assertIn("harem_members", deleted)
+        self.assertIn("user_memory", deleted)
 
     def test_the_reply_counts_match_the_deletion_set(self):
         async def _run(db):
-            await db.log_dm(42, "member", "dm line", "", "reply")
+            await db.add_exchange(1, 42, "private line", "reply")
             counts = await db.count_user_data(42)
             return counts
 
@@ -122,43 +116,35 @@ class DeletionCoverageTest(unittest.TestCase):
 
 
 class PostOptOutWriteTest(unittest.TestCase):
-    """The opt-out guard must live in the SQL of every member-data writer.
+    """The opt-out guard must live in the SQL of every member-data writer."""
 
-    `/rep`, `/afk` and the background summariser run outside `on_message`; their writes
-    re-created rows for a member who had just erased their data.
-    """
-
-    def test_rep_afk_and_background_summary_writes_are_refused_after_opt_out(self):
+    def test_writes_are_refused_after_opt_out(self):
         async def _run(db):
             await db.delete_all_user_data(42)
-            rep = await db.add_rep(1, 42)
-            afk = await db.set_afk(1, 42, "busy")
             # The race the review described: the summary started before the deletion
-            # and commits after it.
+            # and commits after it, alongside a profile fact and a rolling exchange.
+            await db.upsert_profile_fact(42, "city", "muscat")
+            await db.touch_user_index(1, 42, "member")
+            await db.add_exchange(1, 42, "hello", "hi")
             await db.apply_summary_and_prune(1, 42, "member loves coffee", 50)
             counts = await db.count_user_data(42)
-            return rep, afk, counts
+            return counts
 
-        rep, afk, counts = asyncio.run(_with_db(_run))
-        self.assertEqual(rep, 0, "add_rep re-created an XP row")
-        self.assertFalse(afk, "set_afk re-created an AFK row")
-        for table in ("user_xp", "afk_users", "user_summaries", "messages"):
+        counts = asyncio.run(_with_db(_run))
+        for table in ("user_memory", "messages", "server_messages"):
             self.assertEqual(counts[table], 0, f"{table} was re-created after opt-out")
 
-    def test_opted_in_members_still_get_rep_afk_and_summaries(self):
+    def test_opted_in_members_still_get_profile_and_summaries(self):
         async def _run(db):
-            rep = await db.add_rep(1, 7)
-            afk = await db.set_afk(1, 7, "busy")
+            await db.upsert_profile_fact(7, "city", "muscat")
             await db.apply_summary_and_prune(1, 7, "summary", 0)
             counts = await db.count_user_data(7)
-            return rep, afk, counts
+            summary, _ = await db.get_context_data(1, 7)
+            return counts, summary
 
-        rep, afk, counts = asyncio.run(_with_db(_run))
-        self.assertEqual(rep, 1)
-        self.assertTrue(afk)
-        self.assertEqual(counts["user_xp"], 1)
-        self.assertEqual(counts["afk_users"], 1)
-        self.assertEqual(counts["user_summaries"], 1)
+        counts, summary = asyncio.run(_with_db(_run))
+        self.assertGreaterEqual(counts["user_memory"], 2)
+        self.assertEqual(summary, "summary")
 
 
 class CountFailureReportingTest(unittest.TestCase):

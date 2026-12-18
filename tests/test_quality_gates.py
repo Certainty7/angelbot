@@ -1050,8 +1050,10 @@ def test_forget_purges_profile_facts_and_dossier(tmp_path):
         await db.upsert_profile_fact(7, "city", "مسقط", 0.9)
         async with db._connect() as conn:  # noqa: SLF001
             await conn.execute(
-                "INSERT INTO user_dossier (user_id, summary, facts_json, updated_at) VALUES (?,?,?,?)",
-                (7, "يسكن مسقط", json.dumps([{"key": "city", "value": "مسقط"}], ensure_ascii=False), "2026-11-13"),
+                "INSERT INTO user_memory (kind, user_id, value, meta) VALUES (?,?,?,?)",
+                ("dossier", 7, "يسكن مسقط",
+                 json.dumps({"facts_json": json.dumps([{"key": "city", "value": "مسقط"}], ensure_ascii=False)},
+                            ensure_ascii=False)),
             )
             await conn.commit()
 

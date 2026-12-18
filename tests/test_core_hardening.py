@@ -86,21 +86,21 @@ class TestGuildQuota(unittest.TestCase):
 
         asyncio.run(_run())
 
-    def test_afk_is_scoped_per_guild(self):
+    def test_member_index_is_scoped_per_guild(self):
         async def _run():
             fd, path = tempfile.mkstemp(suffix=".db")
             os.close(fd)
             db = BotDatabase(path)
             try:
                 await db.initialize()
-                await db.set_afk(1, 42, "busy")
-                await db.set_afk(2, 42, "other")
-                self.assertEqual((await db.get_afk(1, 42))[0], "busy")
-                self.assertEqual((await db.get_afk(2, 42))[0], "other")
-                self.assertIsNone(await db.remove_afk(3, 42))
-                await db.remove_afk(1, 42)
-                self.assertIsNone(await db.get_afk(1, 42))
-                self.assertEqual(len(await db.get_all_afk()), 1)
+                await db.touch_user_index(1, 42, "member")
+                await db.touch_user_index(2, 42, "member")
+                users_a = await db.get_active_users(1)
+                users_b = await db.get_active_users(2)
+                self.assertEqual(users_a[0]["msg_count"], 1)
+                self.assertEqual(users_b[0]["msg_count"], 1)
+                self.assertEqual(len(users_a), 1)
+                self.assertEqual(len(users_b), 1)
             finally:
                 await db.close()
                 os.unlink(path)

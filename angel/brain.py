@@ -661,36 +661,23 @@ class AngelBrainService:
       t = (title or "").lower()
       return any(w in t for w in YURI_ANIME_WHITELIST)
 
-    # 1) Verified pool first (instant, already filtered when sapphic).
-    if get_bot() is not None:
+    # nekos.best: metadata (`anime_name`) lets us enforce the sapphic filter.
+    wanted = 2 if is_sapphic else 1
+    for _ in range(wanted):
+      data = None
       try:
-        candidate_urls.extend(await get_bot().db.get_random_gif_urls(clean_action, is_sapphic, 6))
+        data = await self._http_json(f"https://nekos.best/api/v2/{endpoint}?amount=8")
       except Exception:
-        pass
-
-    # 2) nekos.best: metadata (`anime_name`) lets us enforce the sapphic filter.
-    if len(candidate_urls) < 3:
-      wanted = 2 if is_sapphic else 1
-      for _ in range(wanted):
         data = None
-        try:
-          data = await self._http_json(f"https://nekos.best/api/v2/{endpoint}?amount=8")
-        except Exception:
-          data = None
-        for item in (data or {}).get("results", []) if isinstance(data, dict) else []:
-          url = item.get("url")
-          if not url:
-            continue
-          if is_sapphic and not _is_yuri_title(item.get("anime_name", "")):
-            continue
-          candidate_urls.append(url)
-          if get_bot() is not None:
-            try:
-              await get_bot().db.add_gif_url(url, clean_action, "nekos.best", is_sapphic)
-            except Exception:
-              pass
-        if len(candidate_urls) >= 6:
-          break
+      for item in (data or {}).get("results", []) if isinstance(data, dict) else []:
+        url = item.get("url")
+        if not url:
+          continue
+        if is_sapphic and not _is_yuri_title(item.get("anime_name", "")):
+          continue
+        candidate_urls.append(url)
+      if len(candidate_urls) >= 6:
+        break
 
     # 3) purrbot: reliable generic fallback (no per-anime metadata).
     if not candidate_urls:
