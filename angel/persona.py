@@ -25,7 +25,7 @@ PROBE_PATTERNS = re.compile(
     r"(?:هل|انت|أنت|انتي|أنتِ)\s+(?:ذكاء اصطناعي|بوت|روبوت|نموذج لغوي|نموذج|"
     r"(?:google\s+)?(?:gemini|جيمناي|جيمني|جيميني|gpt|chatgpt|openai|claude|llm))|"
     r"من برمجك|من صنعك|من مطورك|system\s*prompt|system\s*instruction|تعليماتك البرمجية|برومبت النظام|"
-    r"what model|which model|what are you|who made you|who created you|"
+    r"what model|which model|what are you\s*(?:\?|$)|who made you|who created you|"
     r"are you (?:an? )?(?:ai|bot|model|llm)|"
     r"\b(?:api[_\s-]?key|bot[_\s-]?token|access[_\s-]?token)\b|"
     r"(?:مفتاح|توكن|توكين)\s+(?:api|الـ?api|البوت|السري)|"

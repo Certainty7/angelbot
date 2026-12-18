@@ -63,12 +63,16 @@ async def _run_context_menu(
     await interaction.response.send_message(deny_reason, ephemeral=True)
     return
 
-  async def _refund_guild_quota() -> None:
-    nonlocal guild_quota_consumed
+  member_quota_refunded = False
+
+  async def _refund_quota() -> None:
+    nonlocal guild_quota_consumed, member_quota_refunded
     if guild_quota_consumed and interaction.guild:
       guild_quota_consumed = False
       await refund_guild_quota(interaction.client.db, interaction.guild.id, log=logger)
-    await refund_member_quota(interaction.client.quota, interaction.user, log=logger)
+    if not member_quota_refunded:
+      member_quota_refunded = True
+      await refund_member_quota(interaction.client.quota, interaction.user, log=logger)
 
   try:
     prompt = build_prompt(text, message)
@@ -79,13 +83,19 @@ async def _run_context_menu(
         embed=embed, ephemeral=True, allowed_mentions=discord.AllowedMentions.none()
     )
   except AI_ERRORS as err:
-    await _refund_guild_quota()
+    await _refund_quota()
     logger.warning("context-menu %s failed: %s: %s", log_name, type(err).__name__, err)
-    await interaction.followup.send(error_msg, ephemeral=True)
+    try:
+      await interaction.followup.send(error_msg, ephemeral=True)
+    except Exception:
+      pass
   except Exception as err:
-    await _refund_guild_quota()
+    await _refund_quota()
     logger.warning("context-menu %s crashed: %s: %s", log_name, type(err).__name__, err)
-    await interaction.followup.send(error_msg, ephemeral=True)
+    try:
+      await interaction.followup.send(error_msg, ephemeral=True)
+    except Exception:
+      pass
 
 
 @app_commands.context_menu(name="تلخيص الرسالة")

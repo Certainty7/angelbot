@@ -72,7 +72,10 @@ class ArtStudioView(discord.ui.View):
     except Exception as exc:
       await _refund_failed()
       logger.warning("art studio regeneration failed: %s: %s", type(exc).__name__, exc)
-      await interaction.followup.send("تعذر توليد الصورة الآن.", ephemeral=True)
+      try:
+        await interaction.followup.send("تعذر توليد الصورة الآن.", ephemeral=True)
+      except Exception:
+        pass
 
   @discord.ui.button(label="نسخة أخرى", style=discord.ButtonStyle.primary)
   async def reroll_btn(self, interaction: discord.Interaction, button: discord.ui.Button):

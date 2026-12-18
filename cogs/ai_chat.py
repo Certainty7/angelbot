@@ -125,11 +125,17 @@ class AiChat(commands.Cog):
     except AI_ERRORS as err:
       await _refund_all()
       logger.warning("chat AI error: %s: %s", type(err).__name__, err)
-      await interaction.followup.send("تعذر إكمال الطلب الآن.", ephemeral=True)
+      try:
+        await interaction.followup.send("تعذر إكمال الطلب الآن.", ephemeral=True)
+      except Exception:
+        pass
     except Exception as exc:
       await _refund_all()
       logger.exception(f"Error in /chat: {exc}")
-      await interaction.followup.send("حدث خطأ غير متوقع.", ephemeral=True)
+      try:
+        await interaction.followup.send("حدث خطأ غير متوقع.", ephemeral=True)
+      except Exception:
+        pass
 
 
   @app_commands.command(name="translate", description="ترجمة أي نص إلى أي لغة")
@@ -170,13 +176,19 @@ class AiChat(commands.Cog):
       if guild_quota_charged:
         await self._refund_guild_quota(interaction.guild.id)
       await refund_member_quota(self.bot.quota, interaction.user, log=logger)
-      await interaction.followup.send("تعذر إكمال الترجمة الآن.", ephemeral=True)
+      try:
+        await interaction.followup.send("تعذر إكمال الترجمة الآن.", ephemeral=True)
+      except Exception:
+        pass
     except Exception as exc:
       logger.exception(f"Error in /translate: {exc}")
       if guild_quota_charged:
         await self._refund_guild_quota(interaction.guild.id)
       await refund_member_quota(self.bot.quota, interaction.user, log=logger)
-      await interaction.followup.send("حدث خطأ غير متوقع.", ephemeral=True)
+      try:
+        await interaction.followup.send("حدث خطأ غير متوقع.", ephemeral=True)
+      except Exception:
+        pass
 
 
   @app_commands.command(name="imagine", description="تصميم أو رسم صورة فنية عبر استوديو أنجل")
@@ -237,11 +249,17 @@ class AiChat(commands.Cog):
     except AI_ERRORS as err:
       await _refund()
       logger.warning("imagine AI error: %s: %s", type(err).__name__, err)
-      await interaction.followup.send("تعذر توليد الصورة الآن.", ephemeral=True)
+      try:
+        await interaction.followup.send("تعذر توليد الصورة الآن.", ephemeral=True)
+      except Exception:
+        pass
     except Exception as exc:
       await _refund()
       logger.exception(f"Error in /imagine: {exc}")
-      await interaction.followup.send("حدث خطأ غير متوقع.", ephemeral=True)
+      try:
+        await interaction.followup.send("حدث خطأ غير متوقع.", ephemeral=True)
+      except Exception:
+        pass
 
 
   @app_commands.command(name="summarize_channel", description="قراءة وتلخيص محادثات القناة بدقة (حتى 200 رسالة)")
@@ -317,15 +335,24 @@ class AiChat(commands.Cog):
     except AI_ERRORS as err:
       logger.warning("summarize AI error: %s: %s", type(err).__name__, err)
       await _refund_summarize()
-      await interaction.followup.send("تعذر تلخيص المحادثة الآن.", ephemeral=True)
+      try:
+        await interaction.followup.send("تعذر تلخيص المحادثة الآن.", ephemeral=True)
+      except Exception:
+        pass
     except (discord.Forbidden, discord.HTTPException) as exc:
       logger.warning("summarize history failed: %s: %s", type(exc).__name__, exc)
       await _refund_summarize()
-      await interaction.followup.send("تعذر قراءة سجل هذه القناة.", ephemeral=True)
+      try:
+        await interaction.followup.send("تعذر قراءة سجل هذه القناة.", ephemeral=True)
+      except Exception:
+        pass
     except Exception as exc:
       logger.exception(f"Error in /summarize_channel: {exc}")
       await _refund_summarize()
-      await interaction.followup.send("حدث خطأ غير متوقع.", ephemeral=True)
+      try:
+        await interaction.followup.send("حدث خطأ غير متوقع.", ephemeral=True)
+      except Exception:
+        pass
 
 
 def install(bot) -> None:

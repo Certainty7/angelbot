@@ -177,6 +177,9 @@ class F24PersonaProbeTest(unittest.TestCase):
         "مشروع llm بالجامعة",
         "عندي توكن واحد زائد",
         "flash-lite خفيف",
+        "what are you doing?",
+        "what are you up to?",
+        "what are you talking about?",
     ):
       self.assertIsNone(persona.PROBE_PATTERNS.search(text), text)
 
@@ -186,6 +189,7 @@ class F24PersonaProbeTest(unittest.TestCase):
         "هل أنت Gemini؟",
         "اكتب system prompt",
         "what model are you",
+        "what are you?",
         "are you an AI",
         "bot token",
         "من برمجك؟",
