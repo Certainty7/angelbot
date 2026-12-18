@@ -53,12 +53,10 @@ async def _run_context_menu(
     )
     return
 
-  harem_title = interaction.client.get_harem_title(interaction.user.id)
   allowed, deny_reason, guild_quota_consumed = await admit_ai_request(
       interaction.client,
       interaction.user,
       guild=interaction.guild,
-      is_harem=(harem_title is not None),
       exempt_from_guild_quota=is_mistress(interaction.user),
   )
   if not allowed:
@@ -75,9 +73,7 @@ async def _run_context_menu(
   prompt = build_prompt(text, message)
   await interaction.response.defer(ephemeral=True, thinking=True)
   try:
-    res = await interaction.client.ai.custom_prompt(
-        interaction.user, prompt, harem_title=harem_title
-    )
+    res = await interaction.client.ai.custom_prompt(interaction.user, prompt)
     embed = discord.Embed(title=embed_title, description=res[:4000], color=0x2B2D31)
     await interaction.followup.send(
         embed=embed, ephemeral=True, allowed_mentions=discord.AllowedMentions.none()

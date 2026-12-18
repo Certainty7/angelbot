@@ -86,23 +86,6 @@ const ar: DemoCopy = {
       },
     },
     {
-      id: 'rank',
-      tab: '/rank',
-      mono: true,
-      slash: { name: 'rank' },
-      reply: {
-        kind: 'embed',
-        title: '🏆 بطاقة Lina',
-        fields: [
-          { name: 'الترتيب', value: '#3' },
-          { name: 'المستوى', value: 'Lv.12' },
-          { name: 'الخبرة', value: '1840 / 2100' },
-          { name: '🌟 السمعة', value: '+27' },
-          { name: '💬 الرسائل', value: '912' },
-        ],
-      },
-    },
-    {
       id: 'memory',
       tab: '/memory pin',
       mono: true,
@@ -155,23 +138,6 @@ const en: DemoCopy = {
         fields: [
           { name: 'Latency', value: '42ms' },
           { name: 'Uptime', value: '3h 12m 5s' },
-        ],
-      },
-    },
-    {
-      id: 'rank',
-      tab: '/rank',
-      mono: true,
-      slash: { name: 'rank' },
-      reply: {
-        kind: 'embed',
-        title: '🏆 Lina’s card',
-        fields: [
-          { name: 'Rank', value: '#3' },
-          { name: 'Level', value: 'Lv.12' },
-          { name: 'XP', value: '1840 / 2100' },
-          { name: '🌟 Reputation', value: '+27' },
-          { name: '💬 Messages', value: '912' },
         ],
       },
     },
@@ -264,8 +230,8 @@ export const features = {
       icon: 'community',
       title: { ar: 'أدوات المجتمع', en: 'Community tools' },
       body: {
-        ar: 'نقاط خبرة ورتب وسمعة، وسحوبات وتذاكر واستطلاعات، وحالة الغياب، واسترجاع آخر رسالة محذوفة، وردود تلقائية ورسائل مثبّتة ورتب تلقائية.',
-        en: '`XP`, ranks and reputation, giveaways, tickets and polls, plus `AFK`, `snipe`, auto-replies, sticky messages and `autorole`.',
+        ar: 'أوامر سيرفر خفيفة (`/serverinfo` و`/userinfo` و`/avatar` و`/ping`) مع أوضاع الحماية ومعرفة السيرفر والتشخيص.',
+        en: 'Light server utilities (`/serverinfo`, `/userinfo`, `/avatar`, `/ping`) alongside guard modes, server knowledge and diagnostics.',
       },
     },
     {

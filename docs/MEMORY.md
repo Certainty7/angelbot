@@ -10,10 +10,9 @@ What Angel stores, what it refuses to infer, and how a member reads or erases it
 | Chat window | `messages` | The last 60 exchanges per member with the bot | Rolling, 60 per member |
 | Conversation summary | `user_summaries` | A short summary of that chat window | Replaced as the window turns over |
 | Pinned memory | `user_preferences.pinned_facts` | Only what a member typed into `/memory pin` | Until the member removes it |
-| Direct messages | `dm_logs` | DMs sent to the bot, its reply, attachment URLs | 30 days |
 | Backups | host-local snapshots | Nightly, not encrypted | 14 days |
 
-Warnings, XP and guild settings are server records, not member chat history, and survive a
+Warnings and guild settings are server records, not member chat history, and survive a
 `/data delete`.
 
 ## What is not stored
@@ -47,7 +46,7 @@ rows.
 | `/memory pin <text>` | Stores a note the member wrote themselves |
 | `/memory forget <text>` | Deletes matching notes and any stored fact that mentions the text |
 | `/memory clear` | Clears the rolling chat window |
-| `/data view` | Counts what is stored: archive rows, chat rows, notes, DM rows, auto-save state |
+| `/data view` | Counts what is stored: archive rows, chat rows, notes, auto-save state |
 | `/data delete confirm:true` | Deletes all of the above for that member and sets `opt_out`, so nothing new is stored |
 
 Deletion is immediate in the live database. Nightly backups rotate within 14 days, so a deleted
@@ -58,4 +57,3 @@ row can survive in a snapshot until that window closes; that is stated on the pr
 - Run `/data delete` requests yourself if a member cannot use the command.
 - Do not re-enable message-content extraction, member dossiers or per-user profiling without a
   written policy review: it is the one behaviour Discord names explicitly in §16.
-- Keep `dm_logs` at 30 days; the privacy page promises it.

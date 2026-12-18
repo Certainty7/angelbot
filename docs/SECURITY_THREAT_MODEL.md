@@ -18,7 +18,7 @@ to a static site that has no authentication, no forms, and no state.
 | Hosting account | token held outside git | DNS and hosting control |
 | Deploy pipeline | `.github/workflows/*` | code that runs with repo access |
 | Published website | CDN, public | brand and factual accuracy |
-| Owner identity and persona notes | bot host, private | privacy of the owner |
+| Owner identity and private configuration | bot host, private | privacy of the owner |
 
 ## 2. Trust boundaries
 
@@ -65,7 +65,7 @@ server-side processing is the build.
 |---|---|---|
 | `hashlib.md5` used as a content-dedupe key (`angel/media_pipeline/common.py`) | not a security primitive here; it compares image bytes inside one process | documented, `usedforsecurity=False` is explicitly set at the call site |
 | Video transcode writes under a private temp dir | fixed: `tempfile.mkdtemp` with mode 0700 per transcode, removed in `finally` | none |
-| Bot has 16 Discord permissions including `manage_roles` | functional requirement (autorole, reaction roles) | justified call-site by call-site in `invite.json`; no Administrator |
+| Bot has 16 Discord permissions including `manage_roles` | functional requirement (moderation role management and command gates) | justified call-site by call-site in `invite.json`; no Administrator |
 | The URL guard resolves the name and the HTTP client resolves it again | fixed for aiohttp by `SafeAsyncResolver` (checked at connect); FFmpeg/yt-dlp still resolve on their own, so the host egress firewall remains the second line of defence | restrict outbound host egress to public addresses at the host firewall ([`docs/LIVE_VERIFICATION.md`](LIVE_VERIFICATION.md)) |
 
 ## 6. What this model does not claim

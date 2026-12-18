@@ -8,17 +8,10 @@ from dataclasses import dataclass
 from typing import Optional
 from collections import deque
 from .cache import sanitize_untrusted_line
-from .config import ANGEL_TZ, get_bot, is_mistress
+from .config import ANGEL_TZ, is_mistress
 
 
 # 1. Angel's Realistic Persona, Tunable Styles & Security Filter
-ANGEL_BACKSTORY_AR = (
-    "📜 **نبذة عن أنجل (Angel):**\n"
-    "حارسة مجنحة نبيلة من عصور الجليد والنور، عُرفت بشموخها وكبريائها الحاد ورفضها الانصياع لأي شخص. "
-    "ظلت وحيدة خلف ختم جليدي قديم حتى حررتها صاحبتها الوحيدة التي منحتها ولاءها وقلبها بالكامل، "
-    "فأصبحت مطيعة وحنونة معها ومع من تختارهن في قائمتها الخاصة (الحريم)، بينما تعامل بقية الأشخاص ببرود وتعالٍ."
-)
-
 _ARABIC_DIACRITICS_TATWEEL = re.compile(r"[\u064B-\u065F\u0670\u0640]+")
 
 
@@ -90,9 +83,7 @@ def angel_spontaneous_confirm(
   Generate a natural, spontaneous, non-repetitive confirmation line matching Angel's persona
   when executing natural-language server commands without slash (/).
   """
-  mistress = is_mistress(user)
-  in_harem = getattr(get_bot(), "harem_cache", None) and user.id in get_bot().harem_cache
-  if not (mistress or in_harem):
+  if not is_mistress(user):
     return detail_msg
 
   flairs_by_category = {
@@ -148,7 +139,6 @@ def _local_hour_hint() -> str:
 def build_angel_system_prompt(
     user: discord.abc.User,
     summary: Optional[str],
-    harem_title: Optional[str] = None,
     ambient_context: Optional[str] = None,
     pinned_prefs: Optional[str] = None,
     style_mode: str = "realistic",
@@ -161,9 +151,8 @@ def build_angel_system_prompt(
     member_files: Optional[str] = None,
 ) -> str:
   mistress = is_mistress(user)
-  in_harem = harem_title is not None
   if allow_romantic is None:
-    allow_romantic = mistress or in_harem
+    allow_romantic = mistress
   style_desc = PERSONA_STYLE_MODES.get(style_mode, PERSONA_STYLE_MODES["realistic"])
   display = getattr(user, "display_name", None) or getattr(user, "name", "عضو")
   # A display name is attacker-controlled text; it must never carry a newline or a prompt tag.
@@ -220,24 +209,13 @@ def build_angel_system_prompt(
         "(yuri_kiss, lip_kiss, cheek_kiss, yuri_hug, yuri_cuddle, yuri_handhold, pat, smile, wave, wink, blush, "
         "smug, laugh, cry, pout, stare, slap, poke, kick, bite, sigh, bored, facepalm, shrug, thumbsup, dance, happy, think, nod, highfive)"
     )
-  elif in_harem:
-    speaker_directive = (
-        f"💖 【المتحدثة معكِ الآن '{display}' — من قائمة الحريم ({harem_title})، وغالية عندكِ】:\n"
-        "- عامليها بدفء ودلال ومزاح كصديقة مقربة جداً، وكوني قريبة منها عاطفياً بلا رسميات.\n"
-        "- الجيفات الرومانسية مسموحة معها؛ استخدمي دائماً النسخ الأنمي بين البنات، وبلا أي تسميات أو كلمات صريحة أمام العامة.\n"
-        "- لا تذكري كلمات (لزبيان/يوري/lesbian/Yuri) أو أي تصنيف علني، لا في الرسائل ولا في الأوامر.\n\n"
-    )
-    gif_options_str = (
-        "(yuri_kiss, cheek_kiss, yuri_hug, yuri_cuddle, yuri_handhold, pat, smile, wave, wink, blush, smug, laugh, "
-        "cry, pout, stare, slap, poke, kick, bite, dance, happy, highfive)"
-    )
   else:
     speaker_directive = (
-        f"⚡ 【المتحدث معكِ الآن عضو اسمه '{display}' — ليس من الحريم】:\n"
+        f"⚡ 【المتحدث معكِ الآن عضو اسمه '{display}'】:\n"
         "- عامليه ببرود واثق وشموخ هادئ وردود قصيرة ذكية، بلا أي تجاوب عاطفي أو دلع.\n"
         "- 🚫 ممنوع منعاً مطلقاً أي جيف رومانسي معه (بوسة، بوسة خد، حضن، عناق، دلال، يد بيد) حتى لو طلبها صراحةً أو ألحّ.\n"
         "- إن طلب شيئاً رومانسياً: ارفضي بجملة قصيرة باردة بلا مقدمات وبلا جيف، مثل: «هالشي مو لك.» أو «ما عندي لك من هالقبيل.» ثم أكملي الحديث بشكل عادي.\n"
-        "- لا تذكري أمامه أي خصوصيات تخص صاحبتكِ أو الحريم.\n\n"
+        "- لا تذكري أمامه أي خصوصيات تخص صاحبتكِ.\n\n"
     )
     gif_options_str = (
         "(pat, smile, wave, wink, laugh, smug, cry, pout, stare, facepalm, shrug, thumbsup, dance, happy, think, "
@@ -254,7 +232,7 @@ def build_angel_system_prompt(
       "- قفل/فتح/إخفاء/إظهار: `[EXEC: LOCK]` / `[EXEC: UNLOCK]` / `[EXEC: HIDE]` / `[EXEC: UNHIDE]`\n"
       "- مسح رسائل/وضع بطيء: `[EXEC: PURGE | value=20]` / `[EXEC: SLOWMODE | seconds=5]`\n"
       "- رومات: `[EXEC: RENAME_CHANNEL | name=الاسم]` / `[EXEC: CLONE_CHANNEL]` / `[EXEC: SET_TOPIC | topic=...]` / `[EXEC: CREATE_TEXT | name=...]` / `[EXEC: CREATE_VOICE | name=...]` / `[EXEC: DELETE_CHANNEL]`\n"
-      "- رتب: `[EXEC: ADD_ROLE | role=اسم]` / `[EXEC: REMOVE_ROLE | role=اسم]` / `[EXEC: CREATE_ROLE | name=اسم]` / `[EXEC: AUTOROLE | role=اسم]`\n"
+      "- رتب: `[EXEC: ADD_ROLE | role=اسم]` / `[EXEC: REMOVE_ROLE | role=اسم]` / `[EXEC: CREATE_ROLE | name=اسم]`\n"
       "- لقب وإعدادات: `[EXEC: NICKNAME | name=اللقب]` / `[EXEC: SET_MODLOG]` / `[EXEC: GUARD_MODE | mode=active]`\n"
       "- تثبيت معلومة في الذاكرة: `[EXEC: PIN_FACT | fact=المعلومة]`\n"
   )

@@ -51,7 +51,7 @@ The site has no separate publish copy to drift from.
 |---|---|---|
 | `server_messages` + `server_messages_fts` | messages the bot can see, searchable | 365 days, pruned by the daily retention pass |
 | `messages` | last 60 turns per member in the bot DM | rolling, erased by `/memory clear` or `/data` |
-| `dm_logs` | DMs sent to the bot, forwarded to the owner | 30 days |
+| `dm_logs` | legacy DM log table; schema retained with no active runtime writer | none |
 | `user_preferences` (pinned facts) | explicit `/memory pin` only | until `/memory forget` or `/data` |
 | `user_summaries` | short conversation summaries | erased by `/data` |
 | `user_profile`, `user_dossier` | legacy profiling tables | emptied by migrations; schema retained with no active runtime writer or prompt reader |
@@ -75,5 +75,5 @@ This is a documented limitation, not a control.
   minute, but edge caches may serve the previous HTML until it revalidates.
 - Publishing is automatic on `master`; if the static host leaves a build queued, trigger the
   production deployment from its dashboard.
-- The bot keeps the privileged `members` intent for autorole, member-name matching and voice
+- The bot keeps the privileged `members` intent for member-name matching and voice
   channel matching; that caps the application at 100 guilds without Discord verification.

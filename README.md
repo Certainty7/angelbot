@@ -25,7 +25,7 @@ Arabic-first, self-hosted Discord bot with typed confirmation before irreversibl
 - **Explicit `/memory`** — members pin and forget notes themselves; no hidden profiling.
 - **Guarded moderation** — kick, ban, timeout, purge, warnings, locks, roles, modlog; 60-second typed confirmation for irreversible actions.
 - **Media links** — TikTok, X, Instagram, and Reddit extraction with safe downloads and temp-file cleanup.
-- **Community tools** — XP, ranks, reputation, giveaways, tickets, polls, AFK, auto-replies, sticky messages, autorole, and optional music (`/play`, `/skip`, `/queue`, `/playlist`).
+- **Server utilities & music** — serverinfo, userinfo, avatar, ping, guard modes, server knowledge, diagnostics, and optional music (`/play`, `/skip`, `/queue`, `/playlist`).
 
 ## Quick Start
 
@@ -63,10 +63,10 @@ All options: [`.env.example`](.env.example). Linux systemd units and production 
 
 ```bash
 sudo cp deploy/angelbot.service /etc/systemd/system/angelbot.service
-sudo cp deploy/angelbot-backup.{service,timer} deploy/angelbot-persona.{service,timer} /etc/systemd/system/
+sudo cp deploy/angelbot-backup.{service,timer} /etc/systemd/system/
 sudo install -d -o angel -g angel -m 700 /opt/angelbot/backups
 sudo systemctl daemon-reload
-sudo systemctl enable --now angelbot.service angelbot-backup.timer angelbot-persona.timer
+sudo systemctl enable --now angelbot.service angelbot-backup.timer
 ```
 
 </details>
@@ -120,7 +120,6 @@ flowchart LR
 flowchart LR
   msg(["Discord message"]) --> archive[("Archive<br/>angel/db/")]
   archive --> route{"Route"}
-  route -- "phrase trigger" --> act["Bound action<br/>angel/router/triggers.py"]
   route -- "social link" --> media["Fetch media<br/>angel/media_pipeline/"]
   route -- "addressed to Angel" --> nl{"Command?<br/>angel/router/commands.py"}
   nl -- "reversible" --> run["Execute after<br/>permission check"]

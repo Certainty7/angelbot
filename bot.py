@@ -21,13 +21,12 @@ from angel.images import extract_message_media
 from angel.brain import AI_ERRORS, AngelBrainService
 from angel import guard
 from angel.db.memory import touch
-from angel.nl_router import try_execute_custom_action_trigger, try_execute_natural_command
+from angel.nl_router import try_execute_natural_command
 import asyncio
 import discord
 import hashlib
 import io
 import os
-import random
 import re
 import sys
 import time
@@ -59,26 +58,18 @@ _angel_config.install(bot)
 from cogs import admin as _cog_admin  # noqa: E402
 from cogs import ai_chat as _cog_ai_chat  # noqa: E402
 from cogs import flagship as _cog_flagship  # noqa: E402
-from cogs import fun_gif as _cog_fun_gif  # noqa: E402
 from cogs import media_tools as _cog_media_tools  # noqa: E402
 from cogs import memory_rules as _cog_memory_rules  # noqa: E402
-from cogs import owner as _cog_owner  # noqa: E402
-from cogs import productivity as _cog_productivity  # noqa: E402
 from cogs import community as _cog_community  # noqa: E402
 from cogs import context_menus as _cog_context_menus  # noqa: E402
 from cogs import control as _cog_control  # noqa: E402
 from cogs import setup_and_catchup as _cog_setup  # noqa: E402
-from cogs import xp_profile as _cog_xp_profile  # noqa: E402
 
 _cog_admin.install(bot)
-_cog_fun_gif.install(bot)
-_cog_xp_profile.install(bot)
 _cog_media_tools.install(bot)
 _cog_memory_rules.install(bot)
 _cog_ai_chat.install(bot)
-_cog_productivity.install(bot)
 _cog_control.install(bot)
-_cog_owner.install(bot)
 _cog_community.install(bot)
 _cog_flagship.install(bot)
 _cog_context_menus.install(bot)
@@ -95,7 +86,7 @@ async def _is_opted_out_fail_closed(bot, user_id: int) -> bool:
     return True
 
 
-# --- Event listeners: voice state guard, snipe, edit snipe, modlog routing, ghost pings ---
+# --- Event listeners: voice state guard, modlog routing, ghost pings ---
 @bot.event
 async def on_message_delete(message: discord.Message):
   if not message.guild or message.author.bot:
@@ -104,16 +95,6 @@ async def on_message_delete(message: discord.Message):
     return
   if is_mistress(message.author):
     return
-
-  att_url = message.attachments[0].url if message.attachments else None
-  bot.snipe_cache[message.channel.id] = {
-      "author_id": message.author.id,
-      "author_name": message.author.display_name,
-      "author_avatar": message.author.display_avatar.url,
-      "content": message.content or "*[مرفق]*",
-      "attachment": att_url,
-      "deleted_at": datetime.now(timezone.utc),
-  }
 
   # Log deleted message to #السجلات (ModLog).
   await bot.send_modlog(
@@ -155,14 +136,6 @@ async def on_message_edit(before: discord.Message, after: discord.Message):
     return
   if is_mistress(before.author):
     return
-  bot.editsnipe_cache[before.channel.id] = {
-      "author_id": before.author.id,
-      "author_name": before.author.display_name,
-      "author_avatar": before.author.display_avatar.url,
-      "before": before.content or "*[فارغ]*",
-      "after": after.content or "*[فارغ]*",
-      "edited_at": datetime.now(timezone.utc),
-  }
   await bot.send_modlog(
       before.guild,
       "✏️ تعديل رسالة",
@@ -371,89 +344,25 @@ async def on_message(message: discord.Message):
         logger.warning(f"music-trigger failed: {type(_play_err).__name__}: {_play_err}")
       return
 
-  # 0.1 Keep a rolling per-channel speaker buffer for the autonomous engine.
-  if message.guild and message.content.strip() and not _opted_out:
-    bot.recent_speakers[message.channel.id].append({
-        "user_id": message.author.id,
-        "name": message.author.display_name,
-        "ts": time.monotonic(),
-        "text": message.content.strip()[:200],
-        "msg_id": message.id,
-        "bot": message.author.bot,
-    })
-    if len(message.content) > 12 and not _opted_out:
-      _m_guild, _m_author = message.guild, message.author
-      bot.work_queue.submit(
-          f"member:{message.id}",
-          lambda: touch(
-              _m_guild.id, _m_author.id, _m_author.display_name, message.content),
-      )
+  # 0.1 Index member display names and message text for archive recall.
+  if message.guild and len(message.content) > 12 and not _opted_out:
+    _m_guild, _m_author = message.guild, message.author
+    bot.work_queue.submit(
+        f"member:{message.id}",
+        lambda: touch(
+            _m_guild.id, _m_author.id, _m_author.display_name, message.content),
+    )
 
   if message.content.strip().lower() == "!sync" and is_mistress(message.author):
     await bot.sync_all_commands_cleanly()
     await safe_reply(message, "✅ تمت مزامنة الأوامر بنجاح.")
     return
 
-  # 0. Track Channel Activity for /pulse & Run Angel Guard
+  # 0. Run Angel Guard
   if message.guild:
-    bot.channel_activity_counter[message.guild.id][message.channel.id] += 1
     await _run_angel_guard(bot, message)
 
-  # 1. AFK auto-remove: an O(1) RAM check first, so non-AFK users cost no SQLite queries
-  if message.guild:
-    afk_key = (message.guild.id, message.author.id)
-    if afk_key in bot.afk_cache:
-      bot.afk_cache.pop(afk_key, None)
-      afk_removed = await bot.db.remove_afk(message.guild.id, message.author.id)
-      if afk_removed:
-        try:
-          await message.channel.send(
-              f"👋 أهلاً بعودتك {message.author.mention}، تم إلغاء وضع الغياب.", delete_after=6
-          )
-        except Exception:
-          pass
-
-  # 2. AFK Mention Responder (O(1) RAM lookup, scoped to this guild)
-  if message.guild and message.mentions and bot.afk_cache:
-    for mentioned in message.mentions:
-      if mentioned.bot or mentioned.id == message.author.id:
-        continue
-      afk_info = bot.afk_cache.get((message.guild.id, mentioned.id))
-      if afk_info:
-        reason, _ = afk_info
-        await safe_reply(
-            message,
-            f"💤 **{mentioned.display_name}** غائب حالياً — **السبب:** {reason}",
-            untrusted=True,
-        )
-
-  # 3. Sticky Message Handler
-  if message.guild and message.channel.id in bot.stickies_cache:
-    now_m = time.monotonic()
-    last_sticky = bot.sticky_cooldowns.get(message.channel.id)
-    if last_sticky is None or now_m - last_sticky >= 6.0:
-      bot.sticky_cooldowns[message.channel.id] = now_m
-      sticky_data = bot.stickies_cache[message.channel.id]
-      old_id = sticky_data.get("last_message_id")
-      if old_id:
-        try:
-          old_msg = await message.channel.fetch_message(old_id)
-          await old_msg.delete()
-        except Exception:
-          pass
-      try:
-        emb = discord.Embed(description=f"📌 **{sticky_data['content']}**"[:4096], color=0x2B2D31)
-        new_sticky = await message.channel.send(embed=emb)
-        sticky_data["last_message_id"] = new_sticky.id
-        await bot.db.set_sticky(message.channel.id, message.guild.id, sticky_data["content"], new_sticky.id)
-      except Exception:
-        pass
-
-  # 4. Custom Phrase Action Triggers
-  if message.guild and await try_execute_custom_action_trigger(bot, message):
-    return
-
-  # 5. Automatic Social Media Video & Multi-Photo Link Fixer (TikTok, Instagram, X, Reddit)
+  # 1. Automatic Social Media Video & Multi-Photo Link Fixer (TikTok, Instagram, X, Reddit)
   social_urls = list(dict.fromkeys(m.group(0) for m in SOCIAL_URL_REGEX.finditer(message.content)))
   # Also support replying "@Angel" or "انجل" to a message that contains a TikTok/Instagram link!
   if not social_urls and message.reference and message.reference.message_id and (
@@ -566,32 +475,6 @@ async def on_message(message: discord.Message):
     if not residual_txt:
       return
 
-  # 6. Guild XP & Custom Text Auto-Triggers
-  if message.guild:
-    # No XP for a member who erased their data: the row would be re-created immediately.
-    now_mono = time.monotonic()
-    xp_key = (message.guild.id, message.author.id)
-    last_xp = bot.xp_cooldowns.get(xp_key)
-    if not _opted_out and (last_xp is None or now_mono - last_xp >= 45.0):
-      bot.xp_cooldowns[xp_key] = now_mono
-      _, new_lvl, leveled_up = await bot.db.add_xp(
-          message.guild.id, message.author.id, random.randint(15, 25)
-      )
-      if leveled_up:
-        try:
-          await message.channel.send(
-              f"🎉 ارتفع مستوى {message.author.mention} إلى **Lv.{new_lvl}**!"
-          )
-        except Exception:
-          pass
-
-    if message.guild.id not in bot.auto_triggers_cache:
-      bot.auto_triggers_cache[message.guild.id] = await bot.db.get_auto_triggers(message.guild.id)
-    triggers = bot.auto_triggers_cache.get(message.guild.id, {})
-    lower_content = message.content.lower().strip()
-    if lower_content in triggers:
-      await safe_reply(message, triggers[lower_content])
-
   # Prefix commands (!help, !sync...) must work in DMs and when the bot is mentioned too;
   # before this they were skipped by every early return above. An unknown `!word` falls
   # through to the normal AI path instead of being silently swallowed.
@@ -655,9 +538,8 @@ async def on_message(message: discord.Message):
       return
 
     # Pre-check user quota before downloading any attachments into RAM
-    harem_t = bot.get_harem_title(message.author.id)
     allowed_pre, deny_pre = bot.quota.check_user_allowed(
-        message.author, is_harem=(harem_t is not None), dry_run=True
+        message.author, dry_run=True
     )
     if not allowed_pre:
       await safe_reply(message, f"⚠️ {deny_pre}")

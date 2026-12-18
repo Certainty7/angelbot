@@ -66,8 +66,7 @@ class SystemdUnitTest(unittest.TestCase):
 
     def test_timers_ship_with_the_repository(self):
         # the backup and persona jobs existed only on the host.
-        for name in ("angelbot-backup.service", "angelbot-backup.timer",
-                     "angelbot-persona.service", "angelbot-persona.timer"):
+        for name in ("angelbot-backup.service", "angelbot-backup.timer"):
             self.assertTrue((REPO / "deploy" / name).is_file(), name)
 
     def test_backup_directory_is_provisioned_before_the_timer_is_enabled(self):
@@ -84,7 +83,7 @@ class SystemdUnitTest(unittest.TestCase):
                 f"{doc} does not provision the backup directory",
             )
             provisioned_at = text.index("install -d -o angel -g angel -m 700 /opt/angelbot/backups")
-            enabled_at = text.index("angelbot-backup.timer angelbot-persona.timer")
+            enabled_at = text.index("angelbot-backup.timer")
             self.assertLess(provisioned_at, enabled_at,
                             f"{doc} enables the timer before provisioning the directory")
 

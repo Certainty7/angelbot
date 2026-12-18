@@ -25,7 +25,6 @@ from .targets import (
     resolve_natural_target_member,
     resolve_natural_text_channel,
 )
-from .triggers import try_execute_custom_action_trigger
 
 __all__ = [
     "_ActionBlocked",
@@ -49,6 +48,5 @@ __all__ = [
     "resolve_natural_role",
     "resolve_natural_target_member",
     "resolve_natural_text_channel",
-    "try_execute_custom_action_trigger",
     "try_execute_natural_command",
 ]

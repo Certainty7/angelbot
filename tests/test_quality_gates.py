@@ -11,7 +11,6 @@ import importlib
 import inspect
 import json
 import os
-import random
 import re
 import subprocess
 import sys
@@ -28,17 +27,13 @@ _EXTRA_GLOBALS = {"__file__", "__name__", "__doc__", "__package__", "__spec__", 
 EXPECTED_BOT_COMMANDS = 0
 EXPECTED_COG_COMMANDS = {
     "admin.py": 17,
-    "fun_gif.py": 2,
-    "xp_profile.py": 2,
     "media_tools.py": 2,
     "memory_rules.py": 7,
     "ai_chat.py": 4,
     "context_menus.py": 3,
-    "productivity.py": 2,
-    "control.py": 3,
-    "community.py": 11,
-    "owner.py": 6,
-    "flagship.py": 6,
+    "control.py": 2,
+    "community.py": 4,
+    "flagship.py": 3,
     "setup_and_catchup.py": 2,
 }
 EXPECTED_MUSIC_COMMANDS = 4
@@ -254,8 +249,8 @@ def owner_id_not_in_source():
 
 def test_imports_all_modules():
     mods = ("config", "net", "persona", "quota", "db", "downloader",
-            "media", "images", "brain", "guard", "autonomy",
-            "scoring", "cost", "context_acl", "sendqueue", "evolution", "rules")
+            "media", "images", "brain", "guard",
+            "cost", "context_acl", "sendqueue", "rules")
     for mod in mods:
         importlib.import_module(f"angel.{mod}")
     importlib.import_module("bot")
@@ -286,7 +281,7 @@ def test_command_census_and_required_commands():
         f"runtime tree {runtime} != eager census {eager} (a command registered outside the census?)"
     )
     assert runtime == EXPECTED_CENSUS, f"runtime tree {runtime}, expected {EXPECTED_CENSUS}"
-    for required in ("silence", "autonomy", "gif", "chat", "summarize_channel", "help"):
+    for required in ("silence", "chat", "summarize_channel", "help", "knowledge", "guard", "diagnostics"):
         assert tree.get_command(required) is not None, f"missing /{required}"
 
 
@@ -341,21 +336,6 @@ def test_silence_map_persists(tmp_path):
             await db.close()
 
     asyncio.run(run())
-
-
-def test_autonomy_rate_limits_and_quiet_window():
-    aut = importlib.import_module("angel.autonomy")
-    engine = aut.AutonomyEngine()
-    assert engine.can_send() is True
-    import time as _t
-    engine.sent_times = [_t.monotonic()] * aut.MAX_PER_HOUR
-    assert engine.can_send() is False, "hourly cap not enforced"
-    engine.sent_times = []
-    engine.daily_count = aut.MAX_PER_DAY
-    assert engine.can_send() is False, "daily cap not enforced"
-    assert isinstance(engine.in_quiet_hours(), bool)
-    assert 1 <= aut.MAX_PER_HOUR <= 12 and 1 <= aut.MAX_PER_DAY <= 60
-    assert 0 < (aut.QUIET_END - aut.QUIET_START) % 24, "quiet window is degenerate"
 
 
 def test_ffmpeg_executable():
@@ -419,16 +399,6 @@ def test_cost_breaker_trips_at_stop_at(tmp_path):
     asyncio.run(run())
 
 
-def test_scoring_bounds_and_typing_delay():
-    from angel import scoring as sc
-
-    low = sc.reply_probability(sc.Signals(msgs_in_window=0, mood=0.2, seconds_since_last_reply=0))
-    hot = sc.reply_probability(sc.Signals(msgs_in_window=8, topic_hits=3, mood=0.8, seconds_since_last_reply=3000))
-    mention = sc.reply_probability(sc.Signals(msgs_in_window=0, mentioned=True, mood=0.15, seconds_since_last_reply=0))
-    assert 0 <= low < hot <= 1 and mention >= 0.90, (low, hot, mention)
-    assert 0.0 < sc.typing_delay("مرحبا") <= 6.5
-
-
 def test_sendqueue_retries_429_and_delivers():
     import discord
     from angel import sendqueue
@@ -488,20 +458,6 @@ def test_sendqueue_retries_429_and_delivers():
     asyncio.run(run())
 
 
-def test_evolution_step_clamps_mood_and_settings():
-    from angel import evolution
-
-    mood = 0.55
-    settings = {k: (lo + hi) / 2 for k, (lo, hi) in evolution.SETTING_RANGES.items()}
-    rng = random.Random(7)
-    for _ in range(500):
-        state = evolution.step(mood, settings, rng)
-        mood, settings = state["mood"], state["settings"]
-        assert evolution.MOOD_RANGE[0] <= mood <= evolution.MOOD_RANGE[1], mood
-        for key, (lo, hi) in evolution.SETTING_RANGES.items():
-            assert lo <= settings[key] <= hi, (key, settings[key])
-
-
 def test_rules_answer_falls_back_to_static_rule_on_budget_exhausted(tmp_path):
     from angel import rules
 
@@ -555,7 +511,7 @@ def test_owner_gates_and_acl_owner_branch(monkeypatch):
     cfg = importlib.import_module("angel.config")
     owner = cfg.MISTRESS_INT_ID
     assert cfg.is_server_staff(_User(owner), None) is True, "owner lost the staff bypass"
-    for action in ("ADD_HAREM", "BAN", "SET_MODLOG"):
+    for action in ("BAN", "SET_MODLOG"):
         assert cfg.check_staff_action_permission(_User(owner), None, action) is True
     assert cfg.check_staff_action_permission(_User(owner + 7919), None, "BAN") is False
 
@@ -822,7 +778,6 @@ def test_router_client_injection():
     entry_points = {
         "resolve_natural_target_member",
         "execute_ai_inferred_action",
-        "try_execute_custom_action_trigger",
         "try_execute_natural_command",
     }
     found = {}
@@ -1113,19 +1068,6 @@ def test_forget_purges_profile_facts_and_dossier(tmp_path):
             await db.close()
 
     asyncio.run(run())
-
-
-def test_action_trigger_owner_only():
-    from angel.config import MISTRESS_INT_ID, can_create_action_trigger
-
-    guild = SimpleNamespace(id=1)
-    owner = SimpleNamespace(id=MISTRESS_INT_ID)
-    admin = SimpleNamespace(id=2, guild_permissions=SimpleNamespace(administrator=True))
-    manager = SimpleNamespace(id=3, guild_permissions=SimpleNamespace(administrator=False))
-    assert can_create_action_trigger(owner, guild, "ban") is True, "owner lost the trigger right"
-    assert can_create_action_trigger(admin, guild, "ban") is True, "administrator cannot arm a trigger"
-    assert can_create_action_trigger(manager, guild, "ban") is False, "manage_guild can still arm a ban"
-    assert can_create_action_trigger(SimpleNamespace(id=4), guild, "ban") is False, "stranger armed a trigger"
 
 
 def test_member_file_context_sanitized():

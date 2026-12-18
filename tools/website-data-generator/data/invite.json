@@ -23,7 +23,7 @@
     },
     {
       "permission": "send_messages",
-      "why": "Post replies, embeds and panels",
+      "why": "Post replies and embeds",
       "evidence": [
         "cogs/community.py:217"
       ]
@@ -37,17 +37,16 @@
     },
     {
       "permission": "attach_files",
-      "why": "GIF, image and media replies attach files",
+      "why": "Image and media replies attach files",
       "evidence": [
-        "cogs/fun_gif.py:85",
         "cogs/ai_chat.py:54"
       ]
     },
     {
       "permission": "add_reactions",
-      "why": "Poll and giveaway options are reactions",
+      "why": "Status reactions on fixed social links",
       "evidence": [
-        "cogs/community.py:120"
+        "bot.py:414"
       ]
     },
     {
@@ -62,16 +61,15 @@
       "permission": "manage_messages",
       "why": "/purge and message deletion in the control paths",
       "evidence": [
-        "cogs/admin.py:127",
-        "cogs/owner.py:319"
+        "cogs/admin.py:127"
       ]
     },
     {
       "permission": "manage_roles",
-      "why": "Grant, revoke and create roles (autorole, reaction roles)",
+      "why": "Grant, revoke and create roles",
       "evidence": [
-        "cogs/admin.py:221",
-        "cogs/owner.py:275"
+        "cogs/admin.py:302",
+        "angel/router/commands.py:637"
       ]
     },
     {
@@ -100,7 +98,7 @@
     },
     {
       "permission": "ban_members",
-      "why": "/ban and /softban",
+      "why": "/ban and /unban",
       "evidence": [
         "cogs/admin.py:59"
       ]

@@ -55,14 +55,13 @@ class MemoryRules(commands.Cog):
   ):
     uid = interaction.user.id
     mistress = is_mistress(interaction.user)
-    harem_title = self.bot.get_harem_title(uid)
 
     if action == "view":
       summary, _ = await self.bot.db.get_context_data(interaction.channel_id, uid)
       prefs = await self.bot.db.get_user_prefs(uid)
       embed = discord.Embed(
           title="🧠 خزنة الذاكرة (Angel Memory Vault)",
-          color=0xD4AF37 if (mistress or harem_title) else 0x2B2D31,
+          color=0xD4AF37 if mistress else 0x2B2D31,
       )
       embed.add_field(
           name="📌 التفضيلات والملاحظات الدائمة",
@@ -159,8 +158,6 @@ class MemoryRules(commands.Cog):
       embed.add_field(name="رسائل مؤرشفة", value=f"`{counts.get('server_messages', 0)}`", inline=True)
       embed.add_field(name="رسائل محادثة البوت", value=f"`{counts.get('messages', 0)}`", inline=True)
       embed.add_field(name="ملاحظات محفوظة", value=f"`{pinned_count}`", inline=True)
-      embed.add_field(name="رسائل خاصة مسجلة", value=f"`{counts.get('dm_logs', 0)}`", inline=True)
-      embed.add_field(name="نقاط الخبرة", value=f"`{counts.get('user_xp', 0)}`", inline=True)
       embed.add_field(name="ملاحظات محيطة", value=f"`{counts.get('ambient_log', 0)}`", inline=True)
       embed.add_field(name="الحفظ التلقائي", value="موقوف" if prefs.get("opt_out") else "مفعّل", inline=True)
       failed_tables = counts.get("_failed_tables") or []
@@ -195,11 +192,6 @@ class MemoryRules(commands.Cog):
     counts = await self.bot.db.delete_all_user_data(uid)
     # `/data delete` must also drop the in-memory copies: duplicate prevention, ambient
     # buffers and per-user locks survive a DB delete otherwise.
-    for buffer in getattr(self.bot, "recent_speakers", {}).values():
-      if hasattr(buffer, "clear"):
-        kept = [row for row in buffer if int(row.get("user_id") or 0) != uid]
-        buffer.clear()
-        buffer.extend(kept)
     for channel_id, target in list(getattr(self.bot, "last_social_target", {}).items()):
       if target == uid:
         self.bot.last_social_target.pop(channel_id, None)
@@ -210,19 +202,6 @@ class MemoryRules(commands.Cog):
       for key in list(cache):
         if isinstance(key, tuple) and key[-1] == uid:
           cache.pop(key, None)
-    # The DB is not the only copy: AFK reasons, harem titles and the ambient buffer are
-    # injected into other members' prompts and must drop the deleted member too.
-    getattr(self.bot, "afk_cache", {}).pop((interaction.guild.id if interaction.guild else 0, uid), None)
-    for afk_key in [k for k in getattr(self.bot, "afk_cache", {}) if isinstance(k, tuple) and k[-1] == uid]:
-      self.bot.afk_cache.pop(afk_key, None)
-    getattr(self.bot, "harem_cache", {}).pop(uid, None)
-    # Snipe caches are another in-memory copy: a deleted member's cached message must not
-    # stay visible to moderators through /snipe or /editsnipe.
-    for cache_name in ("snipe_cache", "editsnipe_cache"):
-      cache = getattr(self.bot, cache_name, {})
-      for ch_id, entry in list(cache.items()):
-        if isinstance(entry, dict) and entry.get("author_id") == uid:
-          cache.pop(ch_id, None)
     ambient = getattr(self.bot, "recent_channel_msgs", {})
     for channel_id in list(ambient):
       buffer = ambient[channel_id]
@@ -305,7 +284,6 @@ class MemoryRules(commands.Cog):
           self.bot,
           interaction.user,
           guild=interaction.guild,
-          is_harem=(self.bot.get_harem_title(interaction.user.id) is not None),
           exempt_from_guild_quota=is_mistress(interaction.user),
       )
       if not allowed:

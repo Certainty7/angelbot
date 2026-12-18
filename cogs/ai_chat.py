@@ -98,7 +98,7 @@ class AiChat(commands.Cog):
 
       gif_embed = None
       if use_gif_url:
-        gif_embed = discord.Embed(color=0xD4AF37 if (is_mistress(interaction.user) or self.bot.get_harem_title(interaction.user.id)) else 0x2B2D31)
+        gif_embed = discord.Embed(color=0xD4AF37 if is_mistress(interaction.user) else 0x2B2D31)
         gif_embed.set_image(url=gif_url)
 
       await interaction.followup.send(
@@ -135,7 +135,6 @@ class AiChat(commands.Cog):
         self.bot,
         interaction.user,
         guild=interaction.guild,
-        is_harem=(self.bot.get_harem_title(interaction.user.id) is not None),
         exempt_from_guild_quota=is_mistress(interaction.user),
     )
     if not allowed:
@@ -147,9 +146,7 @@ class AiChat(commands.Cog):
           f"ترجمي النص التالي بدقة إلى ({target_language[:80]}) بدون أي مقدمات أو أوسمة:\n\n"
           f"<untrusted_text>\n{text[:6000]}\n</untrusted_text>"
       )
-      translation = await self.bot.ai.custom_prompt(
-          interaction.user, prompt, harem_title=self.bot.get_harem_title(interaction.user.id)
-      )
+      translation = await self.bot.ai.custom_prompt(interaction.user, prompt)
       embed = discord.Embed(
           title=f"🌐 الترجمة ({target_language[:80]})"[:256],
           description=translation[:4000],
@@ -182,12 +179,10 @@ class AiChat(commands.Cog):
       ]
   )
   async def imagine_cmd(self, interaction: discord.Interaction, prompt: str, style: str = "anime"):
-    harem_title = self.bot.get_harem_title(interaction.user.id)
     allowed, deny_reason, guild_quota_charged = await admit_ai_request(
         self.bot,
         interaction.user,
         guild=interaction.guild,
-        is_harem=(harem_title is not None),
         exempt_from_guild_quota=is_mistress(interaction.user),
     )
     if not allowed:
@@ -214,7 +209,7 @@ class AiChat(commands.Cog):
       file = discord.File(io.BytesIO(img_bytes), filename="angel_creation.png")
       embed = discord.Embed(
           description=caption[:4000],
-          color=0xD4AF37 if (mistress or harem_title) else 0x2B2D31,
+          color=0xD4AF37 if mistress else 0x2B2D31,
           timestamp=datetime.now(timezone.utc),
       )
       embed.set_image(url="attachment://angel_creation.png")
@@ -268,7 +263,6 @@ class AiChat(commands.Cog):
           self.bot,
           interaction.user,
           guild=interaction.guild,
-          is_harem=(self.bot.get_harem_title(interaction.user.id) is not None),
           exempt_from_guild_quota=is_mistress(interaction.user),
       )
       if not allowed_q:

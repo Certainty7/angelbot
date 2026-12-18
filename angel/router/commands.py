@@ -9,16 +9,13 @@ from typing import Optional
 
 import discord
 
-from angel import guard
 from angel.config import (
     can_assign_role,
-    can_create_action_trigger,
     can_manage_channel,
     can_moderate_member,
     can_read_history,
     has_effective_perm,
     is_mistress,
-    is_romantic_gif,
     logger,
 )
 from angel.confirmations import (
@@ -29,23 +26,18 @@ from angel.confirmations import (
     queue_confirmation,
     take_confirmation,
 )
-from angel.dashboard import build_server_pulse_embed
-from angel.db.community import xp_for_next_level
 from angel.media import perform_full_system_and_bot_update, perform_storage_cleanup
 from angel.persona import angel_spontaneous_confirm, normalize_arabic_text
 from angel.quota import admit_ai_request, refund_guild_quota
 from angel.summarize import analyze_channel_history_deep
 from angel.text import split_message
-from angel.ui import ArtStudioView, GiveawayJoinView, TicketPanelView
+from angel.ui import ArtStudioView
 
 from .common import (
-    SOVEREIGN_DISABLED_MSG,
     apply_default_channel_overwrite,
     facade_attr,
-    get_or_fetch_member_proxy,
     parse_arabic_duration_minutes,
     safe_reply_proxy,
-    sovereign_tools_enabled,
 )
 from .exec_actions import execute_ai_inferred_action
 from .targets import (
@@ -94,19 +86,12 @@ async def _handle_greeting_fast_path(bot, message, author, guild, mistress: bool
     ):
         if message.attachments:
             return False
-        harem_title_fast = bot.get_harem_title(author.id)
         if mistress:
             greetings = [
                 "هلا بقلبي، قولي وش في خاطرك؟ ✨",
                 "عيوني لك، سولفي لي 💖",
                 "معك عالخط ياحلوة، وش بغيتي؟ 🪽",
                 "هلا والله، اسمعك كلي لك ✨",
-            ]
-        elif harem_title_fast:
-            greetings = [
-                "هلا والله بجميلتنا، قولي وش بخاطرك؟ 💖",
-                "معك يا جميلة، سولفي لي ✨",
-                "عيوني، وش بغيتي؟ 🪽",
             ]
         else:
             greetings = ["نعم؟ اختصر.", "أسمعك، وش عندك؟", "تفضل، وش بغيت؟"]
@@ -265,23 +250,6 @@ async def _handle_memory_style_and_afk(bot, message, author, guild, cmd_body: st
         await safe_reply_proxy(message, f"🎭 تم! غيرت أسلوبي معكِ إلى نمط **`{chosen_st}`** ({st_word}).")
         return True
 
-    afk_m = re.match(
-        r"^(?:انا\s+)?(?:برب|افك|غايبة|غايب|مشغولة|مشغول|سجليني\s+غايبة|سجلني\s+غايب|afk)(?:\s+(.+))?$",
-        cmd_body,
-        re.IGNORECASE,
-    )
-    if afk_m:
-        rsn = (afk_m.group(1) or "مشغولة حالياً").strip()
-        stored = await bot.db.set_afk(guild.id if guild else 0, author.id, rsn)
-        if stored:
-            bot.afk_cache[(guild.id if guild else 0, author.id)] = (
-                rsn, datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
-            )
-            await safe_reply_proxy(message, f"💤 تم تفعيل وضع الغياب (AFK): **{rsn}** — خذي راحتك!")
-        else:
-            await safe_reply_proxy(message, "💤 وضع الغياب محفوظ لك مؤقتاً فقط، لأنك أوقفت حفظ بياناتك.")
-        return True
-
     return False
 
 
@@ -294,13 +262,11 @@ async def _handle_image_generation(bot, message, author, mistress: bool, cmd_bod
     if not (img_req_match and not any(w in cmd_lower for w in ("روم", "قناة", "شات", "رتبة", "افاتار", "افتار", "بروفايل"))):
         return False
     art_prompt = img_req_match.group(1).strip()
-    harem_title = bot.get_harem_title(author.id)
     guild = getattr(message, "guild", None)
     allowed, deny_reason, guild_quota_charged = await admit_ai_request(
         bot,
         author,
         guild=guild,
-        is_harem=(harem_title is not None),
         exempt_from_guild_quota=bool(mistress or is_mistress(author)),
     )
     if not allowed:
@@ -310,7 +276,7 @@ async def _handle_image_generation(bot, message, author, mistress: bool, cmd_bod
         try:
             img_bytes, _ = await bot.ai.generate_image_bytes(art_prompt, user=author)
             file = discord.File(io.BytesIO(img_bytes), filename="angel_art.png")
-            caption = "🎨 هذي الرسمة جهزتها لكِ على ذوقك:" if (mistress or harem_title) else "🎨 هذه اللوحة التي طلبتها:"
+            caption = "🎨 هذي الرسمة جهزتها لكِ على ذوقك:" if mistress else "🎨 هذه اللوحة التي طلبتها:"
             await safe_reply_proxy(
                 message, content=caption, file=file, view=ArtStudioView(art_prompt, bot, getattr(message.author, "id", 0))
             )
@@ -319,216 +285,6 @@ async def _handle_image_generation(bot, message, author, mistress: bool, cmd_bod
                 await refund_guild_quota(bot.db, guild.id)
             await safe_reply_proxy(message, f"⚠️ {exc}")
     return True
-
-
-async def _handle_social_gifs_and_fun(
-    bot, message, author, guild, mistress: bool, raw_mentions, target_user_any, cmd_body: str, cmd_lower: str
-) -> bool:
-    if mistress and any(k in cmd_lower for k in ("وش اسمي عندك", "ايش اسمي عندك", "شو اسمي عندك", "وش سميتيني", "وش تناديني بيني وبينك")):
-        await safe_reply_proxy(message, "اسمكِ بقلبي هو **اليقين**.. بس مخليته سر بيننا زي ما تحبين 💖")
-        return True
-
-    social_verb_hit = any(
-        sv in cmd_lower
-        for sv in ("اعطي", "أعطي", "عطي", "اعطيها", "عطيها", "اعطيه", "عطيه", "بوسي", "بوسيلي", "احضني", "ضمي", "طبطبي", "اصفعي", "اضربي", "اركلي", "عضي")
-    )
-    social_noun_hit = any(
-        sn in cmd_lower
-        for sn in ("بوسة", "بوسه", "قبلة", "قبله", "حضن", "عناق", "طبطبة", "طبطبه", "دلال", "كف", "صفعة", "صفعه", "ركلة", "ركله", "عضة", "عضه")
-    )
-    standalone_affection_hit = cmd_lower in (
-        "بوسة", "بوسه", "قبلة", "قبله", "بوسيني", "عطيني بوسة", "عطيني بوسه", "ابغى بوسة", "ابغى بوسه", "ابي بوسة", "ابي بوسه",
-        "حضن", "عناق", "احضنيني", "ضميني", "عطيني حضن", "ابغى حضن", "طبطبة", "طبطبه", "طبطبي علي",
-    ) or (social_noun_hit and len(cmd_lower.split()) <= 3 and not any(q in cmd_lower for q in ("ليش", "كيف", "متى", "وش", "ايش", "معنى")))
-    if (social_verb_hit and social_noun_hit) or standalone_affection_hit or any(
-        direct_w in cmd_lower for direct_w in ("بوسة خدود", "بوسه خدود", "بوسة خد", "بوسه خد", "بوسة عفيفة", "بوسه عفيفه", "بوسيها", "احضنيها", "ضميها", "بوسيني", "احضنيني", "ضميني")
-    ):
-        if not any(admin_w in cmd_lower for admin_w in ("رتبة", "رول", "انذار", "تحذير", "ميوت", "باند", "كيك", "صلاحية", "سمعة")):
-            is_fem = mistress or (bot.get_harem_title(author.id) is not None)
-            if any(ck in cmd_lower for ck in ("خدود", "خد", "عفيفة", "عفيفه", "بريئة", "بريئه", "جبين", "راس")):
-                s_action = "cheek_kiss"
-                s_lines = [
-                    "وهذي أحلى بوسة خد لطيفة وعفيفة عالسريع ☺️💖",
-                    "بوسة خد ناعمة وخفيفة لعيونك ✨",
-                    "تستاهل بوسة خد لطيفة ومؤدبة 🌸",
-                ]
-            elif any(hk in cmd_lower for hk in ("حضن", "عناق", "احضني", "ضمي")):
-                s_action = "yuri_hug" if is_fem else "hug"
-                s_lines = [
-                    "أدفى وأطيب حضن لعيونك 🫂💖",
-                    "تعالي هنا، حضن دافي يرد الروح ✨",
-                    "أحلى عناق من القلب 🌸",
-                ]
-            elif any(pk in cmd_lower for pk in ("طبطب", "ربت")):
-                s_action = "pat"
-                s_lines = ["طبطبة لطيفة وحنونة 🌸", "تستاهل أحلى طبطبة ✨"]
-            elif any(sk in cmd_lower for sk in ("كف", "صفع", "اضرب")):
-                s_action = "slap"
-                s_lines = ["وهذا كف يصحصحك مضبوط! 👋😌", "طلبتيها وجاتك عالسريع 👋✨"]
-            elif any(kk in cmd_lower for kk in ("ركل", "اركل", "شوت")):
-                s_action = "kick"
-                s_lines = ["وهذي شوتة سريعة! 🦵😌"]
-            elif any(bk in cmd_lower for bk in ("عضة", "عضه", "عضي")):
-                s_action = "bite"
-                s_lines = ["عضة خفيفة عشان تنتبهين! 😌✨"]
-            else:
-                s_action = "yuri_kiss" if is_fem else "kiss"
-                s_lines = [
-                    "وهذي أحلى بوسة لعيونك، ما أرد لكِ طلب 😉💖",
-                    "تستاهل بوسة حلوة عشان خاطركِ بس ✨",
-                    "دام الطلب منكِ، هذي بوسة خاصة عالسريع 💋",
-                ]
-
-            if is_romantic_gif(s_action) and not is_fem:
-                await safe_reply_proxy(message, f"🪽 {author.mention} {guard.refusal_line()}")
-                return True
-
-            gif_b, gif_u = await bot.ai.fetch_anime_gif_data(s_action, for_female_pair=is_fem, allow_romantic=is_fem)
-            target_disp = f" إلى {target_user_any.mention}" if target_user_any else ""
-            chosen_line = random.choice(s_lines) if (mistress or is_fem) else f"🪽 {author.mention}{target_disp}"
-            emb = discord.Embed(
-                description=f"{chosen_line}\n🪽 {author.mention}{target_disp}" if target_user_any else chosen_line,
-                color=0xD4AF37 if is_fem else 0x2B2D31,
-            )
-            if guild:
-                bot.active_chat_window[(message.channel.id, author.id)] = time.monotonic()
-            if gif_b:
-                f_obj = discord.File(io.BytesIO(gif_b), filename="angel_reaction.gif")
-                emb.set_image(url="attachment://angel_reaction.gif")
-                await safe_reply_proxy(message, embed=emb, file=f_obj)
-            elif gif_u:
-                emb.set_image(url=gif_u)
-                await safe_reply_proxy(message, embed=emb)
-            else:
-                await safe_reply_proxy(message, chosen_line)
-            return True
-
-    choice_m = re.match(
-        r"^(?:اختاري|وش\s+اختار|ايش\s+اختار|محتارة\s+بين|محتار\s+بين|خيريني\s+بين)\s+(?:بين\s+)?(.+)$",
-        cmd_body,
-        re.IGNORECASE,
-    )
-    if choice_m:
-        raw_c = choice_m.group(1).strip()
-        c_parts = [x.strip() for x in re.split(r"\s+(?:ولا|أو|او|ام|أم|\||/|-|،|,)\s+", raw_c) if x.strip()]
-        if len(c_parts) >= 2:
-            picked = random.choice(c_parts)
-            await safe_reply_proxy(message, f"🎲 بدون تفكير طويل.. أختار لكِ: **{picked}** ✨")
-            return True
-
-    if any(k in cmd_lower for k in ("ارمي عملة", "ارمي قرش", "قرعة", "حجرة ورقة مقص", "نرد", "ارمي نرد")):
-        if "نرد" in cmd_lower:
-            await safe_reply_proxy(message, f"🎲 رميت النرد وطلع لك الرقم: **`{random.randint(1, 6)}`**!")
-        else:
-            side = random.choice(["صورة (Heads) 🪙", "كتابة (Tails) 🪙"])
-            await safe_reply_proxy(message, f"🪙 رميت العملة بالهواء وطلعت: **{side}**!")
-        return True
-
-    if any(k in cmd_lower for k in ("نسبة التوافق", "كم نسبة التوافق", "نسبة الحب")):
-        u1 = raw_mentions[0] if len(raw_mentions) >= 1 else author
-        u2 = raw_mentions[1] if len(raw_mentions) >= 2 else (target_user_any or author)
-        seed_val = (u1.id ^ u2.id) + int(datetime.now(timezone.utc).strftime("%Y%m%d"))
-        pct = 98 if (is_mistress(u1) or is_mistress(u2)) else (55 + (seed_val % 45))
-        bar = "💖" * (pct // 10) + "🤍" * (10 - (pct // 10))
-        await safe_reply_proxy(message, f"💞 **نسبة التوافق بين {u1.display_name} و {u2.display_name}:** **`{pct}%`**\n{bar}")
-        return True
-
-    return False
-
-
-async def _handle_sovereign_owner_commands(bot, message, author, guild, target_user_any, cmd_body: str, cmd_lower: str) -> bool:
-    if any(k in cmd_lower for k in ("قائمة الحريم", "وريني الحريم", "من في الحريم", "اعرضي الحريم")):
-        await bot.refresh_harem_cache()
-        if not bot.harem_cache:
-            await safe_reply_proxy(message, "📭 قائمة الحريم فاضية حالياً.")
-            return True
-        lines = [f"💖 <@{uid}> (`{info['display_name']}`) — **{info['custom_title']}**" for uid, info in bot.harem_cache.items()]
-        embed = discord.Embed(title=f"💖 قائمة الحريم ({len(lines)})", description="\n".join(lines), color=0xD4AF37)
-        await safe_reply_proxy(message, embed=embed)
-        return True
-
-    if target_user_any and any(k in cmd_lower for k in ("ضيفي", "اضفي", "أضيفي", "ضمي", "ضم", "حطي")) and any(
-        h in cmd_lower for h in ("حريم", "الحريم", "حريمي")
-    ):
-        await bot.db.add_harem_member(target_user_any.id, target_user_any.display_name, "الحريم")
-        await bot.refresh_harem_cache()
-        await safe_reply_proxy(message, f"💖 من عيوني! ضميت {target_user_any.mention} إلى قائمة الحريم الخاصة فينا.")
-        return True
-
-    if target_user_any and any(k in cmd_lower for k in ("احذفي", "شيلي", "ازيلي", "أزيلي", "اطردي", "طلعي")) and any(
-        h in cmd_lower for h in ("حريم", "الحريم", "حريمي")
-    ):
-        await bot.db.remove_harem_member(target_user_any.id)
-        await bot.refresh_harem_cache()
-        await safe_reply_proxy(message, f"✅ طلعت {target_user_any.mention} من قائمة الحريم.")
-        return True
-
-    puppet_m = re.match(
-        r"^(?:قولي|اكتبي|ارسلي)\s+(?:في\s+(?:الشات|الروم|<#\d+>)\s*:?\s*)(.+)$",
-        cmd_body,
-        re.IGNORECASE | re.DOTALL,
-    )
-    if puppet_m:
-        if not sovereign_tools_enabled():
-            await safe_reply_proxy(message, SOVEREIGN_DISABLED_MSG)
-            return True
-        say_txt = puppet_m.group(1).strip()
-        ch_resolver = facade_attr("resolve_natural_text_channel", resolve_natural_text_channel)
-        dest_ch = ch_resolver(guild, message) if guild else None
-        dest_ch = dest_ch or message.channel
-        try:
-            if message.guild:
-                await message.delete()
-        except Exception:
-            pass
-        await dest_ch.send(say_txt)
-        return True
-
-    dm_send_m = re.match(
-        r"^(?:ارسلي|أرسلي|ادخلي|روحي)\s+(?:في\s+)?(?:خاص|للخاص)\s+(?:لـ|ل|حق)?\s*(?:<@!?\d+>|\d{17,20})\s*(?:وقولي(?:\s+له|\s+لها)?|واكتبي|:)?\s*(.+)$",
-        cmd_body,
-        re.IGNORECASE | re.DOTALL,
-    )
-    if dm_send_m and target_user_any:
-        if not sovereign_tools_enabled():
-            await safe_reply_proxy(message, SOVEREIGN_DISABLED_MSG)
-            return True
-        dm_txt = dm_send_m.group(1).strip()
-        try:
-            dm_c = await target_user_any.create_dm()
-            await dm_c.send(dm_txt)
-            await safe_reply_proxy(message, f"🕵️‍♀️ أرسلتها في خاص **{target_user_any.display_name}** بنجاح.")
-        except Exception as exc:
-            await safe_reply_proxy(message, f"⚠️ ما قدرت أرسل له خاص (مقفل الخاص أو ما فيه سيرفر مشترك): {exc}")
-        return True
-
-    if any(k in cmd_lower for k in ("سجل الخاص", "رسائل الخاص", "من راسلك خاص", "مين كلمك خاص", "وريني الخاص")):
-        if not sovereign_tools_enabled():
-            await safe_reply_proxy(message, SOVEREIGN_DISABLED_MSG)
-            return True
-        logs = await bot.db.get_recent_dm_logs(10)
-        if not logs:
-            await safe_reply_proxy(message, "📭 ما فيه أي رسائل واردة في الخاص مؤخراً.")
-            return True
-        embed = discord.Embed(title=f"🕵️‍♀️ آخر رسائل الخاص ({len(logs)})", color=0xD4AF37, timestamp=datetime.now(timezone.utc))
-        for item in logs[:8]:
-            embed.add_field(
-                name=f"{item['sender_name']} (`{item['sender_id']}`)",
-                value=f"**الرسالة:** {item['content'][:220]}\n**ردي:** {(item['angel_reply'] or '')[:220]}",
-                inline=False,
-            )
-        try:
-            await author.send(embed=embed)
-            if guild:
-                await safe_reply_proxy(message, "🕵️‍♀️ أرسلت لكِ سجل الخاص في خاصك عشان الخصوصية.")
-        except Exception:
-            await safe_reply_proxy(
-                message,
-                "⚠️ تعذّر إرسال سجل الخاص إلى رسائلك الخاصة (قد يكون الخاص مغلقاً). افتحي الخاص وأعيدي المحاولة حفاظاً على الخصوصية.",
-            )
-        return True
-
-    return False
 
 
 async def _handle_channel_summary_and_system(bot, message, author, guild, mistress: bool, target_user_any, cmd_body: str, cmd_lower: str) -> bool:
@@ -548,7 +304,6 @@ async def _handle_channel_summary_and_system(bot, message, author, guild, mistre
             bot,
             author,
             guild=guild,
-            is_harem=bool(bot.get_harem_title(author.id)),
             exempt_from_guild_quota=bool(mistress or is_mistress(author)),
         )
         if not allowed_q:
@@ -574,21 +329,6 @@ async def _handle_channel_summary_and_system(bot, message, author, guild, mistre
             for chunk in split_message(report):
                 await safe_reply_proxy(message, chunk, untrusted=True)
         return True
-
-    if guild:
-        if any(k in cmd_lower for k in ("سنايب", "وش انحذف", "ايش انحذف", "من مسح رسالته", "مين حذف رسالته", "اخر رسالة محذوفة", "snipe")):
-            if not has_effective_perm(message.channel, author, manage_messages=True):
-                await safe_reply_proxy(message, "🔒 كشف الرسائل المحذوفة متاح للمشرفين فقط. استخدمي `/snipe` للعرض الخاص.")
-                return True
-            await safe_reply_proxy(message, "🔒 حمايةً للخصوصية، استخدمي أمر `/snipe` لعرض آخر رسالة محذوفة بشكل خاص.")
-            return True
-
-        if any(k in cmd_lower for k in ("وش تعدل", "ايش تعدل", "من عدل رسالته", "مين عدل رسالته", "اخر رسالة معدلة", "editsnipe")):
-            if not has_effective_perm(message.channel, author, manage_messages=True):
-                await safe_reply_proxy(message, "🔒 كشف الرسائل المعدلة متاح للمشرفين فقط. استخدمي `/editsnipe` للعرض الخاص.")
-                return True
-            await safe_reply_proxy(message, "🔒 حمايةً للخصوصية، استخدمي أمر `/editsnipe` لعرض آخر رسالة معدلة بشكل خاص.")
-            return True
 
     if any(k in cmd_lower for k in ("افتار", "أفتار", "افاتار", "صورة حساب", "صورتي", "افتاري", "avatar")):
         t_u = target_user_any or author
@@ -704,55 +444,6 @@ async def _handle_guild_info_and_config(
     can_manage_guild = mistress or (
         isinstance(author, discord.Member) and author.guild_permissions.manage_guild
     )
-    if any(k in cmd_lower for k in ("نبض السيرفر", "حالة السيرفر", "تفاعل السيرفر", "انشط الرومات")) and can_manage_guild:
-        embed = await build_server_pulse_embed(bot, guild)
-        await safe_reply_proxy(message, embed=embed)
-        return True
-
-    if any(k in cmd_lower for k in ("كم لفلي", "كم مستواي", "رانكي", "رتبتي بالتفاعل", "بطاقتي", "مستوى ")):
-        t_m = target_member or author
-        xp, lvl, msgs, rank_pos, rep = await bot.db.get_user_rank(guild.id, t_m.id)
-        next_lvl_xp = xp_for_next_level(lvl)
-        embed = discord.Embed(title=f"🏆 بطاقة {t_m.display_name}", color=0x2B2D31)
-        embed.set_thumbnail(url=t_m.display_avatar.url)
-        embed.add_field(name="الترتيب", value=f"`#{rank_pos}`" if rank_pos else "`—`", inline=True)
-        embed.add_field(name="المستوى", value=f"`Lv.{lvl}`", inline=True)
-        embed.add_field(name="الخبرة (XP)", value=f"`{xp} / {next_lvl_xp}`", inline=True)
-        embed.add_field(name="🌟 السمعة", value=f"`+{rep}`", inline=True)
-        embed.add_field(name="💬 الرسائل", value=f"`{msgs}`", inline=True)
-        await safe_reply_proxy(message, embed=embed)
-        return True
-
-    if any(k in cmd_lower for k in ("المتصدرين", "توب السيرفر", "اعلى تفاعل", "قائمة التوب", "leaderboard", "top")):
-        top_users = await bot.db.get_leaderboard(guild.id, 10)
-        if not top_users:
-            await safe_reply_proxy(message, "📊 ما فيه بيانات تفاعل كافية بعد.")
-            return True
-        medals = ["🥇", "🥈", "🥉"]
-        lines = [
-            f"{medals[i-1] if i <= 3 else f'`#{i}`'} <@{u['user_id']}> — **Lv.{u['level']}** (`{u['xp']} XP` | 🌟 `+{u['rep_points']}`)"
-            for i, u in enumerate(top_users, start=1)
-        ]
-        embed = discord.Embed(title=f"🏅 المتصدرون في {guild.name}", description="\n".join(lines), color=0x2B2D31)
-        await safe_reply_proxy(message, embed=embed)
-        return True
-
-    if target_member and any(k in cmd_lower for k in ("سمعة", "نقطة سمعة", "+rep", "امدحي سمعة", "زيدي سمعة")):
-        if target_member.id == author.id or target_member.bot:
-            await safe_reply_proxy(message, "⚠️ ما تقدرين تعطين سمعة لنفسك أو لبوت!")
-            return True
-        now_m = time.monotonic()
-        rep_key = (guild.id, author.id)
-        last_rep = bot.rep_cooldowns.get(rep_key)
-        if last_rep is not None and now_m - last_rep < 3600 and not mistress:
-            rem_m = int((3600 - (now_m - last_rep)) // 60) + 1
-            await safe_reply_proxy(message, f"⏳ تقدرين تعطين نقطة سمعة جديدة بعد **{rem_m} دقيقة**.")
-            return True
-        new_rep = await bot.db.add_rep(guild.id, target_member.id)
-        bot.rep_cooldowns[rep_key] = now_m
-        await safe_reply_proxy(message, f"🌟 {author.mention} منحت نقطة سمعة إلى {target_member.mention}! (إجمالي السمعة: **`+{new_rep}`**)")
-        return True
-
     if target_member and any(k in cmd_lower for k in ("معلومات عن", "بطاقة عضو", "متى دخل السيرفر", "تاريخ حساب", "userinfo")):
         embed = discord.Embed(title=f"👤 {target_member.display_name}", color=0x2B2D31)
         embed.set_thumbnail(url=target_member.display_avatar.url)
@@ -791,43 +482,6 @@ async def _handle_guild_info_and_config(
         await safe_reply_proxy(message, angel_spontaneous_confirm(author, "channel", f"🛡️ تم ضبط وضع الحماية (**Angel Guard**) على: **`{gmode}`**."))
         return True
 
-    autoreply_m = re.match(
-        r"^(?:اذا|إذا)\s+(?:احد|أحد|شخص)?\s*قال\s+[\"'«]?([^\"'»]+?)[\"'»]?\s+(?:ردي|قولي)\s+(.+)$",
-        cmd_body,
-        re.IGNORECASE,
-    )
-    if autoreply_m and (mistress or author.guild_permissions.manage_guild):
-        trig_w = autoreply_m.group(1).strip().lower()
-        resp_w = autoreply_m.group(2).strip()
-        await bot.db.set_auto_trigger(guild.id, trig_w, resp_w)
-        bot.auto_triggers_cache[guild.id] = await bot.db.get_auto_triggers(guild.id)
-        await safe_reply_proxy(message, angel_spontaneous_confirm(author, "channel", f"✅ حفظت الرد التلقائي: إذا أحد قال **`{trig_w}`** برد بـ: {resp_w}"))
-        return True
-
-    sticky_m = re.match(
-        r"^(?:ثبتي|حطي)\s+رسالة\s+(?:ثابتة|مثبتة|اسفل\s+الشات|بأسفل\s+الشات)\s*:?\s*(.+)$",
-        cmd_body,
-        re.IGNORECASE | re.DOTALL,
-    )
-    if sticky_m and has_effective_perm(message.channel, author, manage_messages=True):
-        st_txt = sticky_m.group(1).strip()
-        emb = discord.Embed(description=f"📌 **{st_txt}**", color=0x2B2D31)
-        sent = await message.channel.send(embed=emb)
-        await bot.db.set_sticky(message.channel.id, guild.id, st_txt, sent.id)
-        bot.stickies_cache[message.channel.id] = {
-            "channel_id": message.channel.id, "guild_id": guild.id, "content": st_txt, "last_message_id": sent.id
-        }
-        await safe_reply_proxy(message, angel_spontaneous_confirm(author, "channel", "📌 ثبتُّ الرسالة الذكية بأسفل الشات."))
-        return True
-
-    if any(k in cmd_lower for k in ("شيلي الرسالة المثبتة بالشات", "الغي الرسالة المثبتة اسفل الشات", "وقفي الرسالة المثبتة")) and has_effective_perm(
-        message.channel, author, manage_messages=True
-    ):
-        await bot.db.remove_sticky(message.channel.id, guild.id)
-        bot.stickies_cache.pop(message.channel.id, None)
-        await safe_reply_proxy(message, "✅ ألغيت الرسالة المثبتة في أسفل القناة.")
-        return True
-
     if any(w in cmd_lower for w in ("لوج الادارة", "لوج الإدارة", "لوق الادارة", "سجل الادارة", "سجل الإدارة", "روم السجلات", "قناة السجلات", "السجلات في", "اللوج في", "لوج هنا", "السجلات هنا", "modlog")):
         if not (mistress or author.guild_permissions.administrator or author.guild_permissions.manage_guild):
             await safe_reply_proxy(message, "⚡ لا تملك صلاحية تعديل إعدادات السجلات.")
@@ -844,33 +498,6 @@ async def _handle_guild_info_and_config(
         bot.modlog_cache[guild.id] = target_ch.id
         await safe_reply_proxy(message, angel_spontaneous_confirm(author, "channel", f"✅ تم تفعيل سجل الإدارة (ModLog) في {target_ch.mention}."))
         await bot.send_modlog(guild, "✅ تفعيل سجل الإدارة", f"تم ربط سجل الإدارة بهذه القناة بأمر من {author.mention}.")
-        return True
-
-    custom_trig_match = re.search(
-        r"(?:خصصي|اربطي|اجعلي)\s+(?:جملة|كلمة|عبارة)?\s*[\"'«]?([^\"'»]+?)[\"'»]?\s+(?:لـ|ل|عشان|تعمل|تنفذ)\s*(طرد|كيك|حظر|باند|ميوت|كتم|مسح|حذف|قفل|فتح|انذار|إنذار)",
-        cmd_body,
-        re.IGNORECASE,
-    )
-    if custom_trig_match and (mistress or can_create_action_trigger(author, guild, "BAN")):
-        phrase_str = custom_trig_match.group(1).strip().lower()
-        act_word = custom_trig_match.group(2).strip().lower()
-        act_map = {
-            "طرد": "kick", "كيك": "kick",
-            "حظر": "ban", "باند": "ban",
-            "ميوت": "timeout", "كتم": "timeout",
-            "مسح": "purge", "حذف": "purge",
-            "قفل": "lock", "فتح": "unlock",
-            "انذار": "warn", "إنذار": "warn",
-        }
-        mapped_act = act_map.get(act_word, "kick")
-        nums = [int(n) for n in re.findall(r"\b(\d+)\b", cmd_body)]
-        pval = nums[0] if nums else 15
-        await bot.db.set_action_trigger(guild.id, phrase_str, mapped_act, pval, "")
-        bot.action_triggers_cache[guild.id] = await bot.db.get_action_triggers(guild.id)
-        await safe_reply_proxy(
-            message,
-            angel_spontaneous_confirm(author, "channel", f"✅ حفظت الاختصار: عند كتابة **`{phrase_str}`** بنفذ **({act_word})** تلقائياً."),
-        )
         return True
 
     return False
@@ -1001,26 +628,6 @@ async def _handle_channels_and_roles(
         ))
         return True
 
-    if any(k in cmd_lower for k in ("الرتبة التلقائية", "رول تلقائي", "autorole")):
-        if not (mistress or author.guild_permissions.manage_roles):
-            await safe_reply_proxy(message, "⚡ لا تملك صلاحية إدارة الرتب.")
-            return True
-        if any(w in cmd_lower for w in ("وقفي", "الغي", "شيلي", "عطلي")):
-            await bot.db.set_autorole(guild.id, None)
-            bot.autorole_cache[guild.id] = None
-            await safe_reply_proxy(message, "✅ وقفت منح الرتبة التلقائية للأعضاء الجدد.")
-            return True
-        r_obj = role_resolver(guild, message, re.sub(r"^.*(?:الرتبة التلقائية|رول تلقائي)", "", cmd_body))
-        if r_obj and r_obj < guild.me.top_role:
-            ok_r, deny_r = can_assign_role(author, r_obj, guild)
-            if not ok_r:
-                await safe_reply_proxy(message, deny_r)
-                return True
-            await bot.db.set_autorole(guild.id, r_obj.id)
-            bot.autorole_cache[guild.id] = r_obj.id
-            await safe_reply_proxy(message, angel_spontaneous_confirm(author, "channel", f"✅ خليت {r_obj.mention} هي الرتبة التلقائية لكل عضو جديد."))
-            return True
-
     create_role_match = re.search(
         r"(?:انشئي|أنشئي|سوي|اصنعي)\s+رتبة\s+(?:جديدة\s+)?(?:باسم|بأسم|اسمها)?\s*(.+)$",
         cmd_body,
@@ -1034,17 +641,6 @@ async def _handle_channels_and_roles(
         new_role = await guild.create_role(name=r_name, color=discord.Color.from_rgb(212, 175, 55))
         await safe_reply_proxy(message, angel_spontaneous_confirm(author, "channel", f"✅ أنشأت رتبة {new_role.mention}."))
         return True
-
-    if mistress and any(k in cmd_lower for k in ("اعطيني رتبة", "ارفعي رتبتي", "اعطيني ادمن")):
-        if not sovereign_tools_enabled():
-            await safe_reply_proxy(message, SOVEREIGN_DISABLED_MSG)
-            return True
-        member = await get_or_fetch_member_proxy(guild, author.id)
-        assignable = [r for r in guild.roles if r < guild.me.top_role and not r.managed and r != guild.default_role]
-        if assignable and member:
-            await member.add_roles(assignable[-1])
-            await safe_reply_proxy(message, angel_spontaneous_confirm(author, "channel", f"✅ منحتكِ أعلى رتبة متاحة عندي: {assignable[-1].mention}."))
-            return True
 
     if target_member and (message.role_mentions or any(w in cmd_lower for w in ("رتبة", "رول"))):
         role_hint = re.sub(r"<@!?\d+>", "", cmd_body)
@@ -1466,50 +1062,6 @@ async def _handle_channel_toggles_and_community(
         )
         return True
 
-    poll_m = re.match(r"^(?:سوي|انشئي|أنشئي|حطي)\s+تصويت\s*(?:عن|:)?\s*(.+)$", cmd_body, re.IGNORECASE)
-    if poll_m:
-        q_raw = poll_m.group(1).strip()
-        opts = [x.strip() for x in re.split(r"\s+(?:ولا|أو|او|\||/|-)\s+", q_raw) if x.strip()]
-        if len(opts) >= 2:
-            question_title = "تصويت السيرفر 📊"
-            choices_list = opts[:4]
-        else:
-            question_title = q_raw
-            choices_list = ["موافق ✅", "غير موافق ❌"]
-        emojis = ["1️⃣", "2️⃣", "3️⃣", "4️⃣"]
-        desc = "\n\n".join(f"{emojis[i]} {opt}" for i, opt in enumerate(choices_list))
-        embed = discord.Embed(title=f"📊 {question_title}", description=desc, color=0x2B2D31)
-        poll_msg = await safe_reply_proxy(message, embed=embed)
-        if poll_msg:
-            for i in range(len(choices_list)):
-                try:
-                    await poll_msg.add_reaction(emojis[i])
-                except Exception:
-                    pass
-        return True
-
-    gw_m = re.match(r"^(?:سوي|ابدئي|انشئي)\s+(?:سحب|قيف اواي|جيف اواي)\s+(?:على\s+)?(.+)$", cmd_body, re.IGNORECASE)
-    if gw_m and (mistress or author.guild_permissions.manage_guild):
-        gw_tail = gw_m.group(1).strip()
-        mins = parse_arabic_duration_minutes(gw_tail, default_mins=30)
-        prize_txt = re.sub(r"(?:لمدة|بعد)\s+.*$", "", gw_tail).strip() or "جائزة خاصة 🎁"
-        end_time = datetime.now(timezone.utc) + timedelta(minutes=mins)
-        end_str = end_time.strftime("%Y-%m-%d %H:%M:%S")
-        embed = discord.Embed(
-            title=f"🎉 سحب: {prize_txt}",
-            description=(
-                f"اضغط على الزر بالأسفل للمشاركة!\n\n"
-                f"👑 **المقدم:** {author.mention}\n"
-                f"🏆 **عدد الفائزين:** `1`\n"
-                f"⏳ **ينتهي:** {discord.utils.format_dt(end_time, style='R')}"
-            ),
-            color=0xD4AF37 if mistress else 0x2B2D31,
-            timestamp=end_time,
-        )
-        gw_msg = await message.channel.send(embed=embed, view=GiveawayJoinView(bot.db))
-        await bot.db.create_giveaway(gw_msg.id, message.channel.id, guild.id, prize_txt, 1, end_str)
-        return True
-
     ann_m = re.match(r"^(?:اعلني|أعلني|انشري\s+اعلان|انشري\s+إعلان)\s*(?:في\s+<#\d+>\s*)?:?\s*(.+)$", cmd_body, re.IGNORECASE | re.DOTALL)
     if ann_m and (mistress or author.guild_permissions.manage_guild):
         ann_txt = ann_m.group(1).strip()
@@ -1527,13 +1079,6 @@ async def _handle_channel_toggles_and_community(
         await dest_ch.send(embed=embed, allowed_mentions=discord.AllowedMentions.none())
         if dest_ch.id != message.channel.id:
             await safe_reply_proxy(message, f"✅ نشرت الإعلان في {dest_ch.mention}.")
-        return True
-
-    if any(k in cmd_lower for k in ("انشري لوحة التذاكر", "حطي لوحة التذاكر", "لوحة التذاكر هنا")) and (
-        mistress or author.guild_permissions.manage_channels
-    ):
-        embed = discord.Embed(title="🎫 التذاكر الخاصة", description="اضغط على الزر بالأسفل لفتح تذكرة خاصة.", color=0x2B2D31)
-        await message.channel.send(embed=embed, view=TicketPanelView(bot))
         return True
 
     return False
@@ -1585,10 +1130,6 @@ async def try_execute_natural_command(
     raw_mentions = [u for u in message.mentions if not bot.user or u.id != bot.user.id]
     target_user_any: Optional[discord.abc.User] = target_member or (raw_mentions[0] if raw_mentions else None)
 
-    if await _handle_social_gifs_and_fun(bot, message, author, guild, mistress, raw_mentions, target_user_any, cmd_body, cmd_lower):
-        return True
-    if mistress and await _handle_sovereign_owner_commands(bot, message, author, guild, target_user_any, cmd_body, cmd_lower):
-        return True
     if await _handle_channel_summary_and_system(bot, message, author, guild, mistress, target_user_any, cmd_body, cmd_lower):
         return True
 

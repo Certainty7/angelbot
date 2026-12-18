@@ -377,7 +377,6 @@ class AngelBrainService:
       recent_messages: List[Dict[str, str]],
       user_prompt: str,
       media_items: Optional[List[Tuple[str, str]]] = None,
-      harem_title: Optional[str] = None,
       ambient_context: Optional[str] = None,
       pinned_prefs: Optional[str] = None,
       style_mode: str = "realistic",
@@ -390,14 +389,11 @@ class AngelBrainService:
     norm_prompt = normalize_arabic_text(user_prompt or "")
     if (PROBE_PATTERNS.search(user_prompt or "") or PROBE_PATTERNS.search(norm_prompt)) and not is_mistress(user):
       logger.info("ai-guard reason=probe")
-      if harem_title:
-        return "💖 أنا أنجل يا جميلة، ولستُ برنامجاً أو آلة كما يظنون."
       return "⚡ تسألني عن 'نماذج' و'برمجة'؟ أنا أنجل، ولستُ آلة."
 
     system_text = build_angel_system_prompt(
         user,
         summary,
-        harem_title=harem_title,
         ambient_context=ambient_context,
         pinned_prefs=pinned_prefs,
         style_mode=style_mode,
@@ -436,7 +432,7 @@ class AngelBrainService:
         "generationConfig": {"temperature": 0.75, "maxOutputTokens": 450},
     }
     return await self._post_with_retry(
-        payload, high_priority=(is_mistress(user) or harem_title is not None),
+        payload, high_priority=is_mistress(user),
         cmd=cmd, user=user,
     )
 
@@ -476,9 +472,9 @@ class AngelBrainService:
     )
 
   async def custom_prompt(
-      self, user: discord.abc.User, prompt_text: str, harem_title: Optional[str] = None, max_tokens: int = 1200
+      self, user: discord.abc.User, prompt_text: str, max_tokens: int = 1200
   ) -> str:
-    system_text = build_angel_system_prompt(user, None, harem_title=harem_title)
+    system_text = build_angel_system_prompt(user, None)
     payload = {
         "system_instruction": {"parts": [{"text": system_text}]},
         "contents": [{"role": "user", "parts": [{"text": prompt_text}]}],
@@ -636,11 +632,11 @@ class AngelBrainService:
     Source chain (verified reachable from this host, 2026-11):
       pool (verified URLs from earlier runs) -> nekos.best -> purrbot -> otakugifs
     Tenor / Giphy / boorus / Reddit are key-gated or blocked from this IP, so they
-    are no longer used. Harem-only rule: romantic actions are refused before any
-    network call for anyone outside mistress+harem.
+    are no longer used. Romantic actions are refused before any network call for
+    anyone other than the mistress.
 
-    For harem requests only sources whose anime title is on `YURI_ANIME_WHITELIST`
-    are accepted (nekos.best exposes `anime_name`), so the hidden sapphic engine
+    For mistress requests only sources whose anime title is on `YURI_ANIME_WHITELIST`
+    are accepted (nekos.best exposes `anime_name`), so the sapphic engine
     actually picks girl-x-girl art instead of a random reaction.
     """
     clean_action = (action or "").lower().strip()
@@ -648,7 +644,7 @@ class AngelBrainService:
       clean_action = ARABIC_GIF_KEYWORDS.get(clean_action, "smug")
 
     if is_romantic_gif(clean_action) and not allow_romantic:
-      logger.info("Romantic GIF '%s' blocked (non-harem member).", clean_action)
+      logger.info("Romantic GIF '%s' blocked (non-mistress member).", clean_action)
       return None, None
 
     if for_female_pair and clean_action in ("kiss", "hug", "cuddle", "handhold", "cheek_kiss", "peck"):

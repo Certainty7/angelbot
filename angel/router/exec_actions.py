@@ -117,12 +117,6 @@ async def _dispatch_action_body(
             uid_str = str(frozen_targets["user"])
         if uid_str.isdigit():
             await guild.unban(discord.Object(id=int(uid_str)), reason=f"AI Order by {author}")
-    elif action_name == "AUTOROLE":
-        r_obj = _frozen_role(guild, frozen_targets, params, message)
-        if not (r_obj and can_assign_role(actor, r_obj, guild)[0]):
-            raise _ActionBlocked
-        await bot.db.set_autorole(guild.id, r_obj.id)
-        bot.autorole_cache[guild.id] = r_obj.id
     elif action_name == "DELETE_CHANNEL":
         target_ch = _frozen_channel(guild, frozen_targets, params, message)
         if target_ch is None:

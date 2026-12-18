@@ -32,7 +32,7 @@
     },
     {
       "permission": "send_messages",
-      "why": "Post replies, embeds and panels"
+      "why": "Post replies and embeds"
     },
     {
       "permission": "embed_links",
@@ -40,11 +40,11 @@
     },
     {
       "permission": "attach_files",
-      "why": "GIF, image and media replies attach files"
+      "why": "Image and media replies attach files"
     },
     {
       "permission": "add_reactions",
-      "why": "Poll and giveaway options are reactions"
+      "why": "Status reactions on fixed social links"
     },
     {
       "permission": "read_message_history",
@@ -56,7 +56,7 @@
     },
     {
       "permission": "manage_roles",
-      "why": "Grant, revoke and create roles (autorole, reaction roles)"
+      "why": "Grant, revoke and create roles"
     },
     {
       "permission": "manage_channels",
@@ -72,7 +72,7 @@
     },
     {
       "permission": "ban_members",
-      "why": "/ban and /softban"
+      "why": "/ban and /unban"
     },
     {
       "permission": "moderate_members",

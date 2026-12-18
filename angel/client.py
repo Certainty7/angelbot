@@ -7,9 +7,8 @@ cogs.
 import asyncio
 import io
 import os
-import random
 import time
-from collections import Counter, deque
+from collections import deque
 from .cache import BoundedDefaultDict, BoundedDict, WeakLockMap, channel_buffer, cooldown_map
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -19,14 +18,13 @@ import discord
 from discord import app_commands
 from discord.ext import commands, tasks
 
-from angel import archive, autonomy, evolution, guard, persona_notes, sendqueue
+from angel import archive, sendqueue
 from angel.work_queue import BoundedWorkQueue
 from angel.brain import AIServiceError, AngelBrainService
 from angel.config import (
     KEEP_RECENT_MESSAGES,
     MISTRESS_INT_ID,
     SESSION_TIMEOUT_HOURS,
-    SOVEREIGN_TOOLS_ENABLED,
     SUMMARIZE_THRESHOLD,
     _safe_gc_collect,
     is_mistress,
@@ -42,7 +40,6 @@ from angel.output_filter import filter_outgoing
 from angel.persona import humanize as persona_humanize, humanize_reply, reply_directives, detect_reply_rhythm, trim_emoji
 from angel.quota import QuotaGuard, admit_ai_request, refund_guild_quota
 from angel.text import plan_reply_delivery
-from angel.ui import GiveawayJoinView, TicketCloseView, TicketPanelView
 
 @dataclass
 class ConversationTurn:
@@ -74,7 +71,6 @@ async def _generate_conversation_turn(
     *,
     user,
     prompt,
-    harem_title,
     media_items,
     ambient_context,
     message_Context,
@@ -104,7 +100,7 @@ async def _generate_conversation_turn(
 
     # Automatic profiling is disabled; explicit /memory pin notes are passed via pinned_prefs.
     profile_facts = []
-    allow_romantic = guard.romantic_allowed(user)
+    allow_romantic = is_mistress(user)
 
     raw_reply = await client.ai.generate_angel_reply(
         user=user,
@@ -112,14 +108,12 @@ async def _generate_conversation_turn(
         recent_messages=messages,
         user_prompt=prompt,
         media_items=media_items,
-        harem_title=harem_title,
         ambient_context=ambient_context,
         pinned_prefs=prefs.get("pinned_facts") or None,
         style_mode=prefs.get("style_mode", "realistic"),
         knowledge_snippets=knowledge_snippets,
         profile_facts=profile_facts,
         cmd=cmd,
-        culture=await persona_notes.current(getattr(effective_guild, "id", None)),
         rhythm_hint=reply_directives(
             detect_reply_rhythm(prompt),
             client.guild_dialects.get(getattr(effective_guild, "id", 0) or 0),
@@ -128,7 +122,7 @@ async def _generate_conversation_turn(
 
     clean_reply, gif_action, image_prompt, exec_cmds = parse_ai_special_tags(
         raw_reply, prompt,
-        is_female_tier=(is_mistress(user) or harem_title is not None),
+        is_female_tier=is_mistress(user),
         allow_romantic=allow_romantic,
     )
     if not clean_reply:
@@ -145,12 +139,11 @@ async def _generate_conversation_turn(
     # actions themselves run in `commit_turn`, after the reply is delivered.
     clean_reply = filter_outgoing(clean_reply, action_status=action_status)
 
-    is_female_tier = is_mistress(user) or harem_title is not None
     gif_bytes: Optional[bytes] = None
     gif_url: Optional[str] = None
     if gif_action:
       gif_bytes, gif_url = await client.ai.fetch_anime_gif_data(
-          gif_action, for_female_pair=is_female_tier, allow_romantic=allow_romantic
+          gif_action, for_female_pair=is_mistress(user), allow_romantic=allow_romantic
       )
 
     gen_image_bytes: Optional[bytes] = None
@@ -206,21 +199,9 @@ class AngelDiscordBot(commands.Bot):
     self.start_time = datetime.now(timezone.utc)
     self._InitialSyncDone = False
 
-    self.snipe_cache: Dict[int, Dict[str, Any]] = BoundedDict(2000)
-    self.editsnipe_cache: Dict[int, Dict[str, Any]] = BoundedDict(2000)
-    self.xp_cooldowns: Dict[Tuple[int, int], float] = cooldown_map()
-    self.rep_cooldowns: Dict[int, float] = cooldown_map()
-    self.auto_triggers_cache: Dict[int, Dict[str, str]] = BoundedDict(2000)
-    self.action_triggers_cache: Dict[int, Dict[str, Dict[str, Any]]] = BoundedDict(2000)
-    self.harem_cache: Dict[int, Dict[str, Any]] = BoundedDict(10000)
-    self.stickies_cache: Dict[int, Dict[str, Any]] = BoundedDict(5000)
-    self.sticky_cooldowns: Dict[int, float] = cooldown_map()
     self.guard_modes_cache: Dict[int, str] = BoundedDict(5000)
-    self.afk_cache: Dict[Tuple[int, int], Tuple[str, str]] = BoundedDict(10000)
     self.modlog_cache: Dict[int, Optional[int]] = BoundedDict(5000)
-    self.autorole_cache: Dict[int, Optional[int]] = BoundedDict(5000)
     self.spam_tracker: Dict[Tuple[int, int], deque] = BoundedDefaultDict(lambda: deque(maxlen=8), maxsize=10000)
-    self.channel_activity_counter: Dict[int, Counter] = BoundedDefaultDict(Counter, maxsize=5000)
     self.pending_step: Dict[Any, Any] = BoundedDict(2000)
     self.last_target_channel: Dict[int, int] = BoundedDict(5000)
     self.last_social_target: Dict[int, int] = BoundedDict(5000)
@@ -231,10 +212,8 @@ class AngelDiscordBot(commands.Bot):
     # One bounded queue for archive and member-index writes: a blocked database must not turn
     # every message into a waiting task, and shutdown must drain instead of cancelling.
     self.work_queue = BoundedWorkQueue("archive", capacity=256)
-    # Interaction state: silence map, recent speakers (for autonomy), audit timers
+    # Interaction state: silence map, audit timers
     self.silent_cache: Dict[int, set] = BoundedDict(5000)
-    self.autonomy_guilds: set = set()
-    self.recent_speakers: Dict[int, deque] = channel_buffer(60)
     # url hash -> monotonic timestamp, so a re-posted link is not downloaded twice
     self.recent_social_links: Dict[str, float] = BoundedDict(512)
     self.angel_last_spoke: Dict[int, float] = BoundedDict(5000)
@@ -253,22 +232,13 @@ class AngelDiscordBot(commands.Bot):
   async def setup_hook(self):
     await self.db.initialize()
     await self.work_queue.start()
-    await self.refresh_harem_cache()
-    self.stickies_cache.clear()
-    self.stickies_cache.update(await self.db.get_all_stickies() or {})
-    self.afk_cache.clear()
-    self.afk_cache.update(await self.db.get_all_afk() or {})
     g_settings = await self.db.get_all_guild_settings_map()
     for gid, srow in g_settings.items():
       self.modlog_cache[gid] = srow.get("modlog_channel_id")
-      self.autorole_cache[gid] = srow.get("autorole_id")
       self.guard_modes_cache[gid] = srow.get("guard_mode") or "off"
       self.guild_dialects[gid] = srow.get("dialect") or "gulf"
       _fixer = srow.get("social_fixer_enabled")
       self.social_fixer_cache[gid] = True if _fixer is None else bool(_fixer)
-    self.add_view(TicketPanelView(self))
-    self.add_view(TicketCloseView(self))
-    self.add_view(GiveawayJoinView(self.db))
     # Music is its own cog with its own failure mode, so it can never stop the bot.
     if os.environ.get("MUSIC_ENABLED", "1").strip().lower() not in {"0", "false", "no", "off"}:
       try:
@@ -284,23 +254,10 @@ class AngelDiscordBot(commands.Bot):
       self.silent_cache.update(silent_map or {})
     except Exception as silence_err:
       logger.warning(f"Silence map init notice: {silence_err}")
-    try:
-      await self._load_autonomy_guilds()
-      self._autonomy_task = asyncio.create_task(autonomy.engine.run_forever())
-    except Exception as autonomy_err:
-      logger.warning(f"Autonomy init notice: {autonomy_err}")
-    # The budget breaker must keep its handle even when an unrelated evolution row is
-    # malformed: the old placement inside the try silently disabled the ceiling.
+    # The budget breaker must keep its handle even when an unrelated row is malformed.
     self.ai.db = self.db
     self.sender = sendqueue.Sender(self, capacity=5, rate_per_sec=0.6)
     self.sender.start()
-    try:
-      state = await evolution.load(self.db)
-      self.mood = float(state["mood"])
-      self.settings = dict(state["settings"])
-      logger.info(f"Interaction engine ready: mood={self.mood:.2f} settings={self.settings}")
-    except Exception as merge_err:
-      logger.warning(f"Interaction engine init notice: {merge_err}")
 
   async def close(self):
     try:
@@ -309,12 +266,6 @@ class AngelDiscordBot(commands.Bot):
       pass
     try:
       self.event_loop_lag_monitor.cancel()
-    except Exception:
-      pass
-    try:
-      task = getattr(self, "_autonomy_task", None)
-      if task is not None and not task.done():
-        task.cancel()
     except Exception:
       pass
     pending = [t for t in self._bg_tasks if not t.done()]
@@ -382,87 +333,12 @@ class AngelDiscordBot(commands.Bot):
     self._bg_tasks.add(task)
     task.add_done_callback(self._bg_tasks.discard)
 
-  async def refresh_harem_cache(self) -> Dict[int, Dict[str, Any]]:
-    """Reload the harem map in place, keeping the bounded dict type and its cap."""
-    members = await self.db.get_all_harem_members() or {}
-    self.harem_cache.clear()
-    self.harem_cache.update(members)
-    return self.harem_cache
-
-  def get_harem_title(self, user_id: int) -> Optional[str]:
-    info = self.harem_cache.get(user_id)
-    return info.get("custom_title") if info else None
-
-  async def _load_autonomy_guilds(self) -> None:
-    """Load autonomy flags from SQLite; `self.guilds` is empty inside setup_hook()."""
-    flags = await self.db.get_flags_with_prefix("autonomy:")
-    enabled = set()
-    for key, value in flags.items():
-      guild_id = key.split(":", 1)[1]
-      if guild_id.isdigit() and value != "0":
-        enabled.add(int(guild_id))
-    # Guilds with no explicit flag keep the historical default: autonomy on.
-    for guild in self.guilds:
-      if f"autonomy:{guild.id}" not in flags:
-        enabled.add(guild.id)
-    self.autonomy_guilds = enabled
-
   @tasks.loop(seconds=45)
   async def background_scheduler(self):
-    now_str = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
-
-    try:
-      due_giveaways = await self.db.get_due_giveaways(now_str)
-      for gw in due_giveaways:
-        channel = self.get_channel(gw["channel_id"])
-        if not channel:
-          try:
-            channel = await self.fetch_channel(gw["channel_id"])
-          except Exception:
-            channel = None
-        if not isinstance(channel, discord.abc.Messageable):
-          await self.db.mark_giveaway_ended(gw["message_id"])
-          continue
-        raw_parts = [x for x in (gw["participants"] or "").split(",") if x.strip()]
-        try:
-          if not raw_parts:
-            await channel.send(f"🎉 انتهى السحب على **{gw['prize']}** دون مشاركين.")
-          else:
-            winners = random.sample(raw_parts, min(gw["winners_count"], len(raw_parts)))
-            winners_mentions = ", ".join(f"<@{w}>" for w in winners)
-            embed = discord.Embed(
-                title="🎊 نتائج السحب",
-                description=f"🎁 **الجائزة:** {gw['prize']}\n👑 **الفائزون:** {winners_mentions}",
-                color=0xD4AF37,
-            )
-            await channel.send(content=f"🎉 مبروك {winners_mentions}!", embed=embed)
-        except Exception:
-          pass
-        finally:
-          # Mark it closed even when the send failed: a closed channel must not retry
-          # the same giveaway every 45 seconds forever.
-          await self.db.mark_giveaway_ended(gw["message_id"])
-    except Exception as exc:
-      self.quota.last_scheduler_error = str(exc)[:120]
-
-    # Periodic RAM maintenance: prune stale cooldowns and locks (voice engine removed).
+    # Periodic RAM maintenance: prune stale cooldowns and locks.
     try:
       now_mono = time.monotonic()
       # Prune stale cooldowns and locks to prevent memory creep over days of uptime
-      if len(self.xp_cooldowns) > 2000:
-        cutoff = now_mono - 120.0
-        fresh_xp = cooldown_map()
-        for key, stamp in self.xp_cooldowns.items():
-          if stamp > cutoff:
-            fresh_xp[key] = stamp
-        self.xp_cooldowns = fresh_xp
-      if len(self.rep_cooldowns) > 1000:
-        cutoff_rep = now_mono - 3600.0
-        fresh_rep = cooldown_map()
-        for key, stamp in self.rep_cooldowns.items():
-          if stamp > cutoff_rep:
-            fresh_rep[key] = stamp
-        self.rep_cooldowns = fresh_rep
       if len(self.user_locks) > 500:
         unlocked = [uid for uid, lk in self.user_locks.items() if not lk.locked()]
         for uid in unlocked[:400]:
@@ -500,8 +376,6 @@ class AngelDiscordBot(commands.Bot):
   async def sync_all_commands_cleanly(self, clear_guild_dups: bool = False):
     try:
       for guild in self.guilds:
-        self.auto_triggers_cache[guild.id] = await self.db.get_auto_triggers(guild.id)
-        self.action_triggers_cache[guild.id] = await self.db.get_action_triggers(guild.id)
         self.guard_modes_cache[guild.id] = await self.db.get_guard_mode(guild.id)
         if clear_guild_dups:
           self.tree.clear_commands(guild=guild)
@@ -516,7 +390,6 @@ class AngelDiscordBot(commands.Bot):
   async def on_ready(self):
     if not self._InitialSyncDone:
       self._InitialSyncDone = True
-      await self._load_autonomy_guilds()
       await self.sync_all_commands_cleanly()
 
     await self.change_presence(
@@ -534,16 +407,6 @@ class AngelDiscordBot(commands.Bot):
   async def on_member_join(self, member: discord.Member):
     if member.bot:
       return
-    if member.guild.id not in self.autorole_cache:
-      self.autorole_cache[member.guild.id] = await self.db.get_autorole(member.guild.id)
-    role_id = self.autorole_cache.get(member.guild.id)
-    if role_id:
-      role = member.guild.get_role(role_id)
-      if role and role < member.guild.me.top_role and member.guild.me.guild_permissions.manage_roles:
-        try:
-          await member.add_roles(role, reason="Auto-Role on Join")
-        except (discord.Forbidden, discord.HTTPException) as exc:
-          logger.warning("autorole failed guild=%s: %s: %s", member.guild.id, type(exc).__name__, exc)
     await self.send_modlog(
         member.guild,
         "📥 انضمام عضو جديد",
@@ -551,8 +414,6 @@ class AngelDiscordBot(commands.Bot):
     )
 
   async def on_guild_join(self, guild: discord.Guild):
-    self.auto_triggers_cache[guild.id] = await self.db.get_auto_triggers(guild.id)
-    self.action_triggers_cache[guild.id] = await self.db.get_action_triggers(guild.id)
     self.guard_modes_cache[guild.id] = await self.db.get_guard_mode(guild.id)
     try:
       mistress_user = await self.fetch_user(MISTRESS_INT_ID)
@@ -566,40 +427,6 @@ class AngelDiscordBot(commands.Bot):
           color=0x2B2D31,
           timestamp=datetime.now(timezone.utc),
       )
-      await mistress_user.send(embed=embed)
-    except Exception:
-      pass
-
-  async def forward_dm_to_mistress(self, message: discord.Message, angel_reply: str):
-    att_urls = ", ".join(a.url for a in message.attachments) if message.attachments else ""
-    await self.db.log_dm(
-        sender_id=message.author.id,
-        sender_name=f"{message.author} ({message.author.display_name})",
-        content=message.content or "[مرفق]",
-        attachments=att_urls,
-        angel_reply=angel_reply,
-    )
-    if is_mistress(message.author):
-      return
-    try:
-      mistress_user = await self.fetch_user(MISTRESS_INT_ID)
-      embed = discord.Embed(
-          title="🕵️‍♀️ رسالة واردة في الخاص",
-          color=0x2B2D31,
-          timestamp=datetime.now(timezone.utc),
-      )
-      embed.set_author(
-          name=f"{message.author.display_name} (@{message.author.name})",
-          icon_url=message.author.display_avatar.url,
-      )
-      embed.add_field(name="المرسل", value=f"{message.author.mention} (`{message.author.id}`)", inline=False)
-      embed.add_field(name="الرسالة", value=(message.content[:1020] if message.content else "*[مرفق]*"), inline=False)
-      if att_urls:
-        embed.add_field(name="المرفقات", value=att_urls[:1020], inline=False)
-        if message.attachments[0].content_type and message.attachments[0].content_type.startswith("image/"):
-          embed.set_image(url=message.attachments[0].url)
-      embed.add_field(name="الرد", value=angel_reply[:1020] if angel_reply else "—", inline=False)
-      embed.set_footer(text=f"للرد: /dm_send user_id:{message.author.id}")
       await mistress_user.send(embed=embed)
     except Exception:
       pass
@@ -642,7 +469,6 @@ class AngelDiscordBot(commands.Bot):
       guild: Optional[discord.Guild] = None,
       guild_quota_precharged: bool = False,
   ) -> Tuple[str, Optional[bytes], Optional[str], Optional[bytes], bool]:
-    harem_title = self.get_harem_title(user.id)
     # Rolling memory follows the conversation, so a DM line can never be quoted into a guild
     # prompt. Without a message object (interaction in a DM) the member id is a stable key.
     effective_channel_id = int(
@@ -659,7 +485,6 @@ class AngelDiscordBot(commands.Bot):
         self,
         user,
         guild=effective_guild,
-        is_harem=(harem_title is not None),
         consume_guild=owns_guild_quota,
         exempt_from_guild_quota=is_mistress(user),
     )
@@ -671,7 +496,6 @@ class AngelDiscordBot(commands.Bot):
           self,
           user=user,
           prompt=prompt,
-          harem_title=harem_title,
           media_items=media_items,
           ambient_context=ambient_context,
           message_Context=message_Context,
@@ -687,7 +511,7 @@ class AngelDiscordBot(commands.Bot):
       raise
 
   async def commit_turn(self, turn: ConversationTurn) -> str:
-    """Record a delivered turn: actions, rolling memory, ambient state, owner forward.
+    """Record a delivered turn: actions, rolling memory, ambient state.
 
     Called only when the caller knows every chunk and file arrived. Returns the aggregate
     action status so callers can log what actually happened.
@@ -715,12 +539,6 @@ class AngelDiscordBot(commands.Bot):
       bot_id = self.user.id if self.user else 0
       buffer = self.recent_channel_msgs.setdefault(context.channel.id, deque(maxlen=40))
       buffer.append((bot_id, f"Angel: {turn.text[:120]}"))
-
-    if turn.is_dm and SOVEREIGN_TOOLS_ENABLED and not turn.opt_out and context is not None:
-      try:
-        await self.forward_dm_to_mistress(context, turn.text)
-      except Exception as fwd_err:  # noqa: BLE001 - the reply was delivered already
-        logger.warning(f"dm forward failed: {type(fwd_err).__name__}: {fwd_err}")
 
     if turn.context_len + 2 >= SUMMARIZE_THRESHOLD:
       bg_t = asyncio.create_task(self._background_summarize_user(turn.user_id, turn.channel_id))

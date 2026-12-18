@@ -233,8 +233,7 @@ def test_handle_conversation_uses_explicit_channel_id_and_guild():
                 guild_permissions=SimpleNamespace(administrator=False),
             )
             guild = SimpleNamespace(id=GUILD_A)
-            with mock.patch("angel.client.archive.lookup", mock.AsyncMock(return_value=None)), \
-                 mock.patch("angel.client.persona_notes.current", mock.AsyncMock(return_value=None)):
+            with mock.patch("angel.client.archive.lookup", mock.AsyncMock(return_value=None)):
                 dm_turn = await bot.handle_conversation(
                     user, "dm question", channel_id=DM, guild=None
                 )

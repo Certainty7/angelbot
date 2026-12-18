@@ -1,49 +1,15 @@
 """every send path must apply the same output filtering and mention policy.
 
-Two secondary paths bypassed it. The autonomy engine interpolated model text straight into a
-message whose AllowedMentions allowed *any* user mention, so a fabricated `<@id>` in the model
-output pinged a foreign member under the bot's identity. Music notices rendered YouTube titles
-with the default mention policy, so a title shaped like `<@id>` pinged too.
+Music notices rendered YouTube titles with the default mention policy, so a title shaped like
+`<@id>` pinged a foreign member.
 
-The invariant: model text and third-party titles never carry an active mention, while the
-autonomy target is still mentioned exactly once.
+The invariant: third-party titles never carry an active mention.
 """
 
 import asyncio
 import unittest
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
-
-from angel import autonomy
-
-
-def _ids(allowed):
-    return sorted(m.id for m in (allowed.users or []))
-
-
-class AmbientPayloadTest(unittest.TestCase):
-    def test_a_foreign_member_mention_is_neutralised(self):
-        body, allowed = autonomy.build_ambient_payload(7, "هلا <@999> شخبارك؟")
-        self.assertNotIn("<@999>", body)
-        self.assertTrue(body.startswith("<@7> "))
-        self.assertEqual(_ids(allowed), [7])
-        self.assertFalse(allowed.everyone)
-        self.assertFalse(allowed.roles)
-
-    def test_a_role_and_mass_mention_are_neutralised(self):
-        body, allowed = autonomy.build_ambient_payload(7, "يا <@&88> و@everyone")
-        self.assertNotIn("<@&88>", body)
-        self.assertNotIn("@everyone", body)
-        self.assertEqual(_ids(allowed), [7])
-
-    def test_a_secret_shape_is_redacted(self):
-        body, _ = autonomy.build_ambient_payload(7, "خذ sk-" + "a" * 30)
-        self.assertNotIn("sk-" + "a" * 30, body)
-
-    def test_the_target_is_mentioned_exactly_once(self):
-        body, _ = autonomy.build_ambient_payload(7, "مرحبا <@7>")
-        self.assertEqual(body.count("<@7>"), 1)
-
 
 class MusicNoticeTest(unittest.TestCase):
     def _cog(self, skipped, nxt):

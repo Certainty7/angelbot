@@ -10,13 +10,11 @@ from angel.brain import AIServiceError
 from angel.router import commands
 from cogs.ai_chat import AiChat
 from cogs.memory_rules import MemoryRules
-from angel.router import triggers
 
 
 def _bot():
     bot = MagicMock()
     bot.quota.check_user_allowed = MagicMock(return_value=(True, ""))
-    bot.get_harem_title = MagicMock(return_value=None)
     bot.db.consume_guild_ai_quota = AsyncMock(return_value=(True, 1))
     bot.db.refund_guild_ai_quota = AsyncMock()
     bot.summarize_cooldowns = {}
@@ -168,65 +166,6 @@ class RulesGuardTest(unittest.TestCase):
         bot.db.search_rules.assert_not_awaited()
         answer.assert_awaited_once()
 
-
-class TriggerUsageGuardTest(unittest.TestCase):
-    def _message(self, content):
-        message = MagicMock()
-        message.content = content
-        message.guild = MagicMock(id=1)
-        message.author = MagicMock(id=7)
-        return message
-
-    def _bot(self, phrase, act, reply=""):
-        bot = MagicMock()
-        bot.action_triggers_cache = {1: {phrase: {
-            "phrase": phrase, "action_type": act, "custom_reply": reply,
-            "param_value": 15, "usage_count": 0,
-        }}}
-        bot.db.increment_trigger_usage = AsyncMock()
-        return bot
-
-    def test_triggers_do_not_increment_usage_for_unauthorized_member(self):
-        bot = self._bot("طرد", "kick")
-        message = self._message("طرد")
-        with patch.object(triggers, "check_staff_action_permission_proxy", return_value=False):
-            result = asyncio.run(triggers.try_execute_custom_action_trigger(bot, message))
-        self.assertFalse(result)
-        bot.db.increment_trigger_usage.assert_not_awaited()
-        self.assertEqual(bot.action_triggers_cache[1]["طرد"]["usage_count"], 0)
-
-    def test_triggers_increment_usage_for_authorized_staff_and_nonempty_reply(self):
-        bot = self._bot("تحذير", "warn")
-        message = self._message("تحذير")
-        with patch.object(triggers, "check_staff_action_permission_proxy", return_value=True), \
-             patch.object(triggers, "resolve_natural_target_member", AsyncMock(return_value=None)):
-            asyncio.run(triggers.try_execute_custom_action_trigger(bot, message))
-        bot.db.increment_trigger_usage.assert_awaited_once()
-
-        reply_bot = self._bot("مرحبا", "reply", reply="هلا")
-        with patch.object(triggers, "safe_reply_proxy", AsyncMock()):
-            result = asyncio.run(triggers.try_execute_custom_action_trigger(reply_bot, self._message("مرحبا")))
-        self.assertTrue(result)
-        reply_bot.db.increment_trigger_usage.assert_awaited_once()
-
-    def test_triggers_increment_usage_after_target_resolution(self):
-        bot = self._bot("تحذير", "warn")
-        message = self._message("تحذير")
-
-        async def resolver(*args, **kwargs):
-            bot.db.increment_trigger_usage.assert_not_awaited()
-            return None
-
-        with patch.object(triggers, "check_staff_action_permission_proxy", return_value=True), \
-             patch.object(triggers, "resolve_natural_target_member", resolver):
-            asyncio.run(triggers.try_execute_custom_action_trigger(bot, message))
-        bot.db.increment_trigger_usage.assert_awaited_once()
-
-    def test_empty_reply_trigger_does_not_increment(self):
-        bot = self._bot("مرحبا", "reply", reply="")
-        result = asyncio.run(triggers.try_execute_custom_action_trigger(bot, self._message("مرحبا")))
-        self.assertFalse(result)
-        bot.db.increment_trigger_usage.assert_not_awaited()
 
 
 if __name__ == "__main__":

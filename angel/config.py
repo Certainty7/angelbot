@@ -184,10 +184,6 @@ if not (MISTRESS_USER_ID.isascii() and MISTRESS_USER_ID.isdigit() and int(MISTRE
       "with an undefined owner (a silent owner lockout is worse than a failed boot)."
   )
 MISTRESS_INT_ID = int(MISTRESS_USER_ID)
-# Risky owner-only tools (self role escalation, stealth moderation, bot-voiced messages and
-# forwarding incoming DMs to the owner) are off unless the host opts in explicitly.
-SOVEREIGN_TOOLS_ENABLED = (os.getenv("ENABLE_SOVEREIGN_TOOLS") or "0").strip().lower() in (
-    "1", "true", "yes", "on")
 # Measured on this key 2026-11-19: gemini-3-flash-preview answers in 1.4–3.6 s with
 # thinking disabled and real Arabic quality; gemini-3.5/3.6/3.7-flash time out past 20 s
 # on this account, gemini-4-hydrogen mostly returns 503, and the flash-lite models answer
@@ -217,7 +213,7 @@ SUPPORTED_GIF_ACTIONS = {
     "happy", "think", "nod", "highfive", "handhold",
 }
 
-# Romantic reactions are HAREM-ONLY (mistress + harem members). Everyone else never receives one,
+# Romantic reactions are mistress-only. Everyone else never receives one,
 # and Angel refuses the request in character. Keep this list in sync with SUPPORTED_GIF_ACTIONS.
 ROMANTIC_GIF_ACTIONS: Set[str] = {
     "kiss", "lip_kiss", "cheek_kiss", "peck", "yuri_kiss",
@@ -227,7 +223,7 @@ ROMANTIC_GIF_ACTIONS: Set[str] = {
 
 
 def is_romantic_gif(action: Optional[str]) -> bool:
-  """True when the reaction is physical affection (blocked for non-harem members)."""
+  """True when the reaction is physical affection (blocked for non-mistress members)."""
   return (action or "").strip().lower() in ROMANTIC_GIF_ACTIONS
 
 
@@ -316,9 +312,7 @@ SUMMARIZE_THRESHOLD = 10
 KEEP_RECENT_MESSAGES = 5
 
 MORTAL_COOLDOWN_SECONDS = 7.0
-HAREM_COOLDOWN_SECONDS = 2.0
 MORTAL_DAILY_LIMIT = 45
-HAREM_DAILY_LIMIT = 150
 GLOBAL_MAX_RPM = 14
 
 logging.basicConfig(
@@ -332,10 +326,6 @@ logger = logging.getLogger("Angel")
 _ALLOWED_OWNER_IDS: Set[int] = {MISTRESS_INT_ID}
 if MISTRESS_USER_ID.isdigit():
   _ALLOWED_OWNER_IDS.add(int(MISTRESS_USER_ID))
-
-# Actions reserved for the sovereign owner; administrators must not bypass these.
-_OWNER_ONLY_ACTIONS: Set[str] = {"ADD_HAREM"}
-
 
 def is_mistress(user: discord.abc.User) -> bool:
   """Verify if the user is the Sovereign Owner strictly by immutable Discord User ID."""
@@ -365,8 +355,6 @@ def check_staff_action_permission(
     return False
   p = user.guild_permissions
   act = action_key.upper().strip()
-  if act in _OWNER_ONLY_ACTIONS:
-    return False
   if p.administrator:
     return True
   if act in {
@@ -381,7 +369,6 @@ def check_staff_action_permission(
   perm_map = {
       "SET_MODLOG": p.manage_guild,
       "GUARD_MODE": p.manage_guild,
-      "AUTOROLE": p.manage_roles,
       "ADD_ROLE": p.manage_roles,
       "REMOVE_ROLE": p.manage_roles,
       "CREATE_ROLE": p.manage_roles,
@@ -404,7 +391,6 @@ def check_staff_action_permission(
       "SLOWMODE": p.manage_channels,
       "SET_TOPIC": p.manage_channels,
       "PURGE": p.manage_messages,
-      "STICKY": p.manage_messages,
       "PIN_MSG": p.manage_messages,
       "UNPIN_MSG": p.manage_messages,
       "KICK": p.kick_members,
@@ -425,28 +411,9 @@ def check_staff_action_permission(
       "STAY_VOICE": True,
       "PLAY_MUSIC": True,
       "FILTER_AUDIO": True,
-      "ADD_HAREM": is_mistress(user),
       "FORGET_KEYWORD": True,
   }
   return bool(perm_map.get(act, False))
-
-
-def can_create_action_trigger(
-    user: discord.abc.User, guild: Optional[discord.Guild], action_key: str
-) -> bool:
-  """Who may arm a stored action phrase.
-
-  A trigger is a standing instruction executed later with the *speaker's* permissions, so
-  creating one is itself a privileged act. The old check was `manage_guild`, which let a
-  server manager arm a ban that a moderator (or the owner) would then execute by typing an
-  ordinary word. Only the owner or a real administrator may create one.
-  """
-  if is_mistress(user):
-    return True
-  if not guild:
-    return False
-  perms = getattr(user, "guild_permissions", None)
-  return bool(perms and getattr(perms, "administrator", False))
 
 
 def can_moderate_member(
@@ -456,7 +423,7 @@ def can_moderate_member(
 ) -> Tuple[bool, str]:
   """
   Unified role-hierarchy guard used across Slash commands, Natural router,
-  AI-inferred actions, and Custom triggers to prevent Confused Deputy privilege escalation.
+  and AI-inferred actions to prevent Confused Deputy privilege escalation.
   """
   if not guild:
     return False, "⚠️ هذا الإجراء يعمل داخل السيرفر فقط."

@@ -40,7 +40,7 @@ def test_media_facade_exposes_pipeline_symbols_and_propagates_patches(monkeypatc
 
 
 def test_nl_router_facade_preserves_ast_signatures_and_patch_seams():
-    """All 4 router entry points keep `bot` first on `angel/nl_router.py` and propagate patches."""
+    """All router entry points keep `bot` first on `angel/nl_router.py` and propagate patches."""
     src = (ROOT / "angel" / "nl_router.py").read_text(encoding="utf-8")
     tree = ast.parse(src)
     defs = {
@@ -51,7 +51,6 @@ def test_nl_router_facade_preserves_ast_signatures_and_patch_seams():
     expected_entries = (
         "resolve_natural_target_member",
         "execute_ai_inferred_action",
-        "try_execute_custom_action_trigger",
         "try_execute_natural_command",
     )
     for name in expected_entries:
@@ -62,8 +61,6 @@ def test_nl_router_facade_preserves_ast_signatures_and_patch_seams():
         assert hasattr(nl_router, attr)
 
     router_common = importlib.import_module("angel.router.common")
-    with mock.patch.object(nl_router, "SOVEREIGN_TOOLS_ENABLED", True):
-        assert router_common.sovereign_tools_enabled() is True
     with mock.patch.object(nl_router, "check_staff_action_permission", return_value=False):
         assert router_common.check_staff_action_permission_proxy(SimpleNamespace(), SimpleNamespace(), "BAN") is False
 

@@ -127,16 +127,12 @@ async def perform_storage_cleanup(deep: bool = True) -> Dict[str, Any]:
   _AUDIO_STREAM_CACHE.clear()
   _KNOWN_PREVIEW_URLS.clear()
   if b:
-    if deep:
-      b.snipe_cache.clear()
-      b.editsnipe_cache.clear()
     now_m = time.monotonic()
-    fresh_xp = cooldown_map()
-    for k, v in b.xp_cooldowns.items():
+    fresh = cooldown_map()
+    for k, v in b.social_url_cooldowns.items():
       if now_m - v < 60.0:
-        fresh_xp[k] = v
-    b.xp_cooldowns = fresh_xp
-    b.social_url_cooldowns.clear()
+        fresh[k] = v
+    b.social_url_cooldowns = fresh
     b.spam_tracker.clear()
     unlocked = [uid for uid, lk in b.user_locks.items() if not lk.locked()]
     for uid in unlocked:

@@ -45,7 +45,6 @@ def _bot(reply="رد تجريبي"):
     bot.db = _FakeDB()
     bot.ai = _FakeAI(reply)
     bot.settings = {}
-    bot.harem_cache = {}
     bot.guild_dialects = {}
     bot.angel_last_spoke = {}
     bot.recent_channel_msgs = {}
@@ -56,7 +55,6 @@ def _bot(reply="رد تجريبي"):
         check_user_allowed=lambda user, is_harem=False, dry_run=False: (True, None)
     )
     bot.user_locks = {}
-    bot.forward_dm_to_mistress = mock.AsyncMock()
     return bot
 
 
@@ -146,22 +144,6 @@ class DeliveryTest(unittest.TestCase):
         bot.db.add_exchange.assert_awaited_once_with(77, 42, "سؤال", "نص")
         self.assertIn(77, bot.angel_last_spoke)
 
-    def test_a_dm_forward_happens_after_delivery_only(self):
-        bot = _bot()
-        message = _Message(guild=False)
-
-        async def scenario():
-            with mock.patch("angel.client.SOVEREIGN_TOOLS_ENABLED", True):
-                with mock.patch("angel.client.safe_reply", mock.AsyncMock(return_value=None)):
-                    await bot.deliver_turn(message, _turn(is_dm=True))
-                self.assertEqual(bot.forward_dm_to_mistress.await_count, 0)
-                with mock.patch("angel.client.safe_reply", mock.AsyncMock(return_value=mock.MagicMock())):
-                    await bot.deliver_turn(message, _turn(is_dm=True))
-
-        _run(scenario())
-
-        self.assertEqual(bot.forward_dm_to_mistress.await_count, 1)
-
 
 class ClaimTest(unittest.TestCase):
     def test_a_claim_before_delivery_becomes_a_promise_not_a_success(self):
@@ -212,5 +194,4 @@ class PreparationTest(unittest.TestCase):
         source = (pathlib.Path(__file__).resolve().parent.parent / "bot.py").read_text(encoding="utf-8")
 
         self.assertNotIn('f"Angel: {reply[:120]}"', source)
-        self.assertNotIn("forward_dm_to_mistress(message", source)
         self.assertEqual(source.count("bot.deliver_turn("), 1)

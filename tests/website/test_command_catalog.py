@@ -24,13 +24,10 @@ FIXTURE = pathlib.Path(__file__).resolve().parent / "fixtures" / "runtime_census
 AR_SOURCE = REPO / "tools" / "website-data-generator" / "data" / "descriptions_ar.json"
 INVITE_SOURCE = REPO / "tools" / "website-data-generator" / "data" / "invite.json"
 
-# The eleven commands whose handler refuses everyone but the owner (docs/COMMANDS.md, grounded in
+# The five commands whose handler refuses everyone but the owner (docs/COMMANDS.md, grounded in
 # the source's `is_mistress` gates). Hand-written on purpose: this is the oracle, not a copy of the
 # generator's own answer.
-OWNER_ONLY = {
-    "sync", "diagnostics", "mood", "autonomy", "silence",
-    "harem", "sovereign", "dm_send", "whisper", "dm_logs", "cleanup",
-}
+OWNER_ONLY = {"sync", "diagnostics", "mood", "silence", "cleanup"}
 
 
 def load_generator():
@@ -153,9 +150,8 @@ class CatalogueTest(unittest.TestCase):
                 self.assertNotIn("administrator", command["bot_permissions"])
                 self.assertTrue(set(command["bot_permissions"]).issubset(set(command["caller_gate"])))
         gated = {c["name"] for c in self.catalogue["commands"] if "administrator" in c["caller_gate"]}
-        self.assertTrue({"set_modlog", "custom_action"} <= gated)
-        for name in ("set_modlog", "custom_action"):
-            self.assertEqual(self.by_name[name]["bot_permissions"], [])
+        self.assertIn("set_modlog", gated)
+        self.assertEqual(self.by_name["set_modlog"]["bot_permissions"], [])
 
     def test_public_data_carries_no_internal_paths(self):
         published = (DATA / "commands.json").read_text(encoding="utf-8") + (DATA / "invite.json").read_text(encoding="utf-8")
