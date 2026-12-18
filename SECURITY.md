@@ -27,7 +27,7 @@ tree disagrees with the policy inventory.
 
 Destructive actions pass through three layers:
 
-1. **Discord permission** (`default_permissions` + `has_perm_or_mistress`).
+1. **Discord permission** (`require_perm_or_owner` runtime gate; `ANGEL_OWNER_ID` bypasses Discord bits, everyone else must hold the declared permission).
 2. **Role hierarchy** (`can_moderate_member`, `can_assign_role`), enforcing caller rank above the
    target rather than relying only on the bot's own role position.
 3. **Typed confirmation** for irreversible actions (`purge`, `ban`, `clear_warnings`, and

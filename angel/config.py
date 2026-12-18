@@ -521,25 +521,28 @@ def can_manage_channel(actor, channel, guild) -> Tuple[bool, str]:
   return True, ""
 
 
-def has_perm_or_mistress(**perms: bool):
+def require_perm_or_owner(perm_name: str):
+  """Command gate: the owner bypasses Discord permissions; everyone else needs `perm_name`.
+
+  `app_commands.default_permissions` hides a command from members missing the bit, including
+  the owner in a guild where they hold no staff role, so the permission is enforced here at
+  invocation time and recorded on the command for policy and website checks.
+  """
   async def predicate(interaction: discord.Interaction) -> bool:
     if is_mistress(interaction.user):
       return True
-    if not interaction.guild or not isinstance(interaction.user, discord.Member):
-      return False
-    if interaction.channel is None:
-      granted = all(
-          bool(getattr(interaction.user.guild_permissions, p, False)) == req
-          for p, req in perms.items()
-      )
-    else:
-      granted = has_effective_perm(interaction.channel, interaction.user, **perms)
-    if not granted:
-      missing = [p for p, req in perms.items() if getattr(interaction.user.guild_permissions, p, False) != req]
-      raise app_commands.MissingPermissions(missing or list(perms))
-    return True
+    perms = getattr(interaction.user, "guild_permissions", None)
+    return bool(getattr(perms, perm_name, False))
 
-  return app_commands.check(predicate)
+  def decorator(target):
+    target = app_commands.check(predicate)(target)
+    if isinstance(target, (app_commands.Command, app_commands.ContextMenu)):
+      target.extras["required_permission"] = perm_name
+    else:
+      setattr(target, "__angel_required_permission__", perm_name)
+    return target
+
+  return decorator
 
 
 def can_read_history(channel, member) -> bool:

@@ -26,6 +26,9 @@ FIXTURE = REPO / "tests" / "website" / "fixtures" / "runtime_census.json"
 
 
 def _permissions(command) -> list[str]:
+    required = (getattr(command, "extras", None) or {}).get("required_permission")
+    if required:
+        return [required]
     perms = command.default_permissions
     if perms is None:
         return []

@@ -164,7 +164,12 @@ def collect(repo: pathlib.Path) -> dict:
             name = literal(kw.get("name")) or node.name.lstrip("_")
             perms: list[str] = []
             for _deco_name, deco in decorators:
-                if call_attr(deco).endswith(".default_permissions") or call_attr(deco) == "has_perm_or_mistress":
+                deco_name = call_attr(deco)
+                if deco_name == "require_perm_or_owner":
+                    perm = literal(deco.args[0]) if deco.args else None
+                    if perm:
+                        perms.append(perm)
+                elif deco_name.endswith(".default_permissions"):
                     perms.extend(k for k, v in kwargs_of(deco).items() if literal(v) is True)
             describe, choices = {}, {}
             for deco_name, deco in decorators:
@@ -210,8 +215,8 @@ def collect(repo: pathlib.Path) -> dict:
                 "module": module,
                 "config_scope": "guild" if kind == "slash" else "message",
                 # Two different concepts used to share one field. `caller_gate` is what the
-                # invoking member must hold (app_commands.default_permissions and the runtime
-                # has_perm_or_mistress gate); `bot_permissions` is the subset of that which the bot
+                # invoking member must hold (the runtime `require_perm_or_owner` gate; the owner
+                # bypasses it); `bot_permissions` is the subset of that which the bot
                 # itself also holds at invite time, i.e. what the row may safely show. `administrator`
                 # can only ever be a caller gate, so it never reaches the second field.
                 "caller_gate": sorted(set(perms)),

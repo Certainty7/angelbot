@@ -157,7 +157,7 @@ async def _download_from_info(
   images = [c[1] for c in candidates if c[0] == "image"]
   if videos:
     for idx, (_kind, url, headers) in enumerate(videos[:4], start=1):
-      if job_budget.remaining <= 0 or not _is_safe_public_http_url(url):
+      if job_budget.remaining <= 0 or not await asyncio.to_thread(_is_safe_public_http_url, url):
         break
       got = await _download_one_video(
           url,
