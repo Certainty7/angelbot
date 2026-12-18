@@ -909,8 +909,26 @@ def test_cost_owner_override():
     asyncio.run(run())
 
 
-def test_requirements_match_venv(tmp_path, monkeypatch):
-    detail = _run_requirements_gate(tmp_path, monkeypatch, dict(PINS))
+def test_requirements_txt_pins_every_line():
+    path = os.path.join(ROOT, "requirements.txt")
+    assert os.path.isfile(path), f"missing real requirements file: {path}"
+    malformed = []
+    with open(path, encoding="utf-8") as handle:
+        for lineno, raw in enumerate(handle, 1):
+            line = raw.split("#", 1)[0].strip()
+            if not line:
+                continue
+            name, sep, version = line.partition("==")
+            if not sep or not name.strip() or not version.strip() or "==" in version:
+                malformed.append(f"{lineno}: {raw.rstrip()}")
+    assert not malformed, "requirements.txt lines are not exact `==` pins: " + "; ".join(malformed)
+
+
+def test_requirements_match_venv():
+    enabled = bool(os.environ.get("CI")) or os.environ.get("ANGEL_CHECK_VENV_PINS") == "1"
+    if not enabled:
+        pytest.skip("set CI=true or ANGEL_CHECK_VENV_PINS=1 to compare requirements.txt against this venv")
+    detail = requirements_match_venv()
     assert "pins match the venv" in detail
 
 
