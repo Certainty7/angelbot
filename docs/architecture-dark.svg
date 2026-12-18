@@ -1,0 +1,136 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1464" height="776" viewBox="0 0 1464 776" role="img" aria-labelledby="diagram-title diagram-desc">
+<title id="diagram-title">AngelBot architecture diagram</title>
+<desc id="diagram-desc">Request flow from Discord users and guilds through the bot gateway, router and guards to cogs, SQLite storage and external APIs, above the static website and CI track.</desc>
+<defs><marker id="arrow-dark" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="9.2" refY="5" orient="auto"><path d="M 0 0.8 L 9.2 5 L 0 9.2 L 2.2 5 Z" fill="#C4B3BA"/></marker></defs>
+<rect x="0" y="0" width="1464" height="776" fill="#120E10"/>
+<rect id="entry-users" x="32" y="211" width="190" height="90" rx="16" ry="16" fill="#251B21" stroke="#F0DDE3" stroke-width="1.8"/>
+<g data-box="entry-users" text-anchor="middle" fill="#F7F1F3" font-family="'DejaVu Sans', 'Liberation Sans', Arial, sans-serif">
+  <text x="127.0" y="248" font-size="14.5" font-weight="700">Discord Users</text>
+  <text x="127.0" y="269" font-size="13">&amp; Guilds</text>
+</g>
+<rect id="core" x="266" y="204" width="244" height="104" rx="16" ry="16" fill="#341F27" stroke="#E58EA6" stroke-width="1.8"/>
+<g data-box="core" text-anchor="middle" fill="#F7F1F3" font-family="'DejaVu Sans', 'Liberation Sans', Arial, sans-serif">
+  <text x="388.0" y="233" font-size="14" font-weight="700">bot.py · client.py</text>
+  <text x="388.0" y="252" font-size="12.5">45 slash: 41 eager + 4 lazy</text>
+  <text x="388.0" y="270" font-size="12.5">3 context menus · 48 total</text>
+  <text x="388.0" y="288" font-size="12.5">gateway events</text>
+</g>
+<g id="note-core" text-anchor="middle" fill="#C4B3BA" font-family="'DejaVu Sans', 'Liberation Sans', Arial, sans-serif" font-size="12">
+  <text x="388" y="332">Admin &amp; moderation stay slash-only;</text>
+  <text x="388" y="350">ANGEL_OWNER_ID bypasses checks</text>
+  <text x="388" y="368">via require_perm_or_owner()</text>
+</g>
+<rect id="router" x="554" y="204" width="238" height="104" rx="16" ry="16" fill="#341F27" stroke="#E58EA6" stroke-width="1.8"/>
+<g data-box="router" text-anchor="middle" fill="#F7F1F3" font-family="'DejaVu Sans', 'Liberation Sans', Arial, sans-serif">
+  <text x="673.0" y="233" font-size="14" font-weight="700">Router &amp; Guards</text>
+  <text x="673.0" y="252" font-size="12.5">nl_router.py · guard.py</text>
+  <text x="673.0" y="270" font-size="12.5">slash_confirm.py · quota.py</text>
+  <text x="673.0" y="288" font-size="12.5">cost.py · sendqueue.py</text>
+</g>
+<g id="note-router" text-anchor="middle" fill="#C4B3BA" font-family="'DejaVu Sans', 'Liberation Sans', Arial, sans-serif" font-size="12.5">
+  <text x="673" y="104">unified guild + member quota</text>
+  <text x="673" y="122">1× refund on AI failure</text>
+  <text x="673" y="140">owner exempt from guild cap</text>
+  <text x="673" y="158">dead_letters drained on shutdown</text>
+</g>
+<rect id="cog-ai" x="854" y="28" width="264" height="104" rx="16" ry="16" fill="#1B1418" stroke="#F0DDE3" stroke-width="1.8"/>
+<g data-box="cog-ai" text-anchor="middle" fill="#F7F1F3" font-family="'DejaVu Sans', 'Liberation Sans', Arial, sans-serif">
+  <text x="986.0" y="57" font-size="14" font-weight="700">AI Chat &amp; Context</text>
+  <text x="986.0" y="76" font-size="12.5">ai_chat.py · context_menus.py</text>
+  <text x="986.0" y="94" font-size="12.5">brain.py · persona.py</text>
+  <text x="986.0" y="112" font-size="12.5">ui.py · ArtStudioView</text>
+</g>
+<rect id="cog-mod" x="854" y="150" width="264" height="104" rx="16" ry="16" fill="#1B1418" stroke="#F0DDE3" stroke-width="1.8"/>
+<g data-box="cog-mod" text-anchor="middle" fill="#F7F1F3" font-family="'DejaVu Sans', 'Liberation Sans', Arial, sans-serif">
+  <text x="986.0" y="179" font-size="14" font-weight="700">Moderation &amp; Setup</text>
+  <text x="986.0" y="198" font-size="12.5">admin.py · flagship.py</text>
+  <text x="986.0" y="216" font-size="12.5">setup_and_catchup.py</text>
+  <text x="986.0" y="234" font-size="12.5">17 admin + /guard /setup /catchup</text>
+</g>
+<rect id="cog-mem" x="854" y="272" width="264" height="104" rx="16" ry="16" fill="#1B1418" stroke="#F0DDE3" stroke-width="1.8"/>
+<g data-box="cog-mem" text-anchor="middle" fill="#F7F1F3" font-family="'DejaVu Sans', 'Liberation Sans', Arial, sans-serif">
+  <text x="986.0" y="301" font-size="14" font-weight="700">Memory &amp; Rules</text>
+  <text x="986.0" y="320" font-size="12.5">memory_rules.py · rules.py</text>
+  <text x="986.0" y="338" font-size="12.5">community.py · control.py</text>
+  <text x="986.0" y="356" font-size="12.5">/memory /data /rules /help</text>
+</g>
+<rect id="cog-media" x="854" y="394" width="264" height="104" rx="16" ry="16" fill="#1B1418" stroke="#F0DDE3" stroke-width="1.8"/>
+<g data-box="cog-media" text-anchor="middle" fill="#F7F1F3" font-family="'DejaVu Sans', 'Liberation Sans', Arial, sans-serif">
+  <text x="986.0" y="423" font-size="14" font-weight="700">Media &amp; Music</text>
+  <text x="986.0" y="442" font-size="12.5">music.py · media_tools.py</text>
+  <text x="986.0" y="460" font-size="12.5">voice_engine.py · audio_source.py</text>
+  <text x="986.0" y="478" font-size="12.5">yt-dlp · FFmpeg</text>
+</g>
+<ellipse id="ext-gemini" cx="1300.0" cy="80.0" rx="132.0" ry="56.0" fill="#432632" stroke="#EEA4B8" stroke-width="1.8"/>
+<g data-box="ext-gemini" text-anchor="middle" fill="#F7F1F3" font-family="'DejaVu Sans', 'Liberation Sans', Arial, sans-serif">
+  <text x="1300.0" y="68.0" font-size="14" font-weight="700">Gemini API</text>
+  <text x="1300.0" y="86.0" font-size="12.5">replies · translate</text>
+  <text x="1300.0" y="103.0" font-size="12.5">summarize · image art</text>
+</g>
+<ellipse id="db-sqlite" cx="1300.0" cy="324.0" rx="132.0" ry="62.0" fill="#30232B" stroke="#F0DDE3" stroke-width="1.8"/>
+<g data-box="db-sqlite" text-anchor="middle" fill="#F7F1F3" font-family="'DejaVu Sans', 'Liberation Sans', Arial, sans-serif">
+  <text x="1300.0" y="305.0" font-size="14" font-weight="700">SQLite DB</text>
+  <text x="1300.0" y="322.0" font-size="12.5">12 core + 2 FTS5</text>
+  <text x="1300.0" y="339.0" font-size="12.5">WAL · server msgs 365d</text>
+  <text x="1300.0" y="356.0" font-size="12.5">usage 90d · msgs 60/user</text>
+</g>
+<g id="note-db" text-anchor="middle" fill="#C4B3BA" font-family="'DejaVu Sans', 'Liberation Sans', Arial, sans-serif" font-size="12">
+  <text x="1300" y="404">/data delete: personal rows erased;</text>
+  <text x="1300" y="422">admin notes &amp; opt-out survive</text>
+</g>
+<ellipse id="ext-media" cx="1300.0" cy="494.0" rx="132.0" ry="56.0" fill="#432632" stroke="#EEA4B8" stroke-width="1.8"/>
+<g data-box="ext-media" text-anchor="middle" fill="#F7F1F3" font-family="'DejaVu Sans', 'Liberation Sans', Arial, sans-serif">
+  <text x="1300.0" y="482.0" font-size="13.5" font-weight="700">YouTube &amp; SoundCloud</text>
+  <text x="1300.0" y="500.0" font-size="12.5">ADR-0007 host allowlist</text>
+  <text x="1300.0" y="517.0" font-size="12.5">ytsearch* · scsearch*</text>
+</g>
+<g id="note-gif" text-anchor="middle" fill="#C4B3BA" font-family="'DejaVu Sans', 'Liberation Sans', Arial, sans-serif" font-size="12">
+  <text x="1300" y="572">GIFs: pool → nekos.best → purrbot → otakugifs</text>
+</g>
+<path d="M 222 256 L 264 256" fill="none" stroke="#C4B3BA" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-dark)"/>
+<path d="M 510 256 L 552 256" fill="none" stroke="#C4B3BA" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-dark)"/>
+<path d="M 792 236 C 826 236 820 80 852 80" fill="none" stroke="#C4B3BA" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-dark)"/>
+<path d="M 792 246 C 826 246 820 202 852 202" fill="none" stroke="#C4B3BA" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-dark)"/>
+<path d="M 792 266 C 826 266 820 324 852 324" fill="none" stroke="#C4B3BA" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-dark)"/>
+<path d="M 792 276 C 826 276 820 446 852 446" fill="none" stroke="#C4B3BA" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-dark)"/>
+<path d="M 1118 80 L 1166 80" fill="none" stroke="#C4B3BA" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-dark)"/>
+<path d="M 1118 202 C 1152 202 1150 294 1183 294" fill="none" stroke="#C4B3BA" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-dark)"/>
+<path d="M 1118 324 L 1166 324" fill="none" stroke="#C4B3BA" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-dark)"/>
+<path d="M 1118 446 C 1152 446 1150 468 1182 468" fill="none" stroke="#C4B3BA" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-dark)"/>
+<line x1="32" y1="602" x2="1432" y2="602" stroke="#F0DDE3" stroke-opacity="0.24" stroke-width="1.4" stroke-dasharray="5 7" stroke-linecap="round"/>
+<g id="label-website" text-anchor="start" fill="#A8939C" font-family="'DejaVu Sans', 'Liberation Sans', Arial, sans-serif" font-size="13">
+  <text x="40" y="627">Static Website &amp; CI (zero traffic to bot host)</text>
+</g>
+<rect id="web-visitor" x="32" y="644" width="200" height="100" rx="16" ry="16" fill="#251B21" stroke="#F0DDE3" stroke-width="1.8"/>
+<g data-box="web-visitor" text-anchor="middle" fill="#F7F1F3" font-family="'DejaVu Sans', 'Liberation Sans', Arial, sans-serif">
+  <text x="132.0" y="681" font-size="14" font-weight="700">Web Visitor</text>
+  <text x="132.0" y="702" font-size="12.5">angel.aetherisnode.cloud</text>
+</g>
+<ellipse id="web-cf" cx="402.0" cy="694.0" rx="114.0" ry="57.0" fill="#432632" stroke="#EEA4B8" stroke-width="1.8"/>
+<g data-box="web-cf" text-anchor="middle" fill="#F7F1F3" font-family="'DejaVu Sans', 'Liberation Sans', Arial, sans-serif">
+  <text x="402.0" y="692.0" font-size="14" font-weight="700">Cloudflare Pages</text>
+  <text x="402.0" y="711.0" font-size="12.5">edge static files</text>
+</g>
+<rect id="web-astro" x="574" y="644" width="242" height="100" rx="16" ry="16" fill="#1B1418" stroke="#F0DDE3" stroke-width="1.8"/>
+<g data-box="web-astro" text-anchor="middle" fill="#F7F1F3" font-family="'DejaVu Sans', 'Liberation Sans', Arial, sans-serif">
+  <text x="695.0" y="673" font-size="14" font-weight="700">Static Astro site</text>
+  <text x="695.0" y="692" font-size="12.5">Astro 7.5 · Preact 11</text>
+  <text x="695.0" y="710" font-size="12.5">EN / · AR /ar/</text>
+  <text x="695.0" y="728" font-size="12.5">SHA-256 hash CSP</text>
+</g>
+<rect id="web-ci" x="854" y="644" width="270" height="100" rx="16" ry="16" fill="#341F27" stroke="#E58EA6" stroke-width="1.8"/>
+<g data-box="web-ci" text-anchor="middle" fill="#F7F1F3" font-family="'DejaVu Sans', 'Liberation Sans', Arial, sans-serif">
+  <text x="989.0" y="673" font-size="14" font-weight="700">Data Sync &amp; CI</text>
+  <text x="989.0" y="692" font-size="12.5">generate.py · GitHub Actions</text>
+  <text x="989.0" y="710" font-size="12.5">ruff · pytest · secret scan</text>
+  <text x="989.0" y="728" font-size="12.5">Playwright · astro check</text>
+</g>
+<g id="note-ci" text-anchor="middle" fill="#C4B3BA" font-family="'DejaVu Sans', 'Liberation Sans', Arial, sans-serif" font-size="12">
+  <text x="1300" y="672">AST-synced from cogs/</text>
+  <text x="1300" y="690">on every PR</text>
+  <text x="1300" y="708">no runtime DB exposed</text>
+</g>
+<path d="M 232 694 L 286 694" fill="none" stroke="#C4B3BA" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-dark)"/>
+<path d="M 574 694 L 518 694" fill="none" stroke="#C4B3BA" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-dark)"/>
+<path d="M 854 694 L 818 694" fill="none" stroke="#C4B3BA" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-dark)"/>
+</svg>

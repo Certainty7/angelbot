@@ -71,6 +71,15 @@ sudo systemctl enable --now angelbot.service angelbot-backup.timer
 
 </details>
 
+## البنية
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/architecture-dark.svg">
+  <img src="docs/architecture.svg" alt="مخطط بنية أنجل: تفاعلات ديسكورد تمر عبر البوت والبوابات إلى الوحدات وقاعدة البيانات والخدمات الخارجية، ومعه مسار الموقع الثابت والتكامل المستمر" width="100%">
+</picture>
+
+نظرة عامة على مسار الطلبات من ديسكورد عبر البوت والبوابات إلى الوحدات وقاعدة البيانات والخدمات الخارجية، إضافة إلى الموقع الثابت ومسار البناء والتكامل المستمر.
+
 ## الأوامر والوثائق
 
 <p align="center"><a href="https://angel.aetherisnode.cloud/ar/commands/"><img src="docs/screenshots/website-commands-ar.png" alt="فهرس الأوامر على موقع أنجل" width="840"></a></p>

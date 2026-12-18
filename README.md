@@ -71,6 +71,15 @@ sudo systemctl enable --now angelbot.service angelbot-backup.timer
 
 </details>
 
+## Architecture
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/architecture-dark.svg">
+  <img src="docs/architecture.svg" alt="AngelBot architecture: Discord interactions flow through the bot and guards to cogs, SQLite, and external APIs, with the static website and CI track below" width="100%">
+</picture>
+
+How Discord interactions, routing and guards, cogs, SQLite, and external APIs fit together, alongside the static website and CI track.
+
 ## Commands & Docs
 
 <p align="center"><a href="https://angel.aetherisnode.cloud/commands/"><img src="docs/screenshots/website-commands.png" alt="Command catalogue on the Angel website" width="840"></a></p>
