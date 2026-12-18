@@ -7,7 +7,6 @@ _EXEC_INTENT_GUARDS: Dict[str, Tuple[str, ...]] = {
     "FORGET_KEYWORD": ("انس", "إنس", "انسي", "إنسي", "احذف", "امسح", "forget"),
     "SET_MODLOG": ("سجل", "لوج", "لوق", "modlog"),
     "GUARD_MODE": ("حماي", "سبام", "guard"),
-    "AUTOROLE": ("تلقائي", "جدد", "autorole"),
     "ADD_ROLE": ("اعط", "أعط", "امنح", "رتب", "رول", "role"),
     "REMOVE_ROLE": ("اسحب", "شيل", "احذف", "رتب", "رول", "role"),
     "CREATE_ROLE": ("انشئ", "أنشئ", "سوي", "اصنع", "رتب", "رول"),
@@ -45,7 +44,7 @@ _CONFIRM_REQUIRED = {
     "BAN", "KICK", "PURGE", "DELETE_CHANNEL",
     "ADD_ROLE", "REMOVE_ROLE", "CREATE_ROLE", "NICKNAME", "UNBAN",
     # State-changing actions that used to run immediately.
-    "TIMEOUT", "UNTIMEOUT", "CLEAR_WARNINGS", "SET_MODLOG", "AUTOROLE",
+    "TIMEOUT", "UNTIMEOUT", "CLEAR_WARNINGS", "SET_MODLOG",
     "HIDE", "UNHIDE", "LOCK", "UNLOCK", "SLOWMODE", "RENAME_CHANNEL",
     "CREATE_TEXT", "CREATE_VOICE", "CLONE_CHANNEL", "SET_TOPIC",
     "FORGET_KEYWORD",

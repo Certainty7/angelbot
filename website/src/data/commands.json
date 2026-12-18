@@ -1,31 +1,27 @@
 {
   "schema": 1,
   "generator": "tools/website-data-generator/generate.py",
-  "source_files": 15,
+  "source_files": 11,
   "totals": {
-    "all": 71,
-    "slash": 68,
+    "all": 48,
+    "slash": 45,
     "context_menu": 3,
-    "categories": 14,
+    "categories": 10,
     "per_category": {
       "admin": 17,
       "ai_chat": 4,
-      "community": 11,
+      "community": 4,
       "context_menus": 3,
-      "control": 3,
-      "flagship": 6,
-      "fun_gif": 2,
+      "control": 2,
+      "flagship": 3,
       "media_tools": 2,
       "memory_rules": 7,
       "music": 4,
-      "owner": 6,
-      "productivity": 2,
-      "setup_and_catchup": 2,
-      "xp_profile": 2
+      "setup_and_catchup": 2
     },
-    "eager": 67,
+    "eager": 44,
     "lazy": 4,
-    "loaded_modules": 14
+    "loaded_modules": 10
   },
   "missing_english_descriptions": [],
   "commands": [
@@ -697,72 +693,6 @@
       "bot_permissions": []
     },
     {
-      "name": "afk",
-      "kind": "slash",
-      "category": "community",
-      "category_en": "Community",
-      "category_ar": "المجتمع",
-      "description_ar": "تفعيل وضع الغياب التلقائي مع ذكر السبب",
-      "description_discord": "تفعيل وضع الغياب التلقائي (AFK)",
-      "config_scope": "guild",
-      "caller_gate": [],
-      "owner_only": false,
-      "options": [
-        {
-          "name": "reason",
-          "type": "str",
-          "description": "سبب الغياب",
-          "required": false,
-          "choices": []
-        }
-      ],
-      "description_en": "Turn on automatic away mode",
-      "bot_permissions": []
-    },
-    {
-      "name": "auto_reply",
-      "kind": "slash",
-      "category": "community",
-      "category_en": "Community",
-      "category_ar": "المجتمع",
-      "description_ar": "إدارة الردود النصية التلقائية في السيرفر",
-      "description_discord": "إدارة الردود التلقائية النصية في السيرفر",
-      "config_scope": "guild",
-      "caller_gate": [
-        "manage_guild"
-      ],
-      "owner_only": false,
-      "options": [
-        {
-          "name": "action",
-          "type": "str",
-          "description": "العملية",
-          "required": true,
-          "choices": [
-            "إضافة (Add)",
-            "حذف (Remove)",
-            "عرض القائمة (List)"
-          ]
-        },
-        {
-          "name": "trigger",
-          "type": "Optional[str]",
-          "description": "الكلمة",
-          "required": false,
-          "choices": []
-        },
-        {
-          "name": "response",
-          "type": "Optional[str]",
-          "description": "الرد",
-          "required": false,
-          "choices": []
-        }
-      ],
-      "description_en": "Manage the server's text auto-replies",
-      "bot_permissions": []
-    },
-    {
       "name": "avatar",
       "kind": "slash",
       "category": "community",
@@ -786,64 +716,6 @@
       "bot_permissions": []
     },
     {
-      "name": "editsnipe",
-      "kind": "slash",
-      "category": "community",
-      "category_en": "Community",
-      "category_ar": "المجتمع",
-      "description_ar": "كشف آخر رسالة جرى تعديلها في القناة",
-      "description_discord": "كشف آخر رسالة تم تعديلها في القناة",
-      "config_scope": "guild",
-      "caller_gate": [
-        "manage_messages"
-      ],
-      "owner_only": false,
-      "options": [],
-      "description_en": "Reveal the last edited message in the channel",
-      "bot_permissions": [
-        "manage_messages"
-      ]
-    },
-    {
-      "name": "giveaway",
-      "kind": "slash",
-      "category": "community",
-      "category_en": "Community",
-      "category_ar": "المجتمع",
-      "description_ar": "بدء سحب تفاعلي في القناة بجائزة ومدة محددتين",
-      "description_discord": "بدء سحب تفاعلي في القناة",
-      "config_scope": "guild",
-      "caller_gate": [
-        "manage_guild"
-      ],
-      "owner_only": false,
-      "options": [
-        {
-          "name": "minutes",
-          "type": "app_commands.Range[int, 1, 10080]",
-          "description": "المدة بالدقائق",
-          "required": true,
-          "choices": []
-        },
-        {
-          "name": "winners",
-          "type": "app_commands.Range[int, 1, 10]",
-          "description": "عدد الفائزين",
-          "required": true,
-          "choices": []
-        },
-        {
-          "name": "prize",
-          "type": "str",
-          "description": "الجائزة",
-          "required": true,
-          "choices": []
-        }
-      ],
-      "description_en": "Start an interactive giveaway in the channel",
-      "bot_permissions": []
-    },
-    {
       "name": "ping",
       "kind": "slash",
       "category": "community",
@@ -856,57 +728,6 @@
       "owner_only": false,
       "options": [],
       "description_en": "Check gateway latency",
-      "bot_permissions": []
-    },
-    {
-      "name": "poll",
-      "kind": "slash",
-      "category": "community",
-      "category_en": "Community",
-      "category_ar": "المجتمع",
-      "description_ar": "إنشاء تصويت في القناة من سؤال وخيارات",
-      "description_discord": "إنشاء تصويت في القناة",
-      "config_scope": "guild",
-      "caller_gate": [],
-      "owner_only": false,
-      "options": [
-        {
-          "name": "question",
-          "type": "str",
-          "description": "السؤال",
-          "required": true,
-          "choices": []
-        },
-        {
-          "name": "option1",
-          "type": "str",
-          "description": "الخيار 1",
-          "required": true,
-          "choices": []
-        },
-        {
-          "name": "option2",
-          "type": "str",
-          "description": "الخيار 2",
-          "required": true,
-          "choices": []
-        },
-        {
-          "name": "option3",
-          "type": "Optional[str]",
-          "description": "الخيار 3",
-          "required": false,
-          "choices": []
-        },
-        {
-          "name": "option4",
-          "type": "Optional[str]",
-          "description": "الخيار 4",
-          "required": false,
-          "choices": []
-        }
-      ],
-      "description_en": "Create a poll in the channel",
       "bot_permissions": []
     },
     {
@@ -923,59 +744,6 @@
       "options": [],
       "description_en": "Show server information",
       "bot_permissions": []
-    },
-    {
-      "name": "snipe",
-      "kind": "slash",
-      "category": "community",
-      "category_en": "Community",
-      "category_ar": "المجتمع",
-      "description_ar": "كشف آخر رسالة جرى حذفها في القناة",
-      "description_discord": "كشف آخر رسالة حُذفت في القناة",
-      "config_scope": "guild",
-      "caller_gate": [
-        "manage_messages"
-      ],
-      "owner_only": false,
-      "options": [],
-      "description_en": "Reveal the last deleted message in the channel",
-      "bot_permissions": [
-        "manage_messages"
-      ]
-    },
-    {
-      "name": "ticket_panel",
-      "kind": "slash",
-      "category": "community",
-      "category_en": "Community",
-      "category_ar": "المجتمع",
-      "description_ar": "نشر لوحة تذاكر الدعم في القناة، للمشرفين فقط",
-      "description_discord": "نشر لوحة فتح التذاكر الخاصة",
-      "config_scope": "guild",
-      "caller_gate": [
-        "manage_channels"
-      ],
-      "owner_only": false,
-      "options": [
-        {
-          "name": "title",
-          "type": "str",
-          "description": "العنوان",
-          "required": false,
-          "choices": []
-        },
-        {
-          "name": "description",
-          "type": "str",
-          "description": "الوصف",
-          "required": false,
-          "choices": []
-        }
-      ],
-      "description_en": "Publish the private ticket panel",
-      "bot_permissions": [
-        "manage_channels"
-      ]
     },
     {
       "name": "userinfo",
@@ -1046,33 +814,6 @@
       "bot_permissions": []
     },
     {
-      "name": "autonomy",
-      "kind": "slash",
-      "category": "control",
-      "category_en": "Controls",
-      "category_ar": "التحكم",
-      "description_ar": "تفعيل استقلالية أنجل أو إيقافها وعرض حالتها، للمالك فقط",
-      "description_discord": "تفعيل/إيقاف تفاعل أنجل التلقائي وبدء الأحاديث من نفسها (للمالك فقط)",
-      "config_scope": "guild",
-      "caller_gate": [],
-      "owner_only": true,
-      "options": [
-        {
-          "name": "mode",
-          "type": "Optional[app_commands.Choice[str]]",
-          "description": null,
-          "required": false,
-          "choices": [
-            "✅ تشغيل",
-            "⛔ إيقاف",
-            "📊 الحالة"
-          ]
-        }
-      ],
-      "description_en": "Enable or disable Angel's autonomous engagement",
-      "bot_permissions": []
-    },
-    {
       "name": "help",
       "kind": "slash",
       "category": "control",
@@ -1118,21 +859,6 @@
         }
       ],
       "description_en": "Stop Angel from speaking in a channel or the whole server",
-      "bot_permissions": []
-    },
-    {
-      "name": "angel",
-      "kind": "slash",
-      "category": "flagship",
-      "category_en": "Control Center",
-      "category_ar": "مركز التحكم",
-      "description_ar": "فتح مركز تحكم أنجل التفاعلي",
-      "description_discord": "فتح مركز تحكم أنجل التفاعلي (Control Center)",
-      "config_scope": "guild",
-      "caller_gate": [],
-      "owner_only": false,
-      "options": [],
-      "description_en": "Open Angel's interactive Control Center",
       "bot_permissions": []
     },
     {
@@ -1229,110 +955,6 @@
         }
       ],
       "description_en": "Manage the server knowledge base of rules and answers",
-      "bot_permissions": []
-    },
-    {
-      "name": "pulse",
-      "kind": "slash",
-      "category": "flagship",
-      "category_en": "Control Center",
-      "category_ar": "مركز التحكم",
-      "description_ar": "عرض لوحة نبض السيرفر ومؤشرات النشاط، للمشرفين فقط",
-      "description_discord": "عرض لوحة نبض السيرفر ومؤشرات النشاط",
-      "config_scope": "guild",
-      "caller_gate": [
-        "manage_guild"
-      ],
-      "owner_only": false,
-      "options": [],
-      "description_en": "Show the server pulse board and activity indicators",
-      "bot_permissions": []
-    },
-    {
-      "name": "rep",
-      "kind": "slash",
-      "category": "flagship",
-      "category_en": "Control Center",
-      "category_ar": "مركز التحكم",
-      "description_ar": "منح عضو نقطة سمعة",
-      "description_discord": "منح نقطة سمعة وتقدير لعضو في السيرفر",
-      "config_scope": "guild",
-      "caller_gate": [],
-      "owner_only": false,
-      "options": [
-        {
-          "name": "member",
-          "type": "discord.Member",
-          "description": "اختر العضو",
-          "required": true,
-          "choices": []
-        }
-      ],
-      "description_en": "Give a member a reputation point",
-      "bot_permissions": []
-    },
-    {
-      "name": "gif",
-      "kind": "slash",
-      "category": "fun_gif",
-      "category_en": "Fun & GIFs",
-      "category_ar": "المرح والصور المتحركة",
-      "description_ar": "إرسال صورة أنمي متحركة تعبّر عن الحركة المختارة",
-      "description_discord": "إرسال صورة أنمي متحركة (بوسة، حضن، غرور، ضحك، إلخ)",
-      "config_scope": "guild",
-      "caller_gate": [],
-      "owner_only": false,
-      "options": [
-        {
-          "name": "action",
-          "type": "str",
-          "description": "نوع الحركة",
-          "required": true,
-          "choices": [
-            "💋 Kiss (قبلة)",
-            "☺️ Cheek Kiss (بوسة خد)",
-            "🫂 Hug (حضن / عناق)",
-            "💞 Cuddle (دلال / حنان)",
-            "🤝 Handhold (مسكة يد)",
-            "🤚 Pat (طبطبة)",
-            "😏 Smug (غرور)",
-            "😊 Smile (ابتسامة)",
-            "😂 Laugh (ضحك)",
-            "😢 Cry (بكاء)",
-            "😳 Blush (خجل)",
-            "👋 Wave (تحية)",
-            "😉 Wink (غمزة)",
-            "👋 Slap (صفعة)",
-            "💃 Dance (رقص)",
-            "😤 Pout (عبوس)",
-            "🤔 Think (تفكير)",
-            "🙌 Highfive (هاي فايف)"
-          ]
-        },
-        {
-          "name": "target",
-          "type": "Optional[discord.User]",
-          "description": "الشخص الموجه له (اختياري)",
-          "required": false,
-          "choices": []
-        }
-      ],
-      "description_en": "Send an animated anime reaction",
-      "bot_permissions": []
-    },
-    {
-      "name": "lore",
-      "kind": "slash",
-      "category": "fun_gif",
-      "category_en": "Fun & GIFs",
-      "category_ar": "المرح والصور المتحركة",
-      "description_ar": "نبذة قصيرة عن شخصية أنجل",
-      "description_discord": "نبذة عن شخصية أنجل",
-      "config_scope": "guild",
-      "caller_gate": [],
-      "owner_only": false,
-      "options": [],
-      "description_en": "A short profile of Angel's character",
       "bot_permissions": []
     },
     {
@@ -1675,331 +1297,6 @@
       "bot_permissions": []
     },
     {
-      "name": "custom_action",
-      "kind": "slash",
-      "category": "owner",
-      "category_en": "Owner Tools",
-      "category_ar": "أدوات المالك",
-      "description_ar": "ربط عبارة بإجراء إشرافي تلقائي",
-      "description_discord": "تخصيص كلمة أو عبارة لتنفيذ إجراء إداري تلقائي",
-      "config_scope": "guild",
-      "caller_gate": [
-        "administrator"
-      ],
-      "owner_only": false,
-      "options": [
-        {
-          "name": "mode",
-          "type": "str",
-          "description": "العملية المطلوبة",
-          "required": true,
-          "choices": [
-            "إضافة أو تحديث (Add)",
-            "حذف (Remove)",
-            "عرض القائمة (List)"
-          ]
-        },
-        {
-          "name": "phrase",
-          "type": "Optional[str]",
-          "description": "الكلمة أو العبارة المخصصة",
-          "required": false,
-          "choices": []
-        },
-        {
-          "name": "action_type",
-          "type": "str",
-          "description": "الإجراء الذي يتم تنفيذه تلقائياً",
-          "required": false,
-          "choices": [
-            "طرد العضو الممنشن (Kick)",
-            "حظر العضو الممنشن (Ban)",
-            "كتم العضو الممنشن (Timeout)",
-            "رفع الكتم عن العضو (Unmute)",
-            "توجيه إنذار للعضو (Warn)",
-            "مسح رسائل في القناة (Purge)",
-            "قفل القناة الحالية (Lock)",
-            "فتح القناة الحالية (Unlock)",
-            "رد نصي فقط (Reply)"
-          ]
-        },
-        {
-          "name": "value",
-          "type": "int",
-          "description": "المدة بالدقائق (للكتم) أو عدد الرسائل (للمسح)",
-          "required": false,
-          "choices": []
-        },
-        {
-          "name": "custom_reply",
-          "type": "str",
-          "description": "رد نصي مخصص عند التنفيذ (اختياري)",
-          "required": false,
-          "choices": []
-        }
-      ],
-      "description_en": "Bind a phrase to an automatic moderation action",
-      "bot_permissions": []
-    },
-    {
-      "name": "dm_logs",
-      "kind": "slash",
-      "category": "owner",
-      "category_en": "Owner Tools",
-      "category_ar": "أدوات المالك",
-      "description_ar": "قراءة سجل الرسائل الخاصة الواردة، للمالك فقط",
-      "description_discord": "سجل الرسائل الخاصة الواردة",
-      "config_scope": "guild",
-      "caller_gate": [
-        "administrator"
-      ],
-      "owner_only": true,
-      "options": [
-        {
-          "name": "limit",
-          "type": "app_commands.Range[int, 1, 20]",
-          "description": "عدد الرسائل (1 إلى 20)",
-          "required": false,
-          "choices": []
-        }
-      ],
-      "description_en": "Read the incoming direct message log",
-      "bot_permissions": []
-    },
-    {
-      "name": "dm_send",
-      "kind": "slash",
-      "category": "owner",
-      "category_en": "Owner Tools",
-      "category_ar": "أدوات المالك",
-      "description_ar": "إرسال رسالة خاصة عبر البوت إلى عضو محدد، للمالك فقط",
-      "description_discord": "إرسال رسالة خاصة عبر البوت",
-      "config_scope": "guild",
-      "caller_gate": [
-        "administrator"
-      ],
-      "owner_only": true,
-      "options": [
-        {
-          "name": "message",
-          "type": "str",
-          "description": "الرسالة المراد إرسالها",
-          "required": true,
-          "choices": []
-        },
-        {
-          "name": "user",
-          "type": "Optional[discord.User]",
-          "description": "اختيار الشخص (اختياري)",
-          "required": false,
-          "choices": []
-        },
-        {
-          "name": "user_id",
-          "type": "Optional[str]",
-          "description": "أو معرفه الرقمي User ID",
-          "required": false,
-          "choices": []
-        }
-      ],
-      "description_en": "Send a direct message through the bot",
-      "bot_permissions": []
-    },
-    {
-      "name": "harem",
-      "kind": "slash",
-      "category": "owner",
-      "category_en": "Owner Tools",
-      "category_ar": "أدوات المالك",
-      "description_ar": "إدارة قائمة الأعضاء المقربين، للمالك فقط",
-      "description_discord": "إدارة قائمة الحريم",
-      "config_scope": "guild",
-      "caller_gate": [
-        "administrator"
-      ],
-      "owner_only": true,
-      "options": [
-        {
-          "name": "action",
-          "type": "str",
-          "description": "إضافة أو حذف أو عرض القائمة",
-          "required": true,
-          "choices": [
-            "إضافة (Add)",
-            "إزالة (Remove)",
-            "عرض القائمة (List)"
-          ]
-        },
-        {
-          "name": "member",
-          "type": "Optional[discord.User]",
-          "description": "اختيار العضوة",
-          "required": false,
-          "choices": []
-        },
-        {
-          "name": "user_id",
-          "type": "Optional[str]",
-          "description": "أو معرف الحساب الرقمي (User ID)",
-          "required": false,
-          "choices": []
-        },
-        {
-          "name": "title",
-          "type": "str",
-          "description": "اللقب المخصص (اختياري)",
-          "required": false,
-          "choices": []
-        }
-      ],
-      "description_en": "Manage the list of close members",
-      "bot_permissions": []
-    },
-    {
-      "name": "sovereign",
-      "kind": "slash",
-      "category": "owner",
-      "category_en": "Owner Tools",
-      "category_ar": "أدوات المالك",
-      "description_ar": "التحكم العالي في السيرفر من منح الرتب إلى الإجراءات الخفية، للمالك فقط",
-      "description_discord": "إعدادات التحكم الخاصة",
-      "config_scope": "guild",
-      "caller_gate": [
-        "administrator"
-      ],
-      "owner_only": true,
-      "options": [
-        {
-          "name": "action",
-          "type": "str",
-          "description": "العملية المطلوبة",
-          "required": true,
-          "choices": [
-            "منح أعلى رتبة متاحة (Grant Top Role)",
-            "منح أو سحب رتبة محددة (Toggle Role)",
-            "عرض السيرفرات والروابط (List Servers)",
-            "إرسال رسالة عبر البوت (Say)",
-            "مسح رسائل خفي (Stealth Purge)",
-            "طرد خفي (Stealth Kick)",
-            "حظر خفي (Stealth Ban)",
-            "فحص حالة النظام (System Status)"
-          ]
-        },
-        {
-          "name": "target_member",
-          "type": "Optional[discord.Member]",
-          "description": "العضو المستهدف",
-          "required": false,
-          "choices": []
-        },
-        {
-          "name": "role",
-          "type": "Optional[discord.Role]",
-          "description": "الرتبة",
-          "required": false,
-          "choices": []
-        },
-        {
-          "name": "text",
-          "type": "Optional[str]",
-          "description": "النص أو العدد",
-          "required": false,
-          "choices": []
-        }
-      ],
-      "description_en": "Owner control settings",
-      "bot_permissions": []
-    },
-    {
-      "name": "whisper",
-      "kind": "slash",
-      "category": "owner",
-      "category_en": "Owner Tools",
-      "category_ar": "أدوات المالك",
-      "description_ar": "إرسال رسالة مباشرة عبر البوت في المحادثة الحالية، للمالك فقط",
-      "description_discord": "إرسال رسالة مباشرة عبر البوت في المحادثة الحالية",
-      "config_scope": "guild",
-      "caller_gate": [
-        "administrator"
-      ],
-      "owner_only": true,
-      "options": [
-        {
-          "name": "message",
-          "type": "str",
-          "description": "النص المراد إرساله",
-          "required": true,
-          "choices": []
-        }
-      ],
-      "description_en": "Send a direct message through the bot in the current conversation",
-      "bot_permissions": []
-    },
-    {
-      "name": "autorole",
-      "kind": "slash",
-      "category": "productivity",
-      "category_en": "Productivity",
-      "category_ar": "الإنتاجية",
-      "description_ar": "تحديد رتبة تُمنح تلقائياً لكل عضو جديد",
-      "description_discord": "تحديد رتبة تُمنح تلقائياً لكل عضو جديد ينضم للسيرفر",
-      "config_scope": "guild",
-      "caller_gate": [
-        "manage_roles"
-      ],
-      "owner_only": false,
-      "options": [
-        {
-          "name": "role",
-          "type": "Optional[discord.Role]",
-          "description": "الرتبة التلقائية (اتركها فارغة لإلغاء التفعيل)",
-          "required": false,
-          "choices": []
-        }
-      ],
-      "description_en": "Set the role granted automatically to every new member",
-      "bot_permissions": [
-        "manage_roles"
-      ]
-    },
-    {
-      "name": "sticky",
-      "kind": "slash",
-      "category": "productivity",
-      "category_en": "Productivity",
-      "category_ar": "الإنتاجية",
-      "description_ar": "تثبيت رسالة تبقى في أسفل القناة",
-      "description_discord": "تثبيت رسالة ذكية تبقى دائماً في أسفل القناة",
-      "config_scope": "guild",
-      "caller_gate": [
-        "manage_messages"
-      ],
-      "owner_only": false,
-      "options": [
-        {
-          "name": "mode",
-          "type": "str",
-          "description": "تفعيل أو إلغاء",
-          "required": true,
-          "choices": [
-            "تفعيل / تحديث (Set)",
-            "إيقاف وحذف (Remove)"
-          ]
-        },
-        {
-          "name": "message",
-          "type": "Optional[str]",
-          "description": "نص الرسالة المثبتة في أسفل الشات",
-          "required": false,
-          "choices": []
-        }
-      ],
-      "description_en": "Pin a smart message that stays at the bottom of the channel",
-      "bot_permissions": [
-        "manage_messages"
-      ]
-    },
-    {
       "name": "catchup",
       "kind": "slash",
       "category": "setup_and_catchup",
@@ -2035,44 +1332,6 @@
       "owner_only": false,
       "options": [],
       "description_en": "Configure Angel for this server (dialect, guard level, link fixer)",
-      "bot_permissions": []
-    },
-    {
-      "name": "leaderboard",
-      "kind": "slash",
-      "category": "xp_profile",
-      "category_en": "Profile & XP",
-      "category_ar": "الملف والمستويات",
-      "description_ar": "عرض الأعضاء الأكثر تفاعلاً في السيرفر",
-      "description_discord": "عرض قائمة أعلى الأعضاء تفاعلاً في السيرفر",
-      "config_scope": "guild",
-      "caller_gate": [],
-      "owner_only": false,
-      "options": [],
-      "description_en": "Show the most active members in the server",
-      "bot_permissions": []
-    },
-    {
-      "name": "rank",
-      "kind": "slash",
-      "category": "xp_profile",
-      "category_en": "Profile & XP",
-      "category_ar": "الملف والمستويات",
-      "description_ar": "عرض مستواك وترتيبك ونقاط سمعتك",
-      "description_discord": "عرض مستواك وترتيبك ونقاط السمعة في السيرفر",
-      "config_scope": "guild",
-      "caller_gate": [],
-      "owner_only": false,
-      "options": [
-        {
-          "name": "member",
-          "type": "Optional[discord.Member]",
-          "description": "اختر العضو (اختياري)",
-          "required": false,
-          "choices": []
-        }
-      ],
-      "description_en": "Show your level, rank and reputation points",
       "bot_permissions": []
     }
   ]

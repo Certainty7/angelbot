@@ -25,7 +25,7 @@
 - **ذاكرة صريحة عبر `/memory`** — العضو يثبّت ملاحظاته وينساها بنفسه، دون جمع خفي.
 - **إدارة محمية** — طرد وحظر وكتم مؤقت ومسح وإنذارات وأقفال ورتب وسجل إدارة، مع تأكيد مكتوب لمدة 60 ثانية قبل الإجراءات الحساسة.
 - **روابط الوسائط** — استخراج من TikTok وX وInstagram وReddit بتنزيلات آمنة وحذف للملفات المؤقتة.
-- **أدوات المجتمع** — الخبرة وبطاقات المستوى والسمعة والسحوبات والتذاكر والاستطلاعات والغياب والردود التلقائية والرسائل المثبتة والرتبة التلقائية، وموسيقى اختيارية (`/play` و`/skip` و`/queue` و`/playlist`).
+- **أدوات السيرفر والموسيقى** — serverinfo وuserinfo وavatar وping وأوضاع الحماية ومعرفة السيرفر والتشخيص، وموسيقى اختيارية (`/play` و`/skip` و`/queue` و`/playlist`).
 
 ## التشغيل السريع
 
@@ -63,10 +63,10 @@ python -m pytest -q && python bot.py
 
 ```bash
 sudo cp deploy/angelbot.service /etc/systemd/system/angelbot.service
-sudo cp deploy/angelbot-backup.{service,timer} deploy/angelbot-persona.{service,timer} /etc/systemd/system/
+sudo cp deploy/angelbot-backup.{service,timer} /etc/systemd/system/
 sudo install -d -o angel -g angel -m 700 /opt/angelbot/backups
 sudo systemctl daemon-reload
-sudo systemctl enable --now angelbot.service angelbot-backup.timer angelbot-persona.timer
+sudo systemctl enable --now angelbot.service angelbot-backup.timer
 ```
 
 </details>
@@ -120,7 +120,6 @@ flowchart LR
 flowchart LR
   msg(["Discord message"]) --> archive[("Archive<br/>angel/db/")]
   archive --> route{"Route"}
-  route -- "phrase trigger" --> act["Bound action<br/>angel/router/triggers.py"]
   route -- "social link" --> media["Fetch media<br/>angel/media_pipeline/"]
   route -- "addressed to Angel" --> nl{"Command?<br/>angel/router/commands.py"}
   nl -- "reversible" --> run["Execute after<br/>permission check"]

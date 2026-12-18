@@ -1,12 +1,10 @@
-"""Flagship systems: /angel, /knowledge, /pulse, /guard, /diagnostics and /rep.
+"""Flagship systems: /knowledge, /guard and /diagnostics.
 
-The control-center view, the knowledge board, the pulse dashboard, the guard switch, the
-diagnostics report and the reputation cooldown.
+The knowledge board, the guard switch and the diagnostics report.
 """
 import math
 import os
 import shutil
-import time
 from datetime import datetime, timezone
 from typing import Optional
 
@@ -14,39 +12,14 @@ import discord
 from discord import app_commands
 from discord.ext import commands
 
-from angel.config import FFMPEG_EXE, has_perm_or_mistress, is_mistress, is_server_staff, logger
-from angel.dashboard import build_server_pulse_embed
-from angel.ui import AngelControlCenterView
+from angel.config import FFMPEG_EXE, has_perm_or_mistress, is_mistress, logger
 
 
 class Flagship(commands.Cog):
-  """`/angel`, `/knowledge`, `/pulse`, `/guard`, `/diagnostics`, `/rep`."""
+  """`/knowledge`, `/guard`, `/diagnostics`."""
 
   def __init__(self, bot) -> None:
     self.bot = bot
-
-  @app_commands.command(name="angel", description="فتح مركز تحكم أنجل التفاعلي (Control Center)")
-  @app_commands.allowed_installs(guilds=True, users=True)
-  @app_commands.allowed_contexts(guilds=True, dms=True, private_channels=True)
-  async def angel_control_center_cmd(self, interaction: discord.Interaction):
-    mistress = is_mistress(interaction.user)
-    staff = is_server_staff(interaction.user, interaction.guild)
-    harem_title = self.bot.get_harem_title(interaction.user.id)
-
-    role_badge = "👑 المالكة" if mistress else ("💖 الحريم" if harem_title else ("🛡️ مشرف" if staff else "👤 عضو"))
-    embed = discord.Embed(
-        title="🪽 مركز تحكم أنجل (Angel Control Center)",
-        description=(
-            f"مرحباً {interaction.user.mention} ({role_badge})، يمكنكِ التحكم في إعداداتكِ، ذاكرتكِ، الصوتيات، والسيرفر مباشرة من الأزرار بالأسفل:"
-        ),
-        color=0xD4AF37 if (mistress or harem_title) else 0x2B2D31,
-    )
-    await interaction.response.send_message(
-        embed=embed,
-        view=AngelControlCenterView(self.bot, interaction.user, interaction.guild),
-        ephemeral=True,
-    )
-
 
   @app_commands.command(name="knowledge", description="إدارة قاعدة معرفة السيرفر (القوانين، الأسئلة الشائعة، الأدلة)")
   @app_commands.default_permissions(manage_guild=True)
@@ -111,15 +84,6 @@ class Flagship(commands.Cog):
       await interaction.response.send_message("✅ تم الحذف." if ok else "⚠️ لم أجد قاعدة بهذا الرقم.", ephemeral=True)
 
 
-  @app_commands.command(name="pulse", description="عرض لوحة نبض السيرفر ومؤشرات النشاط")
-  @app_commands.default_permissions(manage_guild=True)
-  @app_commands.guild_only()
-  @has_perm_or_mistress(manage_guild=True)
-  async def pulse_cmd(self, interaction: discord.Interaction):
-    embed = await build_server_pulse_embed(self.bot, interaction.guild)
-    await interaction.response.send_message(embed=embed, ephemeral=True)
-
-
   @app_commands.command(name="guard", description="إدارة نظام الحماية الذكية ومكافحة السبام (Angel Guard)")
   @app_commands.default_permissions(manage_guild=True)
   @app_commands.guild_only()
@@ -178,26 +142,6 @@ class Flagship(commands.Cog):
     embed.add_field(name="🛠️ حالة المجدول", value=(self.bot.quota.last_scheduler_error or "✅ يعمل بدون أخطاء")[:1024], inline=True)
     embed.add_field(name="📊 إحصاءات المحركات وزمن الاستجابة", value="\n".join(lat_lines)[:1024], inline=False)
     await interaction.followup.send(embed=embed, ephemeral=True)
-
-
-  @app_commands.command(name="rep", description="منح نقطة سمعة وتقدير لعضو في السيرفر")
-  @app_commands.guild_only()
-  @app_commands.describe(member="اختر العضو")
-  async def rep_cmd(self, interaction: discord.Interaction, member: discord.Member):
-    if member.id == interaction.user.id or member.bot:
-      await interaction.response.send_message("⚠️ لا يمكنك منح نقاط سمعة لنفسك أو لبوت.", ephemeral=True)
-      return
-    now_m = time.monotonic()
-    rep_key = (interaction.guild.id, interaction.user.id)
-    last_rep = self.bot.rep_cooldowns.get(rep_key)
-    if last_rep is not None and now_m - last_rep < 3600 and not is_mistress(interaction.user):
-      rem_m = int((3600 - (now_m - last_rep)) // 60) + 1
-      await interaction.response.send_message(f"⏳ يمكنك منح نقطة سمعة جديدة بعد **{rem_m} دقيقة**.", ephemeral=True)
-      return
-    new_rep = await self.bot.db.add_rep(interaction.guild.id, member.id)
-    self.bot.rep_cooldowns[rep_key] = now_m
-    await interaction.response.send_message(f"🌟 منح {interaction.user.mention} نقطة سمعة إلى {member.mention}! (إجمالي السمعة: **`+{new_rep}`**)")
-
 
 
 def install(bot) -> None:

@@ -77,8 +77,8 @@ export const pages: PageDef[] = [
           {
             title: { ar: 'أدوات مجتمع', en: 'Community tools' },
             body: {
-              ar: 'نقاط الخبرة (`XP`) والرتب والسمعة والسحوبات والتذاكر والاستطلاعات و`AFK` و`snipe` والردود التلقائية والرسائل المثبتة والرتب التلقائية.',
-              en: '`XP`, ranks, reputation, giveaways, tickets, polls, `AFK`, `snipe`, auto-replies, sticky messages and `autorole`.',
+              ar: 'أدوات السيرفر الخفيفة: `/serverinfo` و`/userinfo` و`/avatar` و`/ping`، مع أوضاع الحماية ومعرفة السيرفر والتشخيص.',
+              en: 'Light server utilities: `/serverinfo`, `/userinfo`, `/avatar` and `/ping`, alongside guard modes, server knowledge and diagnostics.',
             },
           },
           {
@@ -107,13 +107,6 @@ export const pages: PageDef[] = [
             body: {
               ar: 'الرخصة `MIT`، والنشر عبر `Docker` أو `Windows` أو `systemd` موثّق في المستودع؛ ويمكنك قراءة الكود كاملاً قبل إضافة البوت.',
               en: 'The license is `MIT`, and Docker, Windows and systemd deployment are documented in the repository; you can read the whole source before adding the bot.',
-            },
-          },
-          {
-            title: { ar: 'استقلالية اختيارية', en: 'Optional autonomy' },
-            body: {
-              ar: 'رسائل يبدأها البوت، مع ساعات هادئة، وحدود ساعية ويومية، وحد أدنى لعدد المتحدثين، وفاصل لكل قناة، وكلها تُضبط من البيئة لا من الكود.',
-              en: 'Bot-initiated messages with quiet hours, hourly and daily limits, a minimum number of speakers and a per-channel gap, all set from the environment rather than the code.',
             },
           },
           {
@@ -354,10 +347,10 @@ export const pages: PageDef[] = [
             },
           },
           {
-            title: { ar: 'الرسائل الخاصة معلَنة', en: 'Direct messages are disclosed' },
+            title: { ar: 'الرسائل الخاصة تبقى خاصة', en: 'Direct messages stay private' },
             body: {
-              ar: 'تُسجَّل الرسائل الخاصة لأجل المالك: اسم المرسل والنص وروابط المرفقات ورد أنجل في جدول `dm_logs`، وتُحوَّل الرسالة إلى خاص المالك. ينبغي إخبار الأعضاء بذلك قبل مراسلة البوت.',
-              en: 'Direct messages are logged for the owner (sender name, text, attachment links and Angel’s reply, in the `dm_logs` table) and forwarded to the owner’s DMs. Members should be told before messaging the bot.',
+              ar: 'الرسائل الخاصة المرسلة لأنجل تُستخدم فقط في نافذة المحادثة الدوارة للعضو، ولا تُحوَّل إلى خاص المالك ولا تُكتَب في سجل خاص.',
+              en: 'Direct messages sent to Angel are used only for the member’s rolling conversation window; they are not forwarded to the owner or written to a DM log.',
             },
           },
           {
@@ -370,8 +363,8 @@ export const pages: PageDef[] = [
           {
             title: { ar: 'حماية تلقائية عند حذف البيانات', en: 'Opt-out fails closed' },
             body: {
-              ar: 'من يستخدم `/data delete` يبقى منسحبًا. أي خطأ في قراءة التفضيل يُعامل كانسحاب، فلا تُسجَّل رسالته ولا تظهر في `snipe` أو سجل الإدارة أو سياق المحادثة أو أهداف الاستقلالية.',
-              en: 'Anyone who runs `/data delete` stays opted out. Any failure while reading the preference is treated as opted out, so their message is not logged and does not reach `snipe`, the modlog, ambient context or autonomy targets.',
+              ar: 'من يستخدم `/data delete` يبقى منسحبًا. أي خطأ في قراءة التفضيل يُعامل كانسحاب، فلا تُسجَّل رسالته ولا تظهر في سجل الإدارة أو سياق المحادثة.',
+              en: 'Anyone who runs `/data delete` stays opted out. Any failure while reading the preference is treated as opted out, so their message is not logged and does not reach the modlog or ambient context.',
             },
           },
           {

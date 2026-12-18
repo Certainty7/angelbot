@@ -1,20 +1,14 @@
-"""Reliability fixes: voice auto-advance race, rolling-context cap, /rank XP, metrics import."""
+"""Reliability fixes: voice auto-advance race, rolling-context cap, metrics import."""
 
 import asyncio
-import math
 import os
 import tempfile
 import unittest
-from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock, patch
 
 from angel.client import AngelDiscordBot
 from angel.db import BotDatabase
-from angel.db.community import xp_for_next_level
 from angel.voice_engine import MusicEngine, Track
-
-REPO = Path(__file__).resolve().parent.parent
-
 
 def _guild():
     guild = MagicMock()
@@ -173,27 +167,6 @@ class SummarizeWarningTest(unittest.TestCase):
             logs.output,
         )
 
-
-class XpNextLevelTest(unittest.TestCase):
-    def test_level_one_needs_100_xp_not_400(self):
-        self.assertEqual(xp_for_next_level(1), 100)
-        self.assertEqual(xp_for_next_level(2), 400)
-        self.assertEqual(xp_for_next_level(3), 900)
-        self.assertEqual(xp_for_next_level(10), 10000)
-
-    def test_helper_inverts_the_level_formula(self):
-        for lvl in range(1, 9):
-            xp = xp_for_next_level(lvl)
-            self.assertEqual(int(0.1 * math.sqrt(xp)) + 1, lvl + 1)
-            self.assertEqual(int(0.1 * math.sqrt(xp - 1)) + 1, lvl)
-
-    def test_rank_surfaces_use_the_shared_helper(self):
-        xp_profile = (REPO / "cogs" / "xp_profile.py").read_text(encoding="utf-8")
-        router = (REPO / "angel" / "router" / "commands.py").read_text(encoding="utf-8")
-        self.assertIn("xp_for_next_level(lvl)", xp_profile)
-        self.assertIn("xp_for_next_level(lvl)", router)
-        self.assertNotIn("((lvl + 1) / 0.1)", xp_profile)
-        self.assertNotIn("((lvl) / 0.1)", router)
 
 
 if __name__ == "__main__":

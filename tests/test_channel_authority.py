@@ -302,8 +302,6 @@ class _ChannelAuthorityBase(unittest.TestCase):
 
     def _bot(self):
         bot = _bot()
-        bot.db.set_sticky = AsyncMock()
-        bot.db.remove_sticky = AsyncMock()
         bot.stickies_cache = {}
         bot.db.get_action_triggers = AsyncMock(return_value={})
         bot.db.increment_trigger_usage = AsyncMock()
@@ -383,14 +381,6 @@ class NlMessageChannelManageTest(_ChannelAuthorityBase):
                 ):
                     handled = await nl_router.try_execute_natural_command(bot, message, content)
                 return handled, sent
-
-            # sticky add
-            await _route("انجل ثبتي رسالة ثابتة: مرحبا")
-            invocation.send.assert_not_called()
-
-            # sticky remove
-            await _route("انجل شيلي الرسالة المثبتة بالشات")
-            bot.db.remove_sticky.assert_not_called()
 
             # delete referenced message
             handled, _ = await _route(
@@ -529,59 +519,6 @@ class NlClearWarningsRecheckTest(_ChannelAuthorityBase):
 
         bot = asyncio.run(_go())
         bot.db.clear_warnings.assert_not_called()
-
-
-class TriggerPurgeAuthorityTest(_ChannelAuthorityBase):
-    def _setup(self):
-        author = _member(AUTHOR_ID, position=20, manage_messages=True)
-        invocation = self._channel(77, None, author_messages=True)
-        guild = self._guild([invocation])
-        bot = self._bot()
-        bot.action_triggers_cache[guild.id] = {
-            "مسح": {"phrase": "مسح", "action_type": "purge", "param_value": 5, "custom_reply": ""}
-        }
-        return author, invocation, guild, bot
-
-    def test_trigger_purge_queue_respects_channel_overwrite(self):
-        async def _go():
-            author, invocation, guild, bot = self._setup()
-            invocation.permissions_for = MagicMock(
-                side_effect=lambda member: (
-                    discord.Permissions.none() if member.id == AUTHOR_ID else discord.Permissions.all()
-                )
-            )
-            message = _message(author, invocation, "مسح")
-            with mock.patch.object(nl_router, "safe_reply", AsyncMock()), \
-                 mock.patch.object(nl_router, "check_staff_action_permission", return_value=True):
-                handled = await nl_router.try_execute_custom_action_trigger(bot, message)
-            return handled, bot, invocation
-
-        handled, bot, invocation = asyncio.run(_go())
-        self.assertTrue(handled)
-        self.assertEqual(bot.pending_confirm, {})
-        invocation.purge.assert_not_called()
-
-    def test_trigger_purge_confirm_respects_channel_overwrite(self):
-        async def _go():
-            author, invocation, guild, bot = self._setup()
-            message = _message(author, invocation, "مسح")
-            with mock.patch.object(nl_router, "safe_reply", AsyncMock()), \
-                 mock.patch.object(nl_router, "check_staff_action_permission", return_value=True):
-                await nl_router.try_execute_custom_action_trigger(bot, message)
-            self.assertEqual(len(bot.pending_confirm), 1)
-            invocation.permissions_for = MagicMock(
-                side_effect=lambda member: (
-                    discord.Permissions.none() if member.id == AUTHOR_ID else discord.Permissions.all()
-                )
-            )
-            confirm = _message(author, invocation, "تأكيد")
-            with mock.patch.object(nl_router, "safe_reply", AsyncMock()), \
-                 mock.patch.object(nl_router, "check_staff_action_permission", return_value=True):
-                await nl_router.try_execute_natural_command(bot, confirm, "تأكيد")
-            return invocation
-
-        invocation = asyncio.run(_go())
-        invocation.purge.assert_not_called()
 
 
 class SlashPurgeChannelOverwriteTest(_ChannelAuthorityBase):

@@ -5,7 +5,6 @@ import sys
 from typing import Any
 
 from angel.config import (
-    SOVEREIGN_TOOLS_ENABLED,
     can_manage_channel,
     check_staff_action_permission,
     get_or_fetch_member,
@@ -14,8 +13,6 @@ from angel.config import (
 from angel.persona import normalize_arabic_text
 
 _UNSET = object()
-
-SOVEREIGN_DISABLED_MSG = "🔒 هذه الأداة معطّلة افتراضياً. فعّليها بـ `ENABLE_SOVEREIGN_TOOLS=1` في `.env`."
 
 
 def facade_attr(name: str, default: Any) -> Any:
@@ -42,11 +39,6 @@ def check_staff_action_permission_proxy(actor, guild, action_name: str) -> bool:
     """Verify staff action permission via `angel.nl_router` when patched."""
     fn = facade_attr("check_staff_action_permission", check_staff_action_permission)
     return fn(actor, guild, action_name)
-
-
-def sovereign_tools_enabled() -> bool:
-    """Return whether sovereign owner tools are enabled on the active facade/config."""
-    return bool(facade_attr("SOVEREIGN_TOOLS_ENABLED", SOVEREIGN_TOOLS_ENABLED))
 
 
 async def apply_default_channel_overwrite(

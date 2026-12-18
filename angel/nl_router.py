@@ -11,7 +11,6 @@ import discord
 
 # Patchable facade bindings read dynamically by `angel.router.common.facade_attr`.
 from angel.config import (  # noqa: F401
-    SOVEREIGN_TOOLS_ENABLED,
     check_staff_action_permission,
     get_or_fetch_member,
     safe_reply,
@@ -38,7 +37,6 @@ from angel.router import (  # noqa: F401
     resolve_natural_role,
     resolve_natural_target_member as _resolve_natural_target_member,
     resolve_natural_text_channel,
-    try_execute_custom_action_trigger as _try_execute_custom_action_trigger,
     try_execute_natural_command as _try_execute_natural_command,
 )
 
@@ -69,11 +67,6 @@ async def execute_ai_inferred_action(
     )
 
 
-async def try_execute_custom_action_trigger(bot, message: discord.Message) -> bool:
-    """Match and run custom server action triggers configured for this guild."""
-    return await _try_execute_custom_action_trigger(bot, message)
-
-
 async def try_execute_natural_command(
     bot, message: discord.Message, clean_text: str, _depth: int = 0
 ) -> bool:
@@ -82,7 +75,6 @@ async def try_execute_natural_command(
 
 
 __all__ = [
-    "SOVEREIGN_TOOLS_ENABLED",
     "_ActionBlocked",
     "_CANCEL_WORDS",
     "_CHANNEL_TARGETED",
@@ -107,6 +99,5 @@ __all__ = [
     "resolve_natural_target_member",
     "resolve_natural_text_channel",
     "safe_reply",
-    "try_execute_custom_action_trigger",
     "try_execute_natural_command",
 ]

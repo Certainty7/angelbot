@@ -9,7 +9,7 @@ from typing import Dict, Optional, Tuple
 from datetime import datetime, timezone
 from collections import defaultdict, deque
 from .cache import BoundedDict
-from .config import GLOBAL_MAX_RPM, HAREM_COOLDOWN_SECONDS, HAREM_DAILY_LIMIT, MORTAL_COOLDOWN_SECONDS, MORTAL_DAILY_LIMIT, is_mistress, logger
+from .config import GLOBAL_MAX_RPM, MORTAL_COOLDOWN_SECONDS, MORTAL_DAILY_LIMIT, is_mistress, logger
 
 # 2. Smart Quota & Diagnostics Tracker
 class QuotaGuard:
@@ -34,7 +34,7 @@ class QuotaGuard:
       self.user_last_call.clear()
 
   def check_user_allowed(
-      self, user: discord.abc.User, is_harem: bool = False, dry_run: bool = False
+      self, user: discord.abc.User, dry_run: bool = False
   ) -> Tuple[bool, Optional[str]]:
     self._roll_day_if_needed()
     if is_mistress(user):
@@ -44,17 +44,12 @@ class QuotaGuard:
     last = self.user_last_call.get(user.id)
     elapsed = now - last if last is not None else None
 
-    cooldown = HAREM_COOLDOWN_SECONDS if is_harem else MORTAL_COOLDOWN_SECONDS
-    daily_cap = HAREM_DAILY_LIMIT if is_harem else MORTAL_DAILY_LIMIT
-
-    if elapsed is not None and elapsed < cooldown:
-      wait_s = math.ceil(cooldown - elapsed)
-      if is_harem:
-        return False, f"💖 تمهلي **{wait_s} ثانية** فقط يا جميلة."
+    if elapsed is not None and elapsed < MORTAL_COOLDOWN_SECONDS:
+      wait_s = math.ceil(MORTAL_COOLDOWN_SECONDS - elapsed)
       return False, f"⚡ انتظر **{wait_s} ثانية** قبل إرسال رسالة أخرى."
 
     used_today = self.user_daily_counts.get(user.id, 0)
-    if used_today >= daily_cap:
+    if used_today >= MORTAL_DAILY_LIMIT:
       return False, "⚡ انتهت حصتك اليومية من الرسائل."
 
     if not dry_run:
@@ -94,7 +89,6 @@ async def admit_ai_request(
     user,
     *,
     guild=None,
-    is_harem: bool = False,
     dry_run: bool = False,
     check_user: bool = True,
     consume_guild: bool = True,
@@ -107,7 +101,7 @@ async def admit_ai_request(
     fails, and only then. Owners/mistresses are exempt from the guild cap.
     """
     if check_user and user is not None:
-        kwargs = {"is_harem": is_harem}
+        kwargs = {}
         if dry_run:
             kwargs["dry_run"] = True
         allowed, deny_reason = bot.quota.check_user_allowed(user, **kwargs)

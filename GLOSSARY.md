@@ -21,7 +21,7 @@ Short-term conversation window (`messages` and `user_summaries`) partitioned by 
 _Avoid_: Global context, user history
 
 **Opt-Out Tombstone**:
-A persistent `opt_out = 1` flag retained on an emptied `user_preferences` row after `/data delete` so background tasks, XP awards, AFK writes, and archiving refuse new writes at the SQL layer.
+A persistent `opt_out = 1` flag retained on an emptied `user_preferences` row after `/data delete` so background tasks and archiving refuse new writes at the SQL layer.
 _Avoid_: Hard delete, block flag
 
 **Safe Resolver**:
@@ -39,14 +39,6 @@ _Avoid_: Smoke test, health script
 **Command Census**:
 Runtime verification comparing the live Discord application command tree (registered slash commands and context menus plus lazy music commands) against documentation and authorization policies.
 _Avoid_: Command count, manifest check
-
-**Sovereign Tools**:
-Owner-exclusive administrative operations (such as bot DM sends and cross-server inspection) disabled by default behind an explicit configuration toggle and runtime **MISTRESS / Owner ID** gate.
-_Avoid_: Admin commands, superuser mode
-
-**Harem Gate**:
-Allow-list permission check restricting romantic persona responses and GIF categories exclusively to owner-curated members while keeping public channels strictly platonic.
-_Avoid_: Romance toggle, allowlist
 
 **Catalog Generator**:
 Build-time Python AST inspector that parses command registration, invite permission masks, and bilingual release notes into deterministic JSON artifacts consumed by the static Astro site.

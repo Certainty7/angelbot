@@ -97,7 +97,7 @@ test.describe('command explorer', () => {
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('/ban');
 
     // Owner-only commands are marked from the catalogue, not from a static list.
-    await page.locator('[data-cat="owner"]').click();
+    await page.locator('[data-cat="__owner__"]').click();
     await expect(page.locator('[data-command]:visible .badge--owner').first()).toBeVisible();
 
     expect(errors).toEqual([]);
@@ -136,9 +136,9 @@ test.describe('owner tools section', () => {
   test('searching an owner command opens the group so the hit is visible', async ({ page }) => {
     await open(page, '/ar/commands/');
     const group = page.locator('[data-owner-group]');
-    await page.locator('[data-command-search]').fill('sovereign');
+    await page.locator('[data-command-search]').fill('silence');
     await expect(group).toHaveAttribute('open', '');
-    await expect(group.locator('[data-command]:visible code.cmd__name', { hasText: /^\/sovereign$/ })).toBeVisible();
+    await expect(group.locator('[data-command]:visible code.cmd__name', { hasText: /^\/silence$/ })).toBeVisible();
 
     await page.locator('[data-command-search]').fill('');
     await expect(group).not.toHaveAttribute('open', '');

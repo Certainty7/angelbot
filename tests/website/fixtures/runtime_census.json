@@ -1,9 +1,9 @@
 {
-  "note": "Captured by tools/website-data-generator/capture_census.py from the real command tree (no gateway, no database) on 2026-12-14. Eager tree only: the music cog is loaded lazily.",
-  "source_commit": "4c40a47",
+  "note": "Captured by tools/website-data-generator/capture_census.py from the real command tree (no gateway, no database) on 2026-12-18. Eager tree only: the music cog is loaded lazily.",
+  "source_commit": "63e7886",
   "discord_py": "2.7.1",
-  "global_commands": 67,
-  "slash": 64,
+  "global_commands": 44,
+  "slash": 41,
   "context_menu": 3,
   "commands": [
     {
@@ -31,24 +31,6 @@
       ]
     },
     {
-      "name": "afk",
-      "description": "تفعيل وضع الغياب التلقائي (AFK)",
-      "module": "cogs.community",
-      "type": "Command",
-      "default_permissions": [],
-      "options": [
-        "reason"
-      ]
-    },
-    {
-      "name": "angel",
-      "description": "فتح مركز تحكم أنجل التفاعلي (Control Center)",
-      "module": "cogs.flagship",
-      "type": "Command",
-      "default_permissions": [],
-      "options": []
-    },
-    {
       "name": "announce",
       "description": "نشر إعلان منسق في قناة",
       "module": "cogs.admin",
@@ -61,42 +43,6 @@
         "title",
         "message",
         "ping_everyone"
-      ]
-    },
-    {
-      "name": "auto_reply",
-      "description": "إدارة الردود التلقائية النصية في السيرفر",
-      "module": "cogs.community",
-      "type": "Command",
-      "default_permissions": [
-        "manage_guild"
-      ],
-      "options": [
-        "action",
-        "trigger",
-        "response"
-      ]
-    },
-    {
-      "name": "autonomy",
-      "description": "تفعيل/إيقاف تفاعل أنجل التلقائي وبدء الأحاديث من نفسها (للمالك فقط)",
-      "module": "cogs.control",
-      "type": "Command",
-      "default_permissions": [],
-      "options": [
-        "mode"
-      ]
-    },
-    {
-      "name": "autorole",
-      "description": "تحديد رتبة تُمنح تلقائياً لكل عضو جديد ينضم للسيرفر",
-      "module": "cogs.productivity",
-      "type": "Command",
-      "default_permissions": [
-        "manage_roles"
-      ],
-      "options": [
-        "role"
       ]
     },
     {
@@ -185,22 +131,6 @@
       ]
     },
     {
-      "name": "custom_action",
-      "description": "تخصيص كلمة أو عبارة لتنفيذ إجراء إداري تلقائي",
-      "module": "cogs.owner",
-      "type": "Command",
-      "default_permissions": [
-        "administrator"
-      ],
-      "options": [
-        "mode",
-        "phrase",
-        "action_type",
-        "value",
-        "custom_reply"
-      ]
-    },
-    {
       "name": "data",
       "description": "بياناتك عند أنجل: اعرض ما يُخزَّن عنك أو احذفه بالكامل",
       "module": "cogs.memory_rules",
@@ -222,42 +152,6 @@
       "options": []
     },
     {
-      "name": "dm_logs",
-      "description": "سجل الرسائل الخاصة الواردة",
-      "module": "cogs.owner",
-      "type": "Command",
-      "default_permissions": [
-        "administrator"
-      ],
-      "options": [
-        "limit"
-      ]
-    },
-    {
-      "name": "dm_send",
-      "description": "إرسال رسالة خاصة عبر البوت",
-      "module": "cogs.owner",
-      "type": "Command",
-      "default_permissions": [
-        "administrator"
-      ],
-      "options": [
-        "message",
-        "user",
-        "user_id"
-      ]
-    },
-    {
-      "name": "editsnipe",
-      "description": "كشف آخر رسالة تم تعديلها في القناة",
-      "module": "cogs.community",
-      "type": "Command",
-      "default_permissions": [
-        "manage_messages"
-      ],
-      "options": []
-    },
-    {
       "name": "fix",
       "description": "عرض فيديو أو ألبوم صور TikTok أو Instagram أو X أو Reddit مباشرة في المحادثة",
       "module": "cogs.media_tools",
@@ -265,31 +159,6 @@
       "default_permissions": [],
       "options": [
         "url"
-      ]
-    },
-    {
-      "name": "gif",
-      "description": "إرسال صورة أنمي متحركة (بوسة، حضن، غرور، ضحك، إلخ)",
-      "module": "cogs.fun_gif",
-      "type": "Command",
-      "default_permissions": [],
-      "options": [
-        "action",
-        "target"
-      ]
-    },
-    {
-      "name": "giveaway",
-      "description": "بدء سحب تفاعلي في القناة",
-      "module": "cogs.community",
-      "type": "Command",
-      "default_permissions": [
-        "manage_guild"
-      ],
-      "options": [
-        "minutes",
-        "winners",
-        "prize"
       ]
     },
     {
@@ -302,21 +171,6 @@
       ],
       "options": [
         "mode"
-      ]
-    },
-    {
-      "name": "harem",
-      "description": "إدارة قائمة الحريم",
-      "module": "cogs.owner",
-      "type": "Command",
-      "default_permissions": [
-        "administrator"
-      ],
-      "options": [
-        "action",
-        "member",
-        "user_id",
-        "title"
       ]
     },
     {
@@ -367,14 +221,6 @@
       ]
     },
     {
-      "name": "leaderboard",
-      "description": "عرض قائمة أعلى الأعضاء تفاعلاً في السيرفر",
-      "module": "cogs.xp_profile",
-      "type": "Command",
-      "default_permissions": [],
-      "options": []
-    },
-    {
       "name": "lock",
       "description": "قفل القناة",
       "module": "cogs.admin",
@@ -386,14 +232,6 @@
         "channel",
         "reason"
       ]
-    },
-    {
-      "name": "lore",
-      "description": "نبذة عن شخصية أنجل",
-      "module": "cogs.fun_gif",
-      "type": "Command",
-      "default_permissions": [],
-      "options": []
     },
     {
       "name": "memory",
@@ -427,30 +265,6 @@
       "options": []
     },
     {
-      "name": "poll",
-      "description": "إنشاء تصويت في القناة",
-      "module": "cogs.community",
-      "type": "Command",
-      "default_permissions": [],
-      "options": [
-        "question",
-        "option1",
-        "option2",
-        "option3",
-        "option4"
-      ]
-    },
-    {
-      "name": "pulse",
-      "description": "عرض لوحة نبض السيرفر ومؤشرات النشاط",
-      "module": "cogs.flagship",
-      "type": "Command",
-      "default_permissions": [
-        "manage_guild"
-      ],
-      "options": []
-    },
-    {
       "name": "purge",
       "description": "مسح عدد من الرسائل في القناة",
       "module": "cogs.admin",
@@ -460,16 +274,6 @@
       ],
       "options": [
         "amount",
-        "member"
-      ]
-    },
-    {
-      "name": "rank",
-      "description": "عرض مستواك وترتيبك ونقاط السمعة في السيرفر",
-      "module": "cogs.xp_profile",
-      "type": "Command",
-      "default_permissions": [],
-      "options": [
         "member"
       ]
     },
@@ -484,16 +288,6 @@
       "options": [
         "member",
         "role"
-      ]
-    },
-    {
-      "name": "rep",
-      "description": "منح نقطة سمعة وتقدير لعضو في السيرفر",
-      "module": "cogs.flagship",
-      "type": "Command",
-      "default_permissions": [],
-      "options": [
-        "member"
       ]
     },
     {
@@ -559,44 +353,6 @@
       ]
     },
     {
-      "name": "snipe",
-      "description": "كشف آخر رسالة حُذفت في القناة",
-      "module": "cogs.community",
-      "type": "Command",
-      "default_permissions": [
-        "manage_messages"
-      ],
-      "options": []
-    },
-    {
-      "name": "sovereign",
-      "description": "إعدادات التحكم الخاصة",
-      "module": "cogs.owner",
-      "type": "Command",
-      "default_permissions": [
-        "administrator"
-      ],
-      "options": [
-        "action",
-        "target_member",
-        "role",
-        "text"
-      ]
-    },
-    {
-      "name": "sticky",
-      "description": "تثبيت رسالة ذكية تبقى دائماً في أسفل القناة",
-      "module": "cogs.productivity",
-      "type": "Command",
-      "default_permissions": [
-        "manage_messages"
-      ],
-      "options": [
-        "mode",
-        "message"
-      ]
-    },
-    {
       "name": "summarize_channel",
       "description": "قراءة وتلخيص محادثات القناة بدقة (حتى 200 رسالة)",
       "module": "cogs.ai_chat",
@@ -616,19 +372,6 @@
         "administrator"
       ],
       "options": []
-    },
-    {
-      "name": "ticket_panel",
-      "description": "نشر لوحة فتح التذاكر الخاصة",
-      "module": "cogs.community",
-      "type": "Command",
-      "default_permissions": [
-        "manage_channels"
-      ],
-      "options": [
-        "title",
-        "description"
-      ]
     },
     {
       "name": "timeout",
@@ -725,18 +468,6 @@
       ],
       "options": [
         "member"
-      ]
-    },
-    {
-      "name": "whisper",
-      "description": "إرسال رسالة مباشرة عبر البوت في المحادثة الحالية",
-      "module": "cogs.owner",
-      "type": "Command",
-      "default_permissions": [
-        "administrator"
-      ],
-      "options": [
-        "message"
       ]
     },
     {

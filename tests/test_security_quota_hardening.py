@@ -16,7 +16,6 @@ from angel.quota import admit_ai_request, refund_guild_quota
 from angel.router import commands
 from angel.router.guards import _CONFIRM_REQUIRED, _EXEC_INTENT_GUARDS
 from cogs.ai_chat import AiChat
-from cogs.community import Community
 from cogs.memory_rules import MemoryRules
 
 
@@ -172,7 +171,6 @@ def _conversation_bot(db, ai_effect):
       generate_image_bytes=AsyncMock(return_value=(None, None)),
   )
   bot.settings = {}
-  bot.harem_cache = {}
   bot.guild_dialects = {}
   bot.angel_last_spoke = {}
   bot.recent_channel_msgs = {}
@@ -180,10 +178,9 @@ def _conversation_bot(db, ai_effect):
   bot._bg_tasks = set()
   bot._connection = SimpleNamespace(user=SimpleNamespace(id=999))
   bot.quota = SimpleNamespace(
-      check_user_allowed=lambda user, is_harem=False, dry_run=False: (True, None)
+      check_user_allowed=lambda user, dry_run=False: (True, None)
   )
   bot.user_locks = WeakLockMap()
-  bot.forward_dm_to_mistress = AsyncMock()
   return bot
 
 
@@ -193,8 +190,7 @@ def test_s2_main_conversation_consumes_guild_quota_and_refunds_on_provider_failu
 
   ok_db = _ConvDB()
   bot = _conversation_bot(ok_db, lambda **_: "hi")
-  with patch("angel.client.archive.lookup", AsyncMock(return_value=None)), \
-       patch("angel.client.persona_notes.current", AsyncMock(return_value=None)):
+  with patch("angel.client.archive.lookup", AsyncMock(return_value=None)):
     turn = asyncio.run(bot.handle_conversation(user, "hello", guild=guild))
   ok_db.consume_guild_ai_quota.assert_awaited_once_with(5)
   assert turn.guild_quota_charged is True
@@ -202,8 +198,7 @@ def test_s2_main_conversation_consumes_guild_quota_and_refunds_on_provider_failu
 
   bad_db = _ConvDB()
   bot2 = _conversation_bot(bad_db, RuntimeError("provider down"))
-  with patch("angel.client.archive.lookup", AsyncMock(return_value=None)), \
-       patch("angel.client.persona_notes.current", AsyncMock(return_value=None)):
+  with patch("angel.client.archive.lookup", AsyncMock(return_value=None)):
     with pytest.raises(RuntimeError):
       asyncio.run(bot2.handle_conversation(user, "hello", guild=guild))
   bad_db.consume_guild_ai_quota.assert_awaited_once_with(5)
@@ -230,7 +225,6 @@ def test_s2_rules_checks_guild_quota_and_refunds_on_answer_failure():
   interaction.response.send_message = AsyncMock()
   interaction.followup.send = AsyncMock()
   bot = _quota_bot()
-  bot.get_harem_title = MagicMock(return_value=None)
   bot.db.rules_corpus_exists = AsyncMock(return_value=True)
   cog = MemoryRules(bot)
   failing = AsyncMock(side_effect=RuntimeError("rules down"))
@@ -250,7 +244,6 @@ def test_s2_imagine_checks_guild_quota_and_refunds_on_failure():
   interaction.followup.send = AsyncMock()
 
   exhausted = _quota_bot(consume=(False, 40))
-  exhausted.get_harem_title = MagicMock(return_value=None)
   exhausted.ai = MagicMock()
   exhausted.ai.generate_image_bytes = AsyncMock(return_value=(b"png", "p"))
   with patch("cogs.ai_chat.is_mistress", return_value=False):
@@ -258,7 +251,6 @@ def test_s2_imagine_checks_guild_quota_and_refunds_on_failure():
   exhausted.ai.generate_image_bytes.assert_not_awaited()
 
   failing = _quota_bot()
-  failing.get_harem_title = MagicMock(return_value=None)
   failing.ai = MagicMock()
   failing.ai.generate_image_bytes = AsyncMock(side_effect=AIServiceError("down"))
   with patch("cogs.ai_chat.is_mistress", return_value=False):
@@ -267,55 +259,22 @@ def test_s2_imagine_checks_guild_quota_and_refunds_on_failure():
   failing.db.refund_guild_ai_quota.assert_awaited_once_with(1)
 
 
-# --- S3: snipe replies are ephemeral ------------------------------------------------
-
-def test_s3_slash_snipe_and_editsnipe_reply_ephemerally():
-  bot = MagicMock()
-  bot.snipe_cache = {
-      77: {
-          "content": "secret",
-          "author_name": "someone",
-          "author_avatar": "https://example.invalid/a.png",
-          "attachment": None,
-          "deleted_at": None,
-      }
-  }
-  bot.editsnipe_cache = {
-      77: {
-          "before": "secret",
-          "after": "changed",
-          "author_name": "someone",
-          "author_avatar": "https://example.invalid/a.png",
-          "edited_at": None,
-      }
-  }
-  interaction = MagicMock()
-  interaction.channel = SimpleNamespace(id=77)
-  interaction.response.send_message = AsyncMock()
-
-  cog = Community(bot)
-  asyncio.run(Community.snipe_cmd.callback(cog, interaction))
-  assert interaction.response.send_message.await_args.kwargs["ephemeral"] is True
-
-  interaction.response.send_message.reset_mock()
-  asyncio.run(Community.editsnipe_cmd.callback(cog, interaction))
-  assert interaction.response.send_message.await_args.kwargs["ephemeral"] is True
-
-
 # --- S4: owner-only actions cannot be bypassed by administrator ----------------------
 
-def test_s4_administrator_is_denied_owner_only_action_but_allowed_ban():
+def test_s4_administrator_is_allowed_ban_and_member_is_denied():
   guild = _guild()
   admin = _member(7, administrator=True, ban_members=True)
-  assert check_staff_action_permission(admin, guild, "ADD_HAREM") is False
   assert check_staff_action_permission(admin, guild, "BAN") is True
+  member = _member(8)
+  assert check_staff_action_permission(member, guild, "BAN") is False
   owner = _member(42, administrator=True)
-  assert check_staff_action_permission(owner, guild, "ADD_HAREM") is True
+  assert check_staff_action_permission(owner, guild, "BAN") is True
 
 
-# --- S5: NL knowledge-add and server-pulse require manage_guild ----------------------
+# --- S5: NL knowledge-add requires manage_guild ---------------------------------------
 
-def test_s5_nl_knowledge_and_pulse_require_manage_guild():
+
+def test_s5_nl_knowledge_requires_manage_guild():
   guild = _guild()
   message = MagicMock()
   message.channel = SimpleNamespace(id=77)
@@ -340,19 +299,3 @@ def test_s5_nl_knowledge_and_pulse_require_manage_guild():
     ))
   assert handled is True
   bot.db.add_knowledge.assert_awaited_once()
-
-  with patch.object(commands, "safe_reply_proxy", AsyncMock()), \
-       patch.object(commands, "build_server_pulse_embed", AsyncMock(return_value=discord.Embed(title="x"))) as pulse:
-    handled = asyncio.run(commands._handle_guild_info_and_config(
-        bot, message, staff_without_manage, guild, False, None, "نبض السيرفر", "نبض السيرفر",
-    ))
-  assert handled is False
-  pulse.assert_not_awaited()
-
-  with patch.object(commands, "safe_reply_proxy", AsyncMock()), \
-       patch.object(commands, "build_server_pulse_embed", AsyncMock(return_value=discord.Embed(title="x"))) as pulse:
-    handled = asyncio.run(commands._handle_guild_info_and_config(
-        bot, message, manager, guild, False, None, "نبض السيرفر", "نبض السيرفر",
-    ))
-  assert handled is True
-  pulse.assert_awaited_once()

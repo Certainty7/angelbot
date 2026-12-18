@@ -1,10 +1,10 @@
 # Command reference
 
-Angel registers 71 commands in total: 68 slash commands (64 eager + 4 lazy music commands loaded when `MUSIC_ENABLED` is set) and 3 message context menus. 67 commands are registered eagerly at startup; the 4 music commands load when `MUSIC_ENABLED` is active.
+Angel registers 48 commands in total: 45 slash commands (41 eager + 4 lazy music commands loaded when `MUSIC_ENABLED` is set) and 3 message context menus. 41 commands are registered eagerly at startup; the 4 music commands load when `MUSIC_ENABLED` is active.
 
 Parameters use `<required>` and `[optional]` notation. The permission column is the Discord permission the command needs by default; the owner ID bypasses these checks. Command descriptions are Arabic inside Discord.
 
-Eleven commands also refuse everyone but the owner at runtime: `/sync`, `/diagnostics`, `/mood`, `/autonomy`, `/silence`, `/harem`, `/sovereign`, `/dm_send`, `/whisper`, `/dm_logs` and `/cleanup` (global storage sweep). Their row still shows the Discord permission the command carries.
+Five commands also refuse everyone but the owner at runtime: `/sync`, `/diagnostics`, `/mood`, `/silence` and `/cleanup` (global storage sweep). Their row still shows the Discord permission the command carries.
 
 ## Moderation (17)
 
@@ -28,20 +28,13 @@ Eleven commands also refuse everyone but the owner at runtime: `/sync`, `/diagno
 | `/warn` | <member>, <reason> | `moderate_members` |
 | `/warnings` | <member> | `moderate_members` |
 
-## Community (11)
+## Community (4)
 
 | Command | Parameters | Permission |
 |---|---|---|
-| `/afk` | [reason] | none |
-| `/auto_reply` | <action>, [trigger], [response] | `manage_guild` |
 | `/avatar` | [member] | none |
-| `/editsnipe` |  | `manage_messages` |
-| `/giveaway` | <minutes>, <winners>, <prize> | `manage_guild` |
 | `/ping` |  | none |
-| `/poll` | <question>, <option1>, <option2>, [option3], [option4] | none |
 | `/serverinfo` |  | none |
-| `/snipe` |  | `manage_messages` |
-| `/ticket_panel` | [title], [description] | `manage_channels` |
 | `/userinfo` | [member] | none |
 
 ## Memory (7)
@@ -72,51 +65,20 @@ Eleven commands also refuse everyone but the owner at runtime: `/sync`, `/diagno
 | `/cleanup` |  | `manage_guild` |
 | `/fix` | <url> | none |
 
-## Fun and XP (4)
+## Control (2)
 
 | Command | Parameters | Permission |
 |---|---|---|
-| `/gif` | <action>, [target] | none |
-| `/leaderboard` |  | none |
-| `/lore` |  | none |
-| `/rank` | [member] | none |
-
-## Control (3)
-
-| Command | Parameters | Permission |
-|---|---|---|
-| `/autonomy` | [mode] | none |
 | `/help` |  | none |
 | `/silence` | <mode>, [channel] | none |
 
-## Owner (6)
+## Flagship (3)
 
 | Command | Parameters | Permission |
 |---|---|---|
-| `/custom_action` | <mode>, [phrase], [action_type], [value], [custom_reply] | `administrator` |
-| `/dm_logs` | [limit] | `administrator` |
-| `/dm_send` | <message>, [user], [user_id] | `administrator` |
-| `/harem` | <action>, [member], [user_id], [title] | `administrator` |
-| `/sovereign` | <action>, [target_member], [role], [text] | `administrator` |
-| `/whisper` | <message> | `administrator` |
-
-## Flagship (6)
-
-| Command | Parameters | Permission |
-|---|---|---|
-| `/angel` |  | none |
 | `/diagnostics` |  | `administrator` |
 | `/guard` | <mode> | `manage_guild` |
 | `/knowledge` | <action>, [topic], [content], [entry_id] | `manage_guild` |
-| `/pulse` |  | `manage_guild` |
-| `/rep` | <member> | none |
-
-## Productivity (2)
-
-| Command | Parameters | Permission |
-|---|---|---|
-| `/autorole` | [role] | `manage_roles` |
-| `/sticky` | <mode>, [message] | `manage_messages` |
 
 ## Setup (2)
 

@@ -89,7 +89,7 @@ for (const path of ['/', '/ar/', '/commands/', '/ar/how-it-works/']) {
 
     // Exercise the interactive parts so every dynamic style write happens under the policy.
     if (await page.locator('.demo').count()) {
-      await page.locator('.demo [role="tab"]').nth(3).click();
+      await page.locator('.demo [role="tab"]').nth(2).click();
       await page.locator('.demo__choice').first().click();
     }
     if (path.endsWith('/commands/')) {

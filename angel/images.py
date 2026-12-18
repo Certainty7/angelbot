@@ -78,7 +78,7 @@ def parse_ai_special_tags(
 
   lower_prompt = normalize_arabic_text(user_prompt.lower())
   asks_name = any(k in lower_prompt for k in ("وش اسمي", "ما هو اسمي", "شو اسمي", "من انا", "مين انا", "وش تناديني"))
-  # HAREM-ONLY: never let a romantic reaction reach anyone outside mistress+harem,
+  # HAREM-ONLY: never let a romantic reaction reach anyone outside mistress,
   # even if the model itself produced the tag.
   if gif_action and is_romantic_gif(gif_action) and not allow_romantic:
     gif_action = None

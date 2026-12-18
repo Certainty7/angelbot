@@ -89,6 +89,5 @@ async def analyze_channel_history_deep(
   return await bot.ai.custom_prompt(
       requester,
       instruction,
-      harem_title=bot.get_harem_title(requester.id),
       max_tokens=1400,
   )

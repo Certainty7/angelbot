@@ -31,7 +31,7 @@ Destructive actions pass through three layers:
 2. **Role hierarchy** (`can_moderate_member`, `can_assign_role`), enforcing caller rank above the
    target rather than relying only on the bot's own role position.
 3. **Typed confirmation** for irreversible actions (`purge`, `ban`, `clear_warnings`, and
-   destructive triggers or model-proposed `[EXEC: ...]` actions): `angel/confirmations.py` queues a
+   model-proposed `[EXEC: ...]` actions): `angel/confirmations.py` queues a
    60-second entry bound to guild, author, and channel, and re-checks caller permissions and target
    identity when `تأكيد` arrives. Reversible single-target moderation commands (`/timeout`,
    `/untimeout`, `/kick`, `/lock`, `/unlock`, `/slowmode`, `/add_role`, `/remove_role`, `/warn`,
@@ -45,7 +45,7 @@ commands.
 | Path | Collected | Stored | Sent to provider | Opt-out honored | Deleted by `/data delete` |
 |---|---|---|---|---|---|
 | Guild chat | author id, display name, text | `server_messages` (365 days), `messages` (60 per member), `user_summaries` | only the active prompt snippet | yes (SQL predicate) | yes |
-| DM chat | author id, text | `dm_logs` (30 days) | only if owner forwards (`ENABLE_SOVEREIGN_TOOLS=1`) | yes | yes |
+| DM chat | author id, text | `messages` (rolling 60 per member) | only the active prompt snippet | yes | yes |
 | Channel summary | up to 500 messages | nothing | transcript wrapped in `<untrusted_transcript>` | yes, filtered first | n/a |
 | Memory facts | only explicit `/memory pin` | `user_preferences` | relevant notes in prompt | yes | yes |
 | Member index | id, display name, counts | `user_index` | no | yes | yes |
@@ -60,12 +60,10 @@ so subsequent write paths refuse to store that member again inside SQL.
 
 ## Owner-only commands
 
-Commands gated by the configured `ANGEL_OWNER_ID`: `/sovereign`, `/dm_logs`, `/dm_send`,
-`/whisper`, `/harem`, `/autonomy`, `/silence`, `/mood`, `/sync`, `/diagnostics`, and `/cleanup`.
-`/budget` is available to administrators and the owner. Direct messages to the bot are mirrored to
-the owner and kept for 30 days as disclosed in [docs/MEMORY.md](docs/MEMORY.md). High-privilege
-sovereign actions remain disabled unless `ENABLE_SOVEREIGN_TOOLS=1` is explicitly set in the host
-environment.
+Commands gated by the configured `ANGEL_OWNER_ID`: `/silence`, `/mood`, `/sync`,
+`/diagnostics`, and `/cleanup`. `/budget` is available to administrators and the owner. Direct
+messages to the bot are not forwarded to the owner and are only kept in the member's rolling
+conversation window as disclosed in [docs/MEMORY.md](docs/MEMORY.md).
 
 ## Media and network
 

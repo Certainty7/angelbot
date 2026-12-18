@@ -14,8 +14,8 @@ angelbot/
 │   ├── config.py           # environment, ffmpeg resolution, .env, constants, permissions, bot registry
 │   ├── net.py              # shared aiohttp session, SSRF-safe resolver, bounded stream reader
 │   ├── client.py           # AngelDiscordBot: caches, conversation pipeline, background tasks
-│   ├── router/             # modular natural-language router (guards, targets, exec_actions, triggers, commands)
-│   ├── nl_router.py        # facade re-exporting router symbols & 4 explicit-bot entry points
+│   ├── router/             # modular natural-language router (guards, targets, exec_actions, commands)
+│   ├── nl_router.py        # facade re-exporting router symbols & 3 explicit-bot entry points
 │   ├── persona.py          # persona, style modes, prompt builder, filters
 │   ├── quota.py            # Gemini quota/latency tracker
 │   ├── cost.py             # USD spend breaker + local-day accounting
@@ -25,23 +25,18 @@ angelbot/
 │   ├── voice_engine.py     # queue/playback (MusicEngine, GuildQueue), DAVE state
 │   ├── images.py           # image & GIF fetch, watermark crop, tag sanitizer
 │   ├── brain.py            # Gemini client: replies, GIF pools, ambient chat
-│   ├── guard.py            # harem-only romance gate, silence map, refusal lines
-│   ├── autonomy.py         # self-initiated conversations (rate-limited, quiet hours)
+│   ├── guard.py            # silence map and scam normalizer
 │   ├── interactions.py     # _safe_interaction_reply / _defer shared by cogs
 │   ├── text.py             # split_message
-│   ├── ui.py               # persisted views (tickets, giveaway, control centre, art studio)
-│   ├── dashboard.py        # build_server_pulse_embed(bot, guild)
+│   ├── ui.py               # ArtStudioView for image generation
 │   ├── summarize.py        # analyze_channel_history_deep(bot, channel, requester, ...)
-│   └── rules.py, scoring.py, evolution.py, sendqueue.py, context_acl.py, downloader.py,
-│       archive.py, output_filter.py, persona_notes.py, cache.py, confirmations.py,
-│       work_queue.py
-├── cogs/                   # command surface: admin 17, community 11, memory_rules 7, owner 6,
-│                           # flagship 6, ai_chat 4, context_menus 3, control 3, productivity 2,
-│                           # fun_gif 2, media_tools 2, xp_profile 2, setup_and_catchup 2 = 67 eager
+│   └── rules.py, sendqueue.py, context_acl.py, downloader.py, archive.py, output_filter.py,
+│       cache.py, confirmations.py, work_queue.py
+├── cogs/                   # command surface: admin 17, community 4, memory_rules 7, flagship 3,
+│                           # ai_chat 4, context_menus 3, control 2, media_tools 2,
+│                           # setup_and_catchup 2 = 44 eager
 │   └── music.py            # 4 lazy commands loaded from setup_hook behind MUSIC_ENABLED
 ├── tools/
-│   ├── dbpath.py           # database path resolution helper (used by evolve_persona)
-│   ├── evolve_persona.py   # offline persona evolution helper
 │   └── website-data-generator/  # AST-based JSON generator for website/src/data/
 ├── deploy/angelbot.service # systemd unit (ExecStartPre runs bot.py --checkpoint-db)
 ├── docs/                   # command reference, data model, ADRs (docs/adr/), decisions, operations
@@ -64,7 +59,7 @@ not permit defining them inside a `Cog` class.
 Dependencies flow one way (`bot.py` -> `cogs/` and `angel/`), never the reverse:
 
 - `angel/config.py` holds the running client via `install(bot)` and `get_bot()`.
-- Shared helpers take `bot` explicitly (`build_server_pulse_embed`, `analyze_channel_history_deep`,
+- Shared helpers take `bot` explicitly (`analyze_channel_history_deep`,
   and every entry point in `angel/nl_router.py`).
 - Views in `angel/ui.py` receive the client in `__init__`.
 
@@ -78,11 +73,9 @@ Dependencies flow one way (`bot.py` -> `cogs/` and `angel/`), never the reverse:
 ## Known constraints
 
 - `BASE_DIR` resolves to the repository root and drives `DB_PATH`, cookies, and staging paths.
-- Romantic GIF gating (`config.ROMANTIC_GIF_ACTIONS` + `guard.romantic_allowed()`) guards `/gif`,
-  natural language, model tags, and `fetch_anime_gif_data`.
-- Autonomy caps live in `angel/autonomy.py` (`4/h`, `30/day`, quiet hours in `ANGEL_TIMEZONE`,
-  20 min per channel, 6 h per member).
+- Romantic GIF gating (`config.ROMANTIC_GIF_ACTIONS` + mistress-only checks) guards model tags
+  and `fetch_anime_gif_data`.
 - GIF sourcing chains `nekos.best -> purrbot -> otakugifs` with `config.GIF_USER_AGENT` and
-  `gif_pool`, filtering harem actions against `config.YURI_ANIME_WHITELIST`.
+  `gif_pool`, filtering romantic actions against `config.YURI_ANIME_WHITELIST` for the mistress.
 - Music uses `/play`, `/skip`, `/queue`, `/playlist` over public APIs with `MUSIC_ENABLED=0` kill
   switch.

@@ -1,7 +1,5 @@
 import {
   Brain,
-  Clapperboard,
-  Crown,
   Film,
   Gavel,
   ListChecks,
@@ -11,7 +9,6 @@ import {
   ServerCog,
   Settings2,
   SlidersHorizontal,
-  Trophy,
   Users,
   type LucideIcon,
 } from 'lucide-react';
@@ -25,14 +22,10 @@ const ICONS: Record<string, LucideIcon> = {
   context_menus: MousePointerClick,
   control: SlidersHorizontal,
   flagship: ServerCog,
-  fun_gif: Clapperboard,
   media_tools: Film,
   memory_rules: Brain,
   music: Music,
-  owner: Crown,
-  productivity: ListChecks,
   setup_and_catchup: Settings2,
-  xp_profile: Trophy,
 };
 
 export function categoryIcon(category: string): LucideIcon {

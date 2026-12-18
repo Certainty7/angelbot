@@ -1,41 +1,11 @@
-"""Interaction guardrails: harem-only romance, silence map, in-character refusals.
+"""Interaction guardrails: silence map and Arabizi scam detection.
 
 `bot` is late-bound by bot.py after the client is constructed.
 """
-import random
 import re
 from typing import Optional
 
-from .config import get_bot, is_mistress, logger
-
-
-_REFUSALS = (
-    "هالشي مو لك.",
-    "ما عندي لك من هالقبيل.",
-    "لا، هذي ما تنفع معك.",
-    "اطلب شي ثاني، هذا مو مكانه.",
-)
-
-
-def harem_title(user) -> Optional[str]:
-  """Title if the user is in the harem cache, else None."""
-  try:
-    if get_bot() is None:
-      return None
-    return get_bot().get_harem_title(getattr(user, "id", 0))
-  except Exception as exc:
-    logger.debug("harem cache lookup failed: %s: %s", type(exc).__name__, exc)
-    return None
-
-
-def romantic_allowed(user) -> bool:
-  """Romantic reactions/GIFs are mistress + harem only (hard rule)."""
-  return bool(is_mistress(user) or harem_title(user) is not None)
-
-
-def refusal_line() -> str:
-  logger.info("ai-guard reason=harem-gate")
-  return random.choice(_REFUSALS)
+from .config import get_bot, logger
 
 
 # --- Arabizi / Arabic scam normaliser (zero AI cost) ---
@@ -77,12 +47,6 @@ def is_silent(guild_id: Optional[int], channel_id: Optional[int]) -> bool:
   mapping = getattr(get_bot(), "silent_cache", {}) or {}
   silenced = mapping.get(guild_id) or set()
   return bool(0 in silenced or (channel_id is not None and channel_id in silenced))
-
-
-def autonomy_enabled(guild_id: Optional[int]) -> bool:
-  if get_bot() is None or not guild_id:
-    return False
-  return guild_id in getattr(get_bot(), "autonomy_guilds", set())
 
 
 async def set_silent(guild_id: int, channel_id: int, silent: bool, added_by: int = 0) -> None:
