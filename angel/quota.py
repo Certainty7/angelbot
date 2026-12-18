@@ -97,8 +97,9 @@ async def admit_ai_request(
     """Admit one AI call through the member quota and the guild daily AI quota.
 
     Returns ``(allowed, refusal_message, guild_quota_charged)``. The caller must pass
-    ``guild_quota_charged`` back to :func:`refund_guild_quota` when the provider or delivery
-    fails, and only then. Owners/mistresses are exempt from the guild cap.
+    ``guild_quota_charged`` back to :func:`refund_guild_quota` and refund the member call with
+    :func:`refund_member_quota` when the provider or delivery fails, and only then.
+    Owners/mistresses are exempt from the guild cap.
     """
     quota = getattr(bot, "quota", None)
     exempt = is_mistress(user) if exempt_from_guild_quota is None else bool(exempt_from_guild_quota)
@@ -152,6 +153,28 @@ async def admit_ai_request(
         )
         return False, refusal, False
     return True, None, True
+
+
+async def refund_member_quota(quota, user, *, log=None) -> None:
+    """Give back one member daily call after a failed AI request or delivery."""
+    try:
+      uid = user if isinstance(user, int) else getattr(user, "id", None)
+      if uid is None:
+        return
+      if not isinstance(user, int) and is_mistress(user):
+        return
+      counts = getattr(quota, "user_daily_counts", None)
+      last_calls = getattr(quota, "user_last_call", None)
+      if isinstance(counts, dict):
+        current = counts.get(uid, 0)
+        if current > 1:
+          counts[uid] = current - 1
+        else:
+          counts.pop(uid, None)
+      if isinstance(last_calls, dict):
+        last_calls.pop(uid, None)
+    except Exception as exc:
+      (log or logger).warning("member quota refund failed: %s: %s", type(exc).__name__, exc)
 
 
 async def refund_guild_quota(db, guild_id: int, *, log=None) -> None:

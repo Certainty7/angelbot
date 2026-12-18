@@ -15,7 +15,7 @@ from discord.ext import commands
 from angel.brain import AI_ERRORS
 from angel.config import is_mistress, logger
 from angel.images import download_media_as_base64
-from angel.quota import admit_ai_request, refund_guild_quota
+from angel.quota import admit_ai_request, refund_guild_quota, refund_member_quota
 from angel.summarize import analyze_channel_history_deep
 from angel.text import ltr, plan_reply_delivery
 from angel.ui import ArtStudioView
@@ -63,8 +63,17 @@ class AiChat(commands.Cog):
       except Exception:
         pass
 
-    await interaction.response.defer(thinking=True)
+    member_quota_refundable = False
+
+    async def _refund_all() -> None:
+      nonlocal member_quota_refundable
+      await _refund_guild_quota()
+      if member_quota_refundable:
+        member_quota_refundable = False
+        await refund_member_quota(self.bot.quota, interaction.user, log=logger)
+
     try:
+      await interaction.response.defer(thinking=True)
       media_items: List[Tuple[str, str]] = []
       if image:
         downloaded = await download_media_as_base64(image.url)
@@ -76,13 +85,14 @@ class AiChat(commands.Cog):
           channel_id=interaction.channel_id, guild=interaction.guild,
           guild_quota_precharged=guild_quota_consumed,
       )
+      member_quota_refundable = getattr(turn, "member_quota_charged", False) is True
       reply, gif_bytes, gif_url, img_bytes = turn.text, turn.gif_bytes, turn.gif_url, turn.image_bytes
 
       # An image-only or GIF-only reply is valid and must be delivered (the old early
       # return dropped generated media because the prose was empty).
       delivery = plan_reply_delivery(reply, gif_bytes, gif_url, img_bytes)
       if delivery is None:
-        await _refund_guild_quota()
+        await _refund_all()
         await interaction.followup.send(
             "تعذر توليد رد الآن.", ephemeral=True,
             allowed_mentions=discord.AllowedMentions.none(),
@@ -113,11 +123,11 @@ class AiChat(commands.Cog):
       # Only now that every chunk is accepted does the turn reach the database.
       await self.bot.commit_turn(turn)
     except AI_ERRORS as err:
-      await _refund_guild_quota()
+      await _refund_all()
       logger.warning("chat AI error: %s: %s", type(err).__name__, err)
       await interaction.followup.send("تعذر إكمال الطلب الآن.", ephemeral=True)
     except Exception as exc:
-      await _refund_guild_quota()
+      await _refund_all()
       logger.exception(f"Error in /chat: {exc}")
       await interaction.followup.send("حدث خطأ غير متوقع.", ephemeral=True)
 
@@ -159,11 +169,13 @@ class AiChat(commands.Cog):
       logger.warning("translate AI error: %s: %s", type(err).__name__, err)
       if guild_quota_charged:
         await self._refund_guild_quota(interaction.guild.id)
+      await refund_member_quota(self.bot.quota, interaction.user, log=logger)
       await interaction.followup.send("تعذر إكمال الترجمة الآن.", ephemeral=True)
     except Exception as exc:
       logger.exception(f"Error in /translate: {exc}")
       if guild_quota_charged:
         await self._refund_guild_quota(interaction.guild.id)
+      await refund_member_quota(self.bot.quota, interaction.user, log=logger)
       await interaction.followup.send("حدث خطأ غير متوقع.", ephemeral=True)
 
 
@@ -189,11 +201,16 @@ class AiChat(commands.Cog):
       await interaction.response.send_message(deny_reason, ephemeral=True)
       return
 
+    member_quota_refunded = False
+
     async def _refund() -> None:
-      nonlocal guild_quota_charged
+      nonlocal guild_quota_charged, member_quota_refunded
       if guild_quota_charged and interaction.guild:
         guild_quota_charged = False
         await self._refund_guild_quota(interaction.guild.id)
+      if not member_quota_refunded:
+        member_quota_refunded = True
+        await refund_member_quota(self.bot.quota, interaction.user, log=logger)
 
     try:
       await interaction.response.defer(thinking=True)
@@ -240,6 +257,17 @@ class AiChat(commands.Cog):
       question: Optional[str] = None,
   ):
     guild_quota_charged = False
+    member_quota_charged = False
+
+    async def _refund_summarize() -> None:
+      nonlocal guild_quota_charged, member_quota_charged
+      if guild_quota_charged and interaction.guild:
+        guild_quota_charged = False
+        await self._refund_guild_quota(interaction.guild.id)
+      if member_quota_charged:
+        member_quota_charged = False
+        await refund_member_quota(self.bot.quota, interaction.user, log=logger)
+
     if interaction.guild and isinstance(interaction.user, discord.Member) and not is_mistress(interaction.user):
       if interaction.channel is None:
         await interaction.response.send_message("هذا الأمر يحتاج قناة نصية.", ephemeral=True)
@@ -271,6 +299,7 @@ class AiChat(commands.Cog):
           self.bot.summarize_cooldowns.pop(interaction.user.id, None)
         await interaction.response.send_message(deny_q, ephemeral=True)
         return
+      member_quota_charged = True
     try:
       await interaction.response.defer(thinking=True)
       report = await analyze_channel_history_deep(
@@ -287,18 +316,15 @@ class AiChat(commands.Cog):
       )
     except AI_ERRORS as err:
       logger.warning("summarize AI error: %s: %s", type(err).__name__, err)
-      if guild_quota_charged:
-        await self._refund_guild_quota(interaction.guild.id)
+      await _refund_summarize()
       await interaction.followup.send("تعذر تلخيص المحادثة الآن.", ephemeral=True)
     except (discord.Forbidden, discord.HTTPException) as exc:
       logger.warning("summarize history failed: %s: %s", type(exc).__name__, exc)
-      if guild_quota_charged:
-        await self._refund_guild_quota(interaction.guild.id)
+      await _refund_summarize()
       await interaction.followup.send("تعذر قراءة سجل هذه القناة.", ephemeral=True)
     except Exception as exc:
       logger.exception(f"Error in /summarize_channel: {exc}")
-      if guild_quota_charged:
-        await self._refund_guild_quota(interaction.guild.id)
+      await _refund_summarize()
       await interaction.followup.send("حدث خطأ غير متوقع.", ephemeral=True)
 
 

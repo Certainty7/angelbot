@@ -37,7 +37,7 @@ from angel.media import perform_storage_cleanup
 from angel.net import close_shared_http_session
 from angel.output_filter import filter_outgoing
 from angel.persona import humanize as persona_humanize, humanize_reply, reply_directives, detect_reply_rhythm, trim_emoji
-from angel.quota import QuotaGuard, admit_ai_request, refund_guild_quota
+from angel.quota import QuotaGuard, admit_ai_request, refund_guild_quota, refund_member_quota
 from angel.text import plan_reply_delivery
 
 @dataclass
@@ -62,6 +62,7 @@ class ConversationTurn:
   message_context: Optional[discord.Message] = None
   context_len: int = 0
   guild_quota_charged: bool = False
+  member_quota_charged: bool = False
 
 
 async def _generate_conversation_turn(
@@ -77,6 +78,7 @@ async def _generate_conversation_turn(
     effective_guild,
     effective_member,
     guild_quota_charged,
+    member_quota_charged=False,
 ) -> ConversationTurn:
   async with client.user_locks[user.id]:
     session_expired = await client.db.check_and_expire_old_session(effective_channel_id, user.id, SESSION_TIMEOUT_HOURS)
@@ -163,6 +165,7 @@ async def _generate_conversation_turn(
         message_context=message_Context,
         context_len=len(messages),
         guild_quota_charged=guild_quota_charged,
+        member_quota_charged=member_quota_charged,
     )
 
 
@@ -485,6 +488,7 @@ class AngelDiscordBot(commands.Bot):
     )
     if not allowed:
       raise AIServiceError(deny_reason)
+    member_quota_charged = not is_mistress(user)
 
     try:
       return await _generate_conversation_turn(
@@ -499,10 +503,13 @@ class AngelDiscordBot(commands.Bot):
           effective_guild=effective_guild,
           effective_member=effective_member,
           guild_quota_charged=bool(guild_quota_charged and owns_guild_quota),
+          member_quota_charged=member_quota_charged,
       )
     except Exception:
       if owns_guild_quota and guild_quota_charged and effective_guild is not None:
         await refund_guild_quota(self.db, effective_guild.id)
+      if member_quota_charged:
+        await refund_member_quota(self.quota, user)
       raise
 
   async def commit_turn(self, turn: ConversationTurn, context=None) -> str:
@@ -530,8 +537,17 @@ class AngelDiscordBot(commands.Bot):
 
   async def deliver_turn(self, message: discord.Message, turn: ConversationTurn) -> bool:
     """Send every chunk and file, then commit. A failure anywhere commits nothing."""
+    async def _refund_failed_turn():
+      if turn.guild_quota_charged and getattr(message, "guild", None) is not None:
+        turn.guild_quota_charged = False
+        await refund_guild_quota(self.db, message.guild.id)
+      if turn.member_quota_charged:
+        turn.member_quota_charged = False
+        await refund_member_quota(self.quota, turn.user_id)
+
     delivery = plan_reply_delivery(turn.text, turn.gif_bytes, turn.gif_url, turn.image_bytes)
     if delivery is None:
+      await _refund_failed_turn()
       return False
     first_chunk, rest_chunks, has_files, use_gif_url = delivery
 
@@ -552,9 +568,7 @@ class AngelDiscordBot(commands.Bot):
     )
     if sent is None:
       logger.warning("delivery failed: first chunk not accepted; turn not persisted")
-      if turn.guild_quota_charged and getattr(message, "guild", None) is not None:
-        turn.guild_quota_charged = False
-        await refund_guild_quota(self.db, message.guild.id)
+      await _refund_failed_turn()
       return False
     for chunk in rest_chunks:
       try:
@@ -566,9 +580,7 @@ class AngelDiscordBot(commands.Bot):
             f"delivery failed mid-turn: {type(chunk_err).__name__}: {chunk_err}; "
             f"turn not persisted"
         )
-        if turn.guild_quota_charged and getattr(message, "guild", None) is not None:
-          turn.guild_quota_charged = False
-          await refund_guild_quota(self.db, message.guild.id)
+        await _refund_failed_turn()
         return False
 
     await self.commit_turn(turn, message)

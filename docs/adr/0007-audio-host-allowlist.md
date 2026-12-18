@@ -1,0 +1,7 @@
+# 0007: Direct Audio URLs Are Limited to Trusted Media Hosts
+
+Only direct HTTP(S) audio links whose parsed hostname is on the trusted media allowlist (YouTube and SoundCloud hosts) are handed to the music resolver. Search phrases such as `ytsearch1:` and `scsearch1:` remain text search targets and are not treated as URLs.
+
+- **Context:** `_is_safe_public_http_url` blocks loopback, private and cloud-metadata IPs for the initial URL, but yt-dlp and FFmpeg run as subprocesses. They resolve hostnames themselves and follow redirects, so a DNS-rebinding name or a redirect from a public host could reach internal addresses outside the Python HTTP client's check. Restricting the entry URL to known media hosts narrows that SSRF boundary; extracted CDN stream URLs are still validated separately by `validate_extracted_stream_url`.
+- **Considered Options:** Rely only on the public-IP pre-check and redirect validation. Rejected: DNS can change between Python's lookup and yt-dlp/FFmpeg's lookup, and yt-dlp's extractor makes its own network requests. Allowing arbitrary public hosts would require network-level egress filtering to close that gap.
+- **Consequences:** Users can no longer play direct links from other public sites; they can still paste the song name or use a supported YouTube/SoundCloud link. The trade-off is deliberate: a clear Arabic `ResolveError` replaces an SSRF-capable subprocess entry point. A future proxy or egress firewall could safely broaden the allowlist.

@@ -8,6 +8,7 @@ from datetime import datetime, timezone
 import discord
 
 from angel.config import is_mistress, logger
+from angel.quota import admit_ai_request, refund_guild_quota, refund_member_quota
 
 
 class ArtStudioView(discord.ui.View):
@@ -26,16 +27,33 @@ class ArtStudioView(discord.ui.View):
           "هذه اللوحة لصاحب الطلب الأصلي فقط.", ephemeral=True
       )
       return
-    allowed, deny_reason = self.bot.quota.check_user_allowed(interaction.user)
+    allowed, deny_reason, guild_quota_charged = await admit_ai_request(
+        self.bot,
+        interaction.user,
+        guild=interaction.guild,
+        exempt_from_guild_quota=is_mistress(interaction.user),
+    )
     if not allowed:
       await interaction.response.send_message(deny_reason, ephemeral=True)
       return
-    await interaction.response.defer(thinking=True)
+    member_quota_charged = not is_mistress(interaction.user)
+
+    async def _refund_failed() -> None:
+      nonlocal guild_quota_charged, member_quota_charged
+      if guild_quota_charged and interaction.guild is not None:
+        guild_quota_charged = False
+        await refund_guild_quota(self.bot.db, interaction.guild.id, log=logger)
+      if member_quota_charged:
+        member_quota_charged = False
+        await refund_member_quota(self.bot.quota, interaction.user, log=logger)
+
     try:
+      await interaction.response.defer(thinking=True)
       img_bytes, _ = await self.bot.ai.generate_image_bytes(
           self.prompt, style_Preset=style_preset, user=interaction.user
       )
       if not img_bytes:
+        await _refund_failed()
         await interaction.followup.send("تعذر توليد الصورة الآن.", ephemeral=True)
         return
       file = discord.File(io.BytesIO(img_bytes), filename="angel_studio.png")
@@ -52,6 +70,7 @@ class ArtStudioView(discord.ui.View):
           allowed_mentions=discord.AllowedMentions.none(),
       )
     except Exception as exc:
+      await _refund_failed()
       logger.warning("art studio regeneration failed: %s: %s", type(exc).__name__, exc)
       await interaction.followup.send("تعذر توليد الصورة الآن.", ephemeral=True)
 

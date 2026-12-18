@@ -12,7 +12,7 @@ from discord.ext import commands
 from angel import context_acl, cost
 from angel import rules as rules_mod
 from angel.config import is_mistress, logger, require_perm_or_owner
-from angel.quota import admit_ai_request, refund_guild_quota
+from angel.quota import admit_ai_request, refund_guild_quota, refund_member_quota
 from angel.text import ltr
 
 
@@ -260,6 +260,18 @@ class MemoryRules(commands.Cog):
       return
     await interaction.response.defer(thinking=True)
     rules_channel = getattr(interaction.guild, "rules_channel", None)
+    guild_quota_charged = False
+    member_quota_charged = False
+
+    async def _refund_quota() -> None:
+      nonlocal guild_quota_charged, member_quota_charged
+      if guild_quota_charged:
+        guild_quota_charged = False
+        await refund_guild_quota(self.bot.db, interaction.guild.id, log=logger)
+      if member_quota_charged:
+        member_quota_charged = False
+        await refund_member_quota(self.bot.quota, interaction.user, log=logger)
+
     try:
       # Separate "the corpus is empty" from "the question matched nothing": a populated
       # corpus with no match must answer normally, not trigger a rebuild that replaced
@@ -293,18 +305,22 @@ class MemoryRules(commands.Cog):
       if not allowed:
         await interaction.followup.send(deny_reason, ephemeral=True)
         return
+      member_quota_charged = True
       try:
         text = await rules_mod.answer(
             self.bot.ai, self.bot.db, interaction.guild.id, question, user=interaction.user
         )
       except Exception:
-        if guild_quota_charged:
-          await refund_guild_quota(self.bot.db, interaction.guild.id, log=logger)
+        await _refund_quota()
         raise
     except Exception as exc:
       logger.warning(f"rules command failed: {exc}")
       text = "تعذر جلب القوانين الآن."
-    await interaction.followup.send(text[:1900], allowed_mentions=discord.AllowedMentions.none())
+    try:
+      await interaction.followup.send(text[:1900], allowed_mentions=discord.AllowedMentions.none())
+    except Exception:
+      await _refund_quota()
+      raise
 
 
   @require_perm_or_owner("administrator")

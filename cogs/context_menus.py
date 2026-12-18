@@ -10,7 +10,7 @@ from angel.brain import AI_ERRORS
 from angel.config import is_mistress, logger
 from angel.guard import is_silent
 from angel.persona import sanitize_untrusted_context
-from angel.quota import admit_ai_request, refund_guild_quota
+from angel.quota import admit_ai_request, refund_guild_quota, refund_member_quota
 
 
 async def _is_author_opted_out(bot, message: discord.Message) -> bool:
@@ -65,14 +65,14 @@ async def _run_context_menu(
 
   async def _refund_guild_quota() -> None:
     nonlocal guild_quota_consumed
-    if not (guild_quota_consumed and interaction.guild):
-      return
-    guild_quota_consumed = False
-    await refund_guild_quota(interaction.client.db, interaction.guild.id, log=logger)
+    if guild_quota_consumed and interaction.guild:
+      guild_quota_consumed = False
+      await refund_guild_quota(interaction.client.db, interaction.guild.id, log=logger)
+    await refund_member_quota(interaction.client.quota, interaction.user, log=logger)
 
-  prompt = build_prompt(text, message)
-  await interaction.response.defer(ephemeral=True, thinking=True)
   try:
+    prompt = build_prompt(text, message)
+    await interaction.response.defer(ephemeral=True, thinking=True)
     res = await interaction.client.ai.custom_prompt(interaction.user, prompt)
     embed = discord.Embed(title=embed_title, description=res[:4000], color=0x2B2D31)
     await interaction.followup.send(

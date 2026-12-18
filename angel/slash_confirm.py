@@ -25,7 +25,7 @@ def confirmation_prompt(summary: str) -> str:
   return (
       f"{summary}\n"
       "هذا الإجراء لا يمكن التراجع عنه. اكتب **تأكيد** خلال 60 ثانية لتنفيذه، "
-      "أو أي كلمة أخرى للإلغاء."
+      "وللإلغاء اكتب **إلغاء** أو **cancel**."
   )
 
 
@@ -104,7 +104,7 @@ async def queue_slash_confirmation(interaction, *, summary: str, run) -> bool:
     channel_id = getattr(getattr(interaction, "channel", None), "id", None)
   prompt = queue_confirmation(
       interaction.client,
-      guild_id=interaction.guild.id,
+      guild_id=interaction.guild.id if interaction.guild else 0,
       author_id=interaction.user.id,
       channel_id=channel_id,
       summary=summary,

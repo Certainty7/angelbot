@@ -73,7 +73,6 @@ class MemoryMixin:
       "guild_settings": "guild configuration",
       "guild_daily_usage": "guild counters",
       "silent_channels": "guild configuration",
-      "user_memory_fts": "FTS shadow of user_memory (synced by trigger)",
       "server_messages_fts": "FTS shadow of server_messages (synced by trigger)",
       "rules_fts": "FTS shadow of rules (synced by trigger)",
       "llm_usage": "aggregated cost counters, no member identity",

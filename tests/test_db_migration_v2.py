@@ -22,7 +22,7 @@ CORE_TABLES = {
     "llm_usage",
     "state",
 }
-FTS_TABLES = {"rules_fts", "user_memory_fts", "server_messages_fts"}
+FTS_TABLES = {"rules_fts", "server_messages_fts"}
 LEGACY_MEMORY = {
     "user_summaries",
     "user_preferences",
@@ -246,7 +246,7 @@ def test_fresh_database_creates_only_lean_v2_core_tables(tmp_path):
     assert non_shadow == CORE_TABLES | FTS_TABLES
     assert not (non_shadow & DEAD_TABLES), "fresh DB still creates dead feature tables"
     assert not (non_shadow & LEGACY_MEMORY), "fresh DB still creates legacy memory tables"
-    assert len(all_tables) == 27, f"expected 12 core + 3 FTS + 12 shadows, got {len(all_tables)}"
+    assert len(all_tables) == 22, f"expected 12 core + 2 FTS + 8 shadows, got {len(all_tables)}"
     assert av == 2
     assert version >= 8
 
@@ -274,11 +274,6 @@ def test_v1_1_3_database_migrates_without_data_loss_and_keeps_legacy_tables(tmp_
                 async with conn.execute("SELECT value FROM state WHERE key='db_v2_migrated'") as cur:
                     marker = (await cur.fetchone())[0]
                 async with conn.execute(
-                    "SELECT COUNT(*) FROM user_memory_fts f JOIN user_memory m ON m.id = f.rowid "
-                    "WHERE user_memory_fts MATCH 'muscat' AND m.kind='profile' AND m.user_id=7"
-                ) as cur:
-                    profile_hits = (await cur.fetchone())[0]
-                async with conn.execute(
                     "SELECT COUNT(*) FROM user_memory WHERE kind='preference' AND user_id=42"
                 ) as cur:
                     pref_rows = (await cur.fetchone())[0]
@@ -295,14 +290,14 @@ def test_v1_1_3_database_migrates_without_data_loss_and_keeps_legacy_tables(tmp_
                         legacy_counts[table] = int((await cur.fetchone())[0])
             return (
                 prefs, summary, messages, facts, dossier, active, admin, warnings, settings,
-                playlists, rules, archive, marker, profile_hits, pref_rows, tables, legacy_counts,
+                playlists, rules, archive, marker, pref_rows, tables, legacy_counts,
             )
         finally:
             await db.close()
 
     (
         prefs, summary, messages, facts, dossier, active, admin, warnings, settings,
-        playlists, rules, archive, marker, profile_hits, pref_rows, tables, legacy_counts,
+        playlists, rules, archive, marker, pref_rows, tables, legacy_counts,
     ) = asyncio.run(run())
 
     assert prefs["pinned_facts"] == "• likes tea"
@@ -326,7 +321,7 @@ def test_v1_1_3_database_migrates_without_data_loss_and_keeps_legacy_tables(tmp_
     assert rules and rules[0]["content"] == "spam is forbidden"
     assert archive and "legacy archive token" in archive[0]["content"]
     assert marker == "1"
-    assert profile_hits == 1
+    assert "user_memory_fts" not in tables
     assert pref_rows == 3
 
     assert legacy_counts["user_summaries"] == 1
@@ -413,7 +408,7 @@ def test_v2_privacy_scoping_fts_and_retention(tmp_path):
             assert await db.get_guild_knowledge(1)
             assert await db.get_guild_knowledge(2) == []
 
-            # FTS stays in sync for rules and profile facts.
+            # FTS stays in sync for rules and archive messages.
             await db.replace_rules(1, [("rule", "spam is forbidden")])
             async with db._connect() as conn:
                 async with conn.execute(
@@ -427,20 +422,11 @@ def test_v2_privacy_scoping_fts_and_retention(tmp_path):
                 ) as cur:
                     assert (await cur.fetchone())[0] == 0
 
+            assert "user_memory_fts" not in await _table_names(db)
             await db.upsert_profile_fact(7, "city", "muscat", 0.9)
-            async with db._connect() as conn:
-                async with conn.execute(
-                    "SELECT COUNT(*) FROM user_memory_fts f JOIN user_memory m ON m.id = f.rowid "
-                    "WHERE user_memory_fts MATCH 'muscat' AND m.kind='profile'"
-                ) as cur:
-                    assert (await cur.fetchone())[0] == 1
+            assert await db.get_profile_facts(7)
             await db.forget_user_keyword(7, "muscat")
             assert await db.get_profile_facts(7) == []
-            async with db._connect() as conn:
-                async with conn.execute(
-                    "SELECT COUNT(*) FROM user_memory_fts WHERE user_memory_fts MATCH 'muscat'"
-                ) as cur:
-                    assert (await cur.fetchone())[0] == 0
 
             # /data delete erases every personal kind and blocks re-learning.
             await db.pin_user_fact(42, "likes coffee")

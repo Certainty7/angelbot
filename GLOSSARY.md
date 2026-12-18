@@ -17,11 +17,11 @@ Full-text search over `server_messages` via SQLite FTS5, filtered strictly to ch
 _Avoid_: Chat memory, history dump
 
 **Channel-Scoped Rolling Memory**:
-Short-term conversation window (`messages` and `user_summaries`) partitioned by `(channel_id, user_id)` so direct-message turns never leak into public guild replies.
+Short-term conversation window (`messages` and `user_memory` rows with `kind='summary'`) partitioned by `(channel_id, user_id)` so direct-message turns never leak into public guild replies.
 _Avoid_: Global context, user history
 
 **Opt-Out Tombstone**:
-A persistent `opt_out = 1` flag retained on an emptied `user_preferences` row after `/data delete` so background tasks and archiving refuse new writes at the SQL layer.
+A persistent `opt_out:<id>` key in `state` retained after `/data delete` and enforced on both reads and writes so background tasks and archiving refuse new data for that member.
 _Avoid_: Hard delete, block flag
 
 **Safe Resolver**:
@@ -33,7 +33,7 @@ Ordered fallback sequence of Gemini model IDs governed by a per-day USD spend br
 _Avoid_: AI client, LLM router
 
 **Deploy Gate**:
-Offline verification runner executed before service startup and in CI to verify imports, SQLite schema, FTS5 triggers, **Command Census**, authorization policies, and subprocess hygiene with zero network access.
+The unified pytest quality gates and CI checks covering imports, SQLite schema, FTS5 triggers, **Command Census**, authorization policies, and subprocess hygiene; there is no standalone `selftest.py` runner.
 _Avoid_: Smoke test, health script
 
 **Command Census**:

@@ -93,11 +93,6 @@ _CONTROL_CHAR_RE = re.compile(r"[\x00-\x1f\x7f]")
 _IG_SHORTCODE_RE = re.compile(r"^[A-Za-z0-9_-]{5,64}$")
 
 
-def _lower_worker_cpu_priority():
-  # Keep normal CPU scheduling priority (nice 0) on dedicated VPS so 20ms audio frames never stutter
-  return
-
-
 def _strip_zone_id(ip_str: str) -> str:
   return ip_str.split("%", 1)[0].strip()
 

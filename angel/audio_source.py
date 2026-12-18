@@ -191,6 +191,25 @@ def is_url(text: str) -> bool:
   return (text or "").strip().lower().startswith(("http://", "https://"))
 
 
+# Direct audio URLs are restricted to trusted media hosts; searches remain text queries.
+_TRUSTED_AUDIO_HOSTS = frozenset({
+    "youtube.com", "www.youtube.com", "youtu.be", "music.youtube.com",
+    "soundcloud.com", "www.soundcloud.com", "on.soundcloud.com", "snd.sc",
+})
+
+
+def is_trusted_audio_url(url: str) -> bool:
+  """Compare the parsed hostname against trusted media hosts, never substrings."""
+  try:
+    parsed = urllib.parse.urlparse((url or "").strip())
+  except ValueError:
+    return False
+  if parsed.scheme.lower() not in ("http", "https"):
+    return False
+  host = (parsed.hostname or "").lower().rstrip(".")
+  return host in _TRUSTED_AUDIO_HOSTS
+
+
 async def _run_ytdlp(args: List[str], timeout: float) -> str:
   if not (os.path.exists(YTDLP) or shutil.which("yt-dlp")):
     raise ResolveError("yt-dlp is not installed")
@@ -226,9 +245,13 @@ async def resolve(query: str, *, timeout: float = DEFAULT_TIMEOUT) -> Dict[str, 
   if not text:
     raise ResolveError("empty query")
 
-  # yt-dlp will happily fetch any http(s) host, including loopback, the VPN subnet and the
-  # cloud metadata address. The image path already had this guard; the music path did not.
+  # Only trusted media hosts may be fetched directly; yt-dlp will otherwise follow any
+  # public URL, and FFmpeg would then open redirect targets outside the host allowlist.
   if is_url(text):
+    if not is_trusted_audio_url(text):
+      raise ResolveError(
+          "الرابط من موقع غير مدعوم للتشغيل. استخدم روابط YouTube أو SoundCloud أو اكتب اسم الأغنية."
+      )
     loop = asyncio.get_running_loop()
     if not await loop.run_in_executor(None, _is_safe_public_http_url, text):
       raise ResolveError("unsupported url")

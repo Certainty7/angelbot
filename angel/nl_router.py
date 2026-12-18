@@ -13,7 +13,7 @@ import discord
 
 from angel.config import can_read_history, is_mistress, logger, safe_reply
 from angel.persona import normalize_arabic_text
-from angel.quota import admit_ai_request, refund_guild_quota
+from angel.quota import admit_ai_request, refund_guild_quota, refund_member_quota
 from angel.slash_confirm import (
     CANCELLED,
     CONFIRMED,
@@ -172,14 +172,17 @@ async def _handle_image_generation(bot, message, author, mistress, cmd_body, cmd
       img_bytes, _ = await bot.ai.generate_image_bytes(art_prompt, user=author)
       caption = f"تم توليد الصورة: **{ltr(art_prompt)}**"
       image_file = discord.File(io.BytesIO(img_bytes), filename="angel_art.png")
-      await safe_reply(
+      sent = await safe_reply(
           message, content=caption, file=image_file,
           view=ArtStudioView(art_prompt, bot, getattr(message.author, "id", 0)),
       )
+      if sent is None:
+        raise RuntimeError("reply delivery failed")
   except Exception as exc:
     logger.warning("image generation failed: %s: %s", type(exc).__name__, exc)
     if charged and guild is not None and getattr(guild, "id", None) is not None:
       await refund_guild_quota(bot.db, guild.id)
+    await refund_member_quota(bot.quota, author, log=logger)
     await safe_reply(message, f"تعذر توليد الصورة: {ltr(str(exc))}")
   return True
 
@@ -214,14 +217,17 @@ async def _handle_channel_summary_and_avatar(bot, message, author, guild, mistre
         report = await analyze_channel_history_deep(
             bot, message.channel, author, limit=limit_msgs, focus_query=cmd_body,
         )
+        for chunk in split_message(report):
+          sent = await safe_reply(message, chunk, untrusted=True)
+          if sent is None:
+            raise RuntimeError("reply delivery failed")
       except Exception as exc:
         logger.warning("channel summary failed: %s: %s", type(exc).__name__, exc)
         if charged and guild is not None and getattr(guild, "id", None) is not None:
           await refund_guild_quota(bot.db, guild.id)
+        await refund_member_quota(bot.quota, author, log=logger)
         await safe_reply(message, "تعذر تلخيص المحادثة الآن.")
         return True
-      for chunk in split_message(report):
-        await safe_reply(message, chunk, untrusted=True)
     return True
   if any(w in cmd_lower for w in _AVATAR_WORDS):
     target = author
