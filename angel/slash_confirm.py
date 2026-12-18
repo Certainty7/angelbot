@@ -23,7 +23,7 @@ CANCELLED = "cancelled"
 def confirmation_prompt(summary: str) -> str:
   """The single prompt wording, so no surface can promise a different window."""
   return (
-      f"⚠️ {summary}\n"
+      f"{summary}\n"
       "هذا الإجراء لا يمكن التراجع عنه. اكتب **تأكيد** خلال 60 ثانية لتنفيذه، "
       "أو أي كلمة أخرى للإلغاء."
   )

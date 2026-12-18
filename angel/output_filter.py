@@ -113,11 +113,11 @@ def filter_outgoing(text: str, action_status: str = "none") -> str:
 
   if action_status != "executed" and _CLAIM.search(out):
     if action_status == "queued":
-      out = "⚠️ الإجراء جاهز لكنه **لم يُنفَّذ بعد** — اكتب «تأكيد» خلال 60 ثانية."
+      out = "الإجراء جاهز لكنه **لم يُنفَّذ** بعد. اكتب «تأكيد» خلال 60 ثانية."
     elif action_status == "pending":
-      out = "⏳ أنفّذ طلبك الآن وأخبرك بالنتيجة."
+      out = "سأنفّذ طلبك الآن وأبلغك بالنتيجة."
     else:
-      out = "ما نفّذت أي إجراء إداري الآن. لو تقصد حظر/طرد/مسح، اطلبه صراحةً."
+      out = "لم أنفذ أي إجراء إداري الآن. إذا كنت تقصد حظراً أو طرداً أو مسحاً، فاطلبه صراحة."
     reasons.append(f"claim-without-exec({action_status})")
 
   if reasons:

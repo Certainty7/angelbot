@@ -77,8 +77,8 @@ async def _handle_greeting_fast_path(bot, message, author, guild, mistress, cmd_
   if getattr(message, "attachments", None):
     return False
   greetings = (
-      ["هلا بقلبي، قولي وش في خاطرك؟ ✨", "عيوني لك، سولفي لي 💖",
-       "معك عالخط ياحلوة، وش بغيتي؟ 🪽", "هلا والله، اسمعك كلي لك ✨"]
+      ["هلا، وش في خاطرك؟", "أنا هني، سولفي لي.",
+       "معك، وش بغيتي؟", "هلا والله، اسمعك."]
       if mistress
       else ["نعم؟ اختصر.", "أسمعك، وش عندك؟", "تفضل، وش بغيت؟"]
   )
@@ -96,25 +96,25 @@ async def _handle_confirmation_reply(bot, message, author, guild, cmd_lower):
       channel_id=message.channel.id, text=cmd_lower,
   )
   if verdict == WRONG_CHANNEL:
-    await safe_reply(message, "⚠️ التأكيد لازم يكون في نفس القناة اللي طُلب فيها الإجراء. ألغيته.")
+    await safe_reply(message, "يجب تأكيد الإجراء في القناة نفسها التي طُلب فيها. تم إلغاؤه.")
     return True
   if verdict == EXPIRED:
-    await safe_reply(message, "⌛ انتهت مهلة التأكيد، ما نفذت شيئاً. أطلبي الإجراء من جديد.")
+    await safe_reply(message, "انتهت مهلة التأكيد، ولم يتم تنفيذ أي إجراء. أعد طلب الإجراء.")
     return True
   if verdict == CANCELLED:
-    await safe_reply(message, "✅ ألغيت الإجراء المعلّق.")
+    await safe_reply(message, "ألغيت الإجراء المعلّق.")
     return True
   if verdict != CONFIRMED:
     return False
   run = (pending or {}).get("run")
   if run is None:
-    await safe_reply(message, "⚠️ هذا التأكيد لم يعد مرتبطاً بإجراء صالح.")
+    await safe_reply(message, "هذا التأكيد لم يعد مرتبطاً بإجراء صالح.")
     return True
   try:
     outcome = await run(message)
   except Exception as exc:
     logger.warning("Confirmed action failed: %s: %s", type(exc).__name__, exc)
-    outcome = "⚠️ تعذر تنفيذ الإجراء المؤكد. راجعي السجل."
+    outcome = "تعذر تنفيذ الإجراء المؤكد. راجع السجل."
   await safe_reply(message, outcome)
   return True
 
@@ -127,27 +127,27 @@ async def _handle_memory_and_style(bot, message, author, cmd_body, cmd_lower):
         w in fact_str for w in ("رسالة", "الرسالة", "الشات", "روم", "قوانين السيرفر", "معرفة السيرفر")
     ):
       await bot.db.pin_user_fact(author.id, fact_str)
-      await safe_reply(message, f"📌 حفظتها في بالي ومستحيل أنساها: **{fact_str}**")
+      await safe_reply(message, f"حفظتها في ذاكرتي: **{fact_str}**")
       return True
   forget_match = _FORGET_RE.match(cmd_body)
   if forget_match:
     kw_forget = forget_match.group(1).strip()
     if kw_forget in ("كل شي", "كل شيء", "المحادثة", "السجل", "ذاكرتي"):
       await bot.db.clear_user_memory(message.channel.id, author.id)
-      await safe_reply(message, "🧹 مسحت سجل محادثتنا المؤقت ونبدأ صفحة جديدة.")
+      await safe_reply(message, "تم مسح سجل محادثتنا المؤقت، وسنبدأ من جديد.")
     elif kw_forget:
       await bot.db.forget_user_keyword(author.id, kw_forget)
-      await safe_reply(message, f"🗑️ مسحت أي ذكر لـ **({kw_forget})** من ذاكرتي.")
+      await safe_reply(message, f"تم مسح أي ذكر لـ **({kw_forget})** من ذاكرتي.")
     return True
   if any(p in cmd_lower for p in _CLEAR_PHRASES):
     await bot.db.clear_user_memory(message.channel.id, author.id)
-    await safe_reply(message, "🧹 تم تصفير سجل المحادثة المؤقت بنجاح.")
+    await safe_reply(message, "تم مسح سجل المحادثة المؤقت.")
     return True
   style_match = _STYLE_RE.search(cmd_lower)
   if style_match:
     chosen_st, st_word = _STYLE_MAP[style_match.group(1)]
     await bot.db.set_user_style(author.id, chosen_st)
-    await safe_reply(message, f"🎭 تم! غيرت أسلوبي معكِ إلى نمط **{chosen_st}** ({st_word}).")
+    await safe_reply(message, f"تم تغيير أسلوب حديثي معك إلى **{st_word}**.")
     return True
   return False
 
@@ -170,11 +170,7 @@ async def _handle_image_generation(bot, message, author, mistress, cmd_body, cmd
   try:
     async with message.channel.typing():
       img_bytes, _ = await bot.ai.generate_image_bytes(art_prompt, user=author)
-      caption = (
-          f"🎨 رسمت لك هالصورة يا قلبي: **{art_prompt}** ✨"
-          if mistress
-          else f"🎨 رسمت لك الصورة: **{art_prompt}**"
-      )
+      caption = f"تم توليد الصورة: **{art_prompt}**"
       image_file = discord.File(io.BytesIO(img_bytes), filename="angel_art.png")
       await safe_reply(
           message, content=caption, file=image_file,
@@ -184,20 +180,20 @@ async def _handle_image_generation(bot, message, author, mistress, cmd_body, cmd
     logger.warning("image generation failed: %s: %s", type(exc).__name__, exc)
     if charged and guild is not None and getattr(guild, "id", None) is not None:
       await refund_guild_quota(bot.db, guild.id)
-    await safe_reply(message, f"⚠️ {exc}")
+    await safe_reply(message, f"تعذر توليد الصورة: {exc}")
   return True
 
 
 async def _handle_channel_summary_and_avatar(bot, message, author, guild, mistress, cmd_body, cmd_lower):
   if any(w in cmd_lower for w in _SUMMARY_WORDS):
     if not can_read_history(message.channel, author):
-      await safe_reply(message, "⚠️ تحتاج صلاحية `Read Message History` في هذه القناة لتلخيصها.")
+      await safe_reply(message, "تحتاج صلاحية `Read Message History` في هذه القناة لتلخيصها.")
       return True
     now_m = time.monotonic()
     if not mistress:
       last_sum = bot.summarize_cooldowns.get(author.id)
       if last_sum is not None and now_m - last_sum < 120.0:
-        await safe_reply(message, f"⏳ انتظر **{int(120.0 - (now_m - last_sum)) + 1} ثانية** قبل تلخيص آخر.")
+        await safe_reply(message, f"انتظر **{int(120.0 - (now_m - last_sum)) + 1} ثانية** قبل تلخيص آخر.")
         return True
       bot.summarize_cooldowns[author.id] = now_m
     allowed, deny_q, charged = await admit_ai_request(
@@ -207,7 +203,7 @@ async def _handle_channel_summary_and_avatar(bot, message, author, guild, mistre
     if not allowed:
       if not mistress and bot.summarize_cooldowns.get(author.id) == now_m:
         bot.summarize_cooldowns.pop(author.id, None)
-      await safe_reply(message, f"⚠️ {deny_q}")
+      await safe_reply(message, f"{deny_q}")
       return True
     nums = [int(n) for n in re.findall(r"\b(\d+)\b", cmd_lower)]
     limit_msgs = nums[0] if nums else 100
@@ -222,7 +218,7 @@ async def _handle_channel_summary_and_avatar(bot, message, author, guild, mistre
         logger.warning("channel summary failed: %s: %s", type(exc).__name__, exc)
         if charged and guild is not None and getattr(guild, "id", None) is not None:
           await refund_guild_quota(bot.db, guild.id)
-        await safe_reply(message, "⚠️ تعذر تلخيص المحادثة الآن.")
+        await safe_reply(message, "تعذر تلخيص المحادثة الآن.")
         return True
       for chunk in split_message(report):
         await safe_reply(message, chunk, untrusted=True)
@@ -236,7 +232,7 @@ async def _handle_channel_summary_and_avatar(bot, message, author, guild, mistre
     avatar = getattr(target, "display_avatar", None)
     if avatar is not None:
       avatar = avatar.with_size(1024) if hasattr(avatar, "with_size") else avatar
-      embed = discord.Embed(title=f"🖼️ {getattr(target, 'display_name', '')}", color=0x2B2D31)
+      embed = discord.Embed(title=f"{getattr(target, 'display_name', '')}", color=0x2B2D31)
       embed.set_image(url=avatar.url)
       await safe_reply(message, embed=embed)
       return True

@@ -425,27 +425,27 @@ def can_moderate_member(
   and AI-inferred actions to prevent Confused Deputy privilege escalation.
   """
   if not guild:
-    return False, "⚠️ هذا الإجراء يعمل داخل السيرفر فقط."
+    return False, "هذا الإجراء يعمل داخل السيرفر فقط."
   client = get_bot()
   if client and client.user and target.id == client.user.id:
-    return False, "⚠️ لا يمكن تطبيق هذا الإجراء على البوت."
+    return False, "لا يمكن تطبيق هذا الإجراء على البوت."
   if is_mistress(target):
-    return False, "🚫 لا يمكن تطبيق أي إجراء عقابي على مالكة البوت."
+    return False, "لا يمكن تطبيق أي إجراء عقابي على مالك البوت."
   if is_mistress(actor):
     if target.id == guild.owner_id:
-      return False, "⚠️ لا يمكن لنظام Discord معاقبة مالك السيرفر."
+      return False, "لا يمكن لنظام Discord معاقبة مالك السيرفر."
     if guild.me and target.top_role >= guild.me.top_role:
-      return False, "⚠️ رتبة هذا العضو أعلى أو مساوية لرتبة البوت في السيرفر."
+      return False, "رتبة هذا العضو أعلى من رتبة البوت في السيرفر أو تساويها."
     return True, ""
   if target.id == actor.id:
-    return False, "⚠️ لا يمكنك تطبيق هذا الإجراء على نفسك."
+    return False, "لا يمكنك تطبيق هذا الإجراء على نفسك."
   if target.id == guild.owner_id:
-    return False, "⚠️ لا يمكنك تطبيق هذا الإجراء على مالك السيرفر."
+    return False, "لا يمكنك تطبيق هذا الإجراء على مالك السيرفر."
   if isinstance(actor, discord.Member) and actor.id != guild.owner_id:
     if target.top_role >= actor.top_role:
-      return False, "⚠️ لا يمكنك معاقبة عضو رتبته أعلى أو مساوية لرتبتك."
+      return False, "لا يمكنك معاقبة عضو رتبته أعلى من رتبتك أو تساويها."
   if guild.me and target.top_role >= guild.me.top_role:
-    return False, "⚠️ رتبة هذا العضو أعلى أو مساوية لرتبة البوت في السيرفر."
+    return False, "رتبة هذا العضو أعلى من رتبة البوت في السيرفر أو تساويها."
   return True, ""
 
 
@@ -459,15 +459,15 @@ def can_assign_role(
   roles >= their own top_role (or managed/default roles).
   """
   if not guild:
-    return False, "⚠️ هذا الإجراء يعمل داخل السيرفر فقط."
+    return False, "هذا الإجراء يعمل داخل السيرفر فقط."
   if role == guild.default_role or role.managed:
-    return False, "⚠️ هذه الرتبة مدارَة تلقائياً من النظام ولا يمكن تعديلها يدوياً."
+    return False, "هذه الرتبة يديرها النظام تلقائياً ولا يمكن تعديلها يدوياً."
   if guild.me and role >= guild.me.top_role:
-    return False, "⚠️ هذه الرتبة أعلى أو مساوية لرتبة البوت في السيرفر."
+    return False, "هذه الرتبة أعلى من رتبة البوت في السيرفر أو تساويها."
   if is_mistress(actor) or (isinstance(actor, discord.Member) and actor.id == guild.owner_id):
     return True, ""
   if isinstance(actor, discord.Member) and role >= actor.top_role:
-    return False, "⚠️ لا يمكنك منح أو سحب رتبة أعلى أو مساوية لرتبتك."
+    return False, "لا يمكنك منح أو سحب رتبة أعلى من رتبتك أو تساويها."
   return True, ""
 
 
@@ -502,22 +502,22 @@ def can_manage_channel(actor, channel, guild) -> Tuple[bool, str]:
   if is_mistress(actor):
     return True, ""
   if channel is None or guild is None:
-    return False, "⚙️ ما لقيت القناة المطلوبة."
+    return False, "لم يتم العثور على القناة المطلوبة."
   try:
     actor_perms = channel.permissions_for(actor)
   except Exception:
-    return False, "⚡ لا أملك بيانات صلاحيات هذه القناة."
+    return False, "لا أستطيع قراءة صلاحيات هذه القناة."
   if not getattr(actor_perms, "manage_channels", False):
-    return False, "⚡ لا تملك صلاحية إدارة هذه القناة."
+    return False, "لا تملك صلاحية إدارة هذه القناة."
   me = getattr(guild, "me", None)
   if me is None:
-    return False, "⚙️ ما أقدر أتحقق من صلاحياتي في هذه القناة."
+    return False, "لا أستطيع التحقق من صلاحياتي في هذه القناة."
   try:
     bot_perms = channel.permissions_for(me)
   except Exception:
-    return False, "⚙️ ما أقدر أتحقق من صلاحياتي في هذه القناة."
+    return False, "لا أستطيع التحقق من صلاحياتي في هذه القناة."
   if not getattr(bot_perms, "manage_channels", False):
-    return False, "⚙️ ما أملك صلاحية إدارة هذه القناة."
+    return False, "لا أملك صلاحية إدارة هذه القناة."
   return True, ""
 
 

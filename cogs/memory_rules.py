@@ -21,7 +21,7 @@ class MemoryRules(commands.Cog):
   def __init__(self, bot) -> None:
     self.bot = bot
 
-  @app_commands.command(name="memory", description="خزنة الذاكرة: عرض أو تثبيت ملاحظة دائمة أو نسيان معلومة")
+  @app_commands.command(name="memory", description="الذاكرة: اعرض أو ثبّت ملاحظة دائمة أو انسَ معلومة")
   @app_commands.allowed_installs(guilds=True, users=True)
   @app_commands.allowed_contexts(guilds=True, dms=True, private_channels=True)
   @app_commands.describe(
@@ -31,18 +31,18 @@ class MemoryRules(commands.Cog):
   )
   @app_commands.choices(
       action=[
-          app_commands.Choice(name="عرض خزنة الذاكرة (View)", value="view"),
-          app_commands.Choice(name="تثبيت معلومة دائمة (Pin Fact)", value="pin"),
-          app_commands.Choice(name="نسيان معلومة محددة (Forget Keyword)", value="forget"),
-          app_commands.Choice(name="تغيير أسلوب الحديث (Set Style)", value="style"),
-          app_commands.Choice(name="مسح سجل الجلسة (Clear Session)", value="clear"),
+          app_commands.Choice(name="عرض الذاكرة", value="view"),
+          app_commands.Choice(name="تثبيت معلومة دائمة", value="pin"),
+          app_commands.Choice(name="نسيان معلومة محددة", value="forget"),
+          app_commands.Choice(name="تغيير أسلوب الحديث", value="style"),
+          app_commands.Choice(name="مسح سجل الجلسة", value="clear"),
       ],
       style=[
-          app_commands.Choice(name="واقعي وعفوي (Realistic)", value="realistic"),
-          app_commands.Choice(name="مشاكس ومرح ودلوع (Playful)", value="playful"),
-          app_commands.Choice(name="دافئ وحنون (Warm)", value="warm"),
-          app_commands.Choice(name="مختصر ومباشر (Concise)", value="concise"),
-          app_commands.Choice(name="بارد وحاد (Cold)", value="cold"),
+          app_commands.Choice(name="واقعي وعفوي", value="realistic"),
+          app_commands.Choice(name="مشاكس ومرح ودلوع", value="playful"),
+          app_commands.Choice(name="دافئ وحنون", value="warm"),
+          app_commands.Choice(name="مختصر ومباشر", value="concise"),
+          app_commands.Choice(name="بارد وحاد", value="cold"),
       ],
   )
   async def memory_cmd(
@@ -60,35 +60,35 @@ class MemoryRules(commands.Cog):
       summary, _ = await self.bot.db.get_context_data(interaction.channel_id, uid)
       prefs = await self.bot.db.get_user_prefs(uid)
       embed = discord.Embed(
-          title="🧠 خزنة الذاكرة (Angel Memory Vault)",
+          title="الذاكرة",
           color=0xD4AF37 if mistress else 0x2B2D31,
       )
       embed.add_field(
-          name="📌 التفضيلات والملاحظات الدائمة",
+          name="التفضيلات والملاحظات الدائمة",
           value=(prefs.get("pinned_facts") or "*لا توجد ملاحظات مثبتة بعد.*")[:1024],
           inline=False,
       )
       embed.add_field(
-          name="📝 ملخص المحادثة الحالية",
+          name="ملخص المحادثة الحالية",
           value=(summary or "*لا توجد ملاحظات مسجلة بعد.*")[:1024],
           inline=False,
       )
-      embed.add_field(name="🎭 نمط الأسلوب", value=f"`{prefs.get('style_mode', 'realistic')}`", inline=True)
+      embed.add_field(name="أسلوب الحديث", value=f"`{prefs.get('style_mode', 'realistic')}`", inline=True)
       await interaction.response.send_message(embed=embed, ephemeral=True)
     elif action == "pin":
       if not text:
-        await interaction.response.send_message("⚠️ اكتبي المعلومة أو التفضيل المراد تثبيته في `text`.", ephemeral=True)
+        await interaction.response.send_message("اكتب المعلومة أو التفضيل المراد تثبيته في `text`.", ephemeral=True)
         return
       await self.bot.db.pin_user_fact(uid, text[:1024])
-      await interaction.response.send_message(f"📌 تم تثبيت هذه المعلومة في خزنة ذاكرتكِ الدائمة: **{text[:1024]}**", ephemeral=True)
+      await interaction.response.send_message(f"تم تثبيت المعلومة في ذاكرتك: **{text[:1024]}**", ephemeral=True)
     elif action == "forget":
       if not text:
-        await interaction.response.send_message("⚠️ اكتبي الكلمة أو المعلومة المراد حذفها في `text`.", ephemeral=True)
+        await interaction.response.send_message("اكتب الكلمة أو المعلومة المراد حذفها في `text`.", ephemeral=True)
         return
       if not confirm:
         # This scrubs the archive too, so it is irreversible and needs an explicit second step.
         await interaction.response.send_message(
-            f"⚠️ سيُحذف كل ذكر لـ **({text[:60]})** من محادثاتك وأرشيف السيرفر وملاحظاتك، "
+            f"سيُحذف كل ذكر لـ **({text[:60]})** من محادثاتك وأرشيف السيرفر وملاحظاتك، "
             "ولا يمكن التراجع. أعد الأمر مع `confirm` على «نعم» للتأكيد.",
             ephemeral=True,
         )
@@ -101,27 +101,27 @@ class MemoryRules(commands.Cog):
       except Exception as exc:
         logger.warning("memory forget failed for %s: %s: %s", uid, type(exc).__name__, exc)
         await interaction.followup.send(
-            f"⚠️ لم يُحذف شيء: تعذّر الوصول إلى أرشيف المحادثات، فبقيت الكلمة **({text[:60]})** "
+            f"لم يُحذف شيء: تعذّر الوصول إلى أرشيف المحادثات، فبقيت الكلمة **({text[:60]})** "
             "قابلة للاسترجاع. أعد المحاولة لاحقاً.",
             ephemeral=True,
         )
         return
       await interaction.followup.send(
-          f"🗑️ تم حذف أي إشارة إلى **({text})** من ذاكرتكِ.", ephemeral=True)
+          f"تم حذف أي إشارة إلى **({text})** من ذاكرتك.", ephemeral=True)
     elif action == "style":
       chosen = style or "realistic"
       await self.bot.db.set_user_style(uid, chosen)
-      await interaction.response.send_message(f"🎭 تم ضبط أسلوب حديث أنجل معك على: **`{chosen}`**.", ephemeral=True)
+      await interaction.response.send_message(f"تم ضبط أسلوب حديث أنجل معك على: **`{chosen}`**.", ephemeral=True)
     elif action == "clear":
       await self.bot.db.clear_user_memory(interaction.channel_id, uid)
       await interaction.response.send_message(
-          "✅ تم مسح سجل هذه المحادثة فقط (مع الاحتفاظ بتفضيلاتك المثبتة).", ephemeral=True)
+          "تم مسح سجل هذه المحادثة فقط (مع الاحتفاظ بتفضيلاتك المثبتة).", ephemeral=True)
 
 
   @app_commands.command(name="clear_history", description="مسح سجل المحادثة السابقة")
   async def clear_cmd(self, interaction: discord.Interaction):
     await self.bot.db.clear_user_memory(interaction.channel_id, interaction.user.id)
-    await interaction.response.send_message("✅ تم مسح سجل هذه المحادثة فقط.", ephemeral=True)
+    await interaction.response.send_message("تم مسح سجل هذه المحادثة فقط.", ephemeral=True)
 
   @app_commands.command(name="data", description="بياناتك عند أنجل: اعرض ما يُخزَّن عنك أو احذفه بالكامل")
   @app_commands.allowed_installs(guilds=True, users=True)
@@ -129,8 +129,8 @@ class MemoryRules(commands.Cog):
   @app_commands.describe(action="العملية المطلوبة", confirm="ضعها على نعم لتأكيد الحذف")
   @app_commands.choices(
       action=[
-          app_commands.Choice(name="عرض بياناتي (View)", value="view"),
-          app_commands.Choice(name="حذف بياناتي (Delete)", value="delete"),
+          app_commands.Choice(name="عرض بياناتي", value="view"),
+          app_commands.Choice(name="حذف بياناتي", value="delete"),
       ]
   )
   async def data_cmd(
@@ -145,10 +145,10 @@ class MemoryRules(commands.Cog):
       counts = await self.bot.db.count_user_data(uid)
       prefs = await self.bot.db.get_user_prefs(uid)
       embed = discord.Embed(
-          title="🗂️ بياناتك عند أنجل",
+          title="بياناتك عند أنجل",
           description=(
-              "أنجل لا يبني ملفاً تعريفياً عنك. ما يلي هو كل ما يُخزَّن عنك شخصياً، وحذفه "
-              "متاح بأمر واحد. تبقى سجلات الإشراف (الإنذارات) لأنها ملك للسيرفر، لا لك."
+              "أنجل لا تبني ملفاً تعريفياً عنك. هذا كل ما يُخزَّن عنك شخصياً، ويمكنك حذفه "
+              "بأمر واحد. سجلات الإشراف (الإنذارات) تبقى لأنها تخص السيرفر لا شخصك."
           ),
           color=0x2B2D31,
       )
@@ -165,7 +165,7 @@ class MemoryRules(commands.Cog):
         # A locked or damaged table must not vanish from the list the member is told is
         # complete: the counts above are partial until these tables are readable.
         embed.add_field(
-            name="⚠️ جداول لم يمكن عدّها",
+            name="جداول لم يمكن عدّها",
             value="`" + "`, `".join(failed_tables) + "` — القائمة أعلاه غير مكتملة لهذه الجداول.",
             inline=False,
         )
@@ -180,7 +180,7 @@ class MemoryRules(commands.Cog):
 
     if not confirm:
       await interaction.response.send_message(
-          "⚠️ هذا يحذف رسائلك المؤرشفة وملاحظاتك ورسائلك الخاصة المسجلة، ولا يمكن التراجع عنه. "
+          "هذا يحذف رسائلك المؤرشفة وملاحظاتك ورسائلك الخاصة المسجلة، ولا يمكن التراجع عنه. "
           "أعد الأمر مع `confirm` على «نعم» إذا كنت متأكداً.",
           ephemeral=True,
       )
@@ -222,7 +222,7 @@ class MemoryRules(commands.Cog):
     failed = counts.get("_failed_tables") or []
     notes_deleted = counts.get("pinned_facts", 0) + counts.get("user_profile", 0)
     receipt = (
-        "🗑️ حُذفت بياناتك: "
+        "حُذفت بياناتك: "
         f"`{counts.get('server_messages', 0)}` رسالة مؤرشفة، "
         f"`{counts.get('messages', 0)}` رسالة محادثة، "
         f"`{notes_deleted}` ملاحظة، "
@@ -231,13 +231,13 @@ class MemoryRules(commands.Cog):
     )
     if failed:
       receipt += (
-          "\n⚠️ تعذّر حذف بعض الجداول الآن: " + ", ".join(failed) +
-          ". راسلي المالكة قبل اعتبار الحذف مكتملاً."
+          "\nتعذّر حذف بعض الجداول الآن: " + ", ".join(failed) +
+          ". تواصل مع المالك قبل اعتبار الحذف مكتملاً."
       )
     await interaction.followup.send(receipt, ephemeral=True)
 
 
-  @app_commands.command(name="rules", description="اسألي أنجل عن قوانين السيرفر وتجيبك من الفهرس")
+  @app_commands.command(name="rules", description="اسأل أنجل عن قوانين السيرفر وتجيبك من الفهرس")
   @app_commands.guild_only()
   @app_commands.describe(question="سؤالك عن القوانين", refresh="إعادة فهرسة قناة القوانين (للإدارة فقط)")
   async def rules_cmd(
@@ -252,7 +252,7 @@ class MemoryRules(commands.Cog):
     )
     # Refuse an unauthorized refresh before deferring or spending the caller's quota.
     if refresh and not is_staff:
-      await interaction.response.send_message("🚫 إعادة الفهرسة للإدارة فقط.", ephemeral=True)
+      await interaction.response.send_message("إعادة الفهرسة للإدارة فقط.", ephemeral=True)
       return
     await interaction.response.defer(thinking=True)
     rules_channel = getattr(interaction.guild, "rules_channel", None)
@@ -265,8 +265,8 @@ class MemoryRules(commands.Cog):
         if rules_channel is None:
           if not has_corpus:
             await interaction.followup.send(
-                "📭 ما فيه فهرس قوانين بعد. اضبطي قناة القوانين في السيرفر ثم أعيدي المحاولة، "
-                "أو شغّلي `/rules refresh: نعم` من قناة القوانين (للإدارة فقط).",
+                "لا يوجد فهرس للقوانين بعد. اضبط قناة القوانين في السيرفر ثم أعد المحاولة، "
+                "أو شغّل `/rules refresh: نعم` من قناة القوانين (للإدارة فقط).",
                 ephemeral=True,
             )
             return
@@ -276,7 +276,7 @@ class MemoryRules(commands.Cog):
           )
         elif not has_corpus:
           await interaction.followup.send(
-              "📭 فهرس القوانين غير جاهز بعد. اطلبي من الإدارة تشغيل `/rules refresh: نعم`.",
+              "فهرس القوانين غير جاهز بعد. اطلب من الإدارة تشغيل `/rules refresh: نعم`.",
               ephemeral=True,
           )
           return
@@ -287,7 +287,7 @@ class MemoryRules(commands.Cog):
           exempt_from_guild_quota=is_mistress(interaction.user),
       )
       if not allowed:
-        await interaction.followup.send(deny_reason if deny_reason.startswith("⚠️") else f"⚠️ {deny_reason}", ephemeral=True)
+        await interaction.followup.send(deny_reason, ephemeral=True)
         return
       try:
         text = await rules_mod.answer(
@@ -299,7 +299,7 @@ class MemoryRules(commands.Cog):
         raise
     except Exception as exc:
       logger.warning(f"rules command failed: {exc}")
-      text = "ما قدرت أطلع القوانين الآن."
+      text = "تعذر جلب القوانين الآن."
     await interaction.followup.send(text[:1900], allowed_mentions=discord.AllowedMentions.none())
 
 
@@ -312,7 +312,7 @@ class MemoryRules(commands.Cog):
       await interaction.response.send_message("هذا الأمر للإدارة فقط.", ephemeral=True)
       return
     await interaction.response.defer(ephemeral=True, thinking=True)
-    embed = discord.Embed(title="💳 ميزانية اليوم", color=0x2B2D31)
+    embed = discord.Embed(title="ميزانية اليوم", color=0x2B2D31)
     if is_mistress(interaction.user):
       day = cost.local_day()
       spent = await self.bot.db.day_cost(day)
@@ -330,7 +330,7 @@ class MemoryRules(commands.Cog):
     await interaction.followup.send(embed=embed, ephemeral=True)
 
 
-  @app_commands.command(name="mood", description="تعديل مزاج أنجل الحالي (للمالك فقط)")
+  @app_commands.command(name="mood", description="تعديل مزاج أنجل الحالي، للمالك فقط")
   @app_commands.describe(value="قيمة بين 0.15 و0.85")
   async def mood_cmd(self, interaction: discord.Interaction, value: app_commands.Range[float, 0.15, 0.85]):
     if not is_mistress(interaction.user):
@@ -342,7 +342,7 @@ class MemoryRules(commands.Cog):
     await interaction.response.send_message(f"تم. مزاج أنجل الآن {self.bot.mood:.2f}.", ephemeral=True)
 
 
-  @app_commands.command(name="admin_note", description="حفظ ملاحظة إدارية خاصة (رتبة إدارية + قناة إدارية فقط)")
+  @app_commands.command(name="admin_note", description="احفظ ملاحظة إدارية خاصة (تُستخدم في الرتب والقنوات الإدارية فقط)")
   @app_commands.describe(topic="الموضوع", content="التفاصيل")
   async def admin_note_cmd(self, interaction: discord.Interaction, topic: str, content: str):
     if not interaction.guild:
@@ -351,10 +351,10 @@ class MemoryRules(commands.Cog):
     try:
       ctx = context_acl.require_admin_context(interaction.user, interaction.channel)
     except context_acl.AclError:
-      await interaction.response.send_message("ما ينفع هنا. هذا محتوى إداري وقناتك أو رتبتك غير مصرّح لها.", ephemeral=True)
+      await interaction.response.send_message("هذا المحتوى إداري، وقناتك أو رتبتك غير مصرح لها بذلك.", ephemeral=True)
       return
     await self.bot.db.add_admin_memory(interaction.guild.id, ctx.channel_id, topic, content, interaction.user.id)
-    await interaction.response.send_message("انحفظت في ذاكرة الإدارة (ما تُقرأ خارج القنوات الإدارية).", ephemeral=True)
+    await interaction.response.send_message("تم حفظها في ذاكرة الإدارة (لا تُقرأ خارج القنوات الإدارية).", ephemeral=True)
 
 
 

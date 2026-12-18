@@ -21,7 +21,7 @@
     },
     {
       "name": "admin_note",
-      "description": "حفظ ملاحظة إدارية خاصة (رتبة إدارية + قناة إدارية فقط)",
+      "description": "احفظ ملاحظة إدارية خاصة (تُستخدم في الرتب والقنوات الإدارية فقط)",
       "module": "cogs.memory_rules",
       "type": "Command",
       "default_permissions": [],
@@ -81,7 +81,7 @@
     },
     {
       "name": "catchup",
-      "description": "وش فاتني؟ ملخص ذكي لآخر الرسائل في هذه القناة",
+      "description": "ملخص سريع لآخر رسائل هذه القناة",
       "module": "cogs.setup_and_catchup",
       "type": "Command",
       "default_permissions": [],
@@ -235,7 +235,7 @@
     },
     {
       "name": "memory",
-      "description": "خزنة الذاكرة: عرض أو تثبيت ملاحظة دائمة أو نسيان معلومة",
+      "description": "الذاكرة: اعرض أو ثبّت ملاحظة دائمة أو انسَ معلومة",
       "module": "cogs.memory_rules",
       "type": "Command",
       "default_permissions": [],
@@ -248,7 +248,7 @@
     },
     {
       "name": "mood",
-      "description": "تعديل مزاج أنجل الحالي (للمالك فقط)",
+      "description": "تعديل مزاج أنجل الحالي، للمالك فقط",
       "module": "cogs.memory_rules",
       "type": "Command",
       "default_permissions": [],
@@ -292,7 +292,7 @@
     },
     {
       "name": "rules",
-      "description": "اسألي أنجل عن قوانين السيرفر وتجيبك من الفهرس",
+      "description": "اسأل أنجل عن قوانين السيرفر وتجيبك من الفهرس",
       "module": "cogs.memory_rules",
       "type": "Command",
       "default_permissions": [],
@@ -331,7 +331,7 @@
     },
     {
       "name": "silence",
-      "description": "منع أنجل من الكلام في قناة أو السيرفر كله (للمالك فقط)",
+      "description": "منع أنجل من الكلام في قناة أو السيرفر كله، للمالك فقط",
       "module": "cogs.control",
       "type": "Command",
       "default_permissions": [],

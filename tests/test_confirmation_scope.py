@@ -275,7 +275,7 @@ class ConfirmationLifecycleTest(_Base):
 
         self.assertTrue(handled)
         self.target.ban.assert_not_awaited()
-        self.assertIn("🚫", reply.await_args.args[1])
+        self.assertIn("لم يتم تنفيذ الحظر", reply.await_args.args[1])
 
     def test_only_the_requester_can_confirm(self):
         self._queue_ban()

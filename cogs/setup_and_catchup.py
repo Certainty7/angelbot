@@ -32,31 +32,31 @@ def build_safe_catchup_payload(lines) -> str:
 class DialectSelect(discord.ui.Select):
   def __init__(self, current: str = "gulf") -> None:
     options = [
-        discord.SelectOption(label="خليجي طبيعي (Gulf)", value="gulf", default=(current == "gulf")),
-        discord.SelectOption(label="فصحى معاصرة (MSA)", value="msa", default=(current == "msa")),
-        discord.SelectOption(label="مصري (Egyptian)", value="egyptian", default=(current == "egyptian")),
-        discord.SelectOption(label="شامي (Levantine)", value="levantine", default=(current == "levantine")),
+        discord.SelectOption(label="خليجي طبيعي", value="gulf", default=(current == "gulf")),
+        discord.SelectOption(label="فصحى معاصرة", value="msa", default=(current == "msa")),
+        discord.SelectOption(label="مصري", value="egyptian", default=(current == "egyptian")),
+        discord.SelectOption(label="شامي", value="levantine", default=(current == "levantine")),
         discord.SelectOption(label="English", value="en", default=(current == "en")),
     ]
     super().__init__(placeholder="اختر لهجة أنجل...", min_values=1, max_values=1, options=options)
 
   async def callback(self, interaction: discord.Interaction) -> None:
     self.view.selected_dialect = self.values[0]  # type: ignore[attr-defined]
-    await interaction.response.send_message(f"تم اختيار اللهجة: `{self.values[0]}`.", ephemeral=True)
+    await interaction.response.send_message("تم اختيار اللهجة.", ephemeral=True)
 
 
 class GuardLevelSelect(discord.ui.Select):
   def __init__(self, current: str = "off") -> None:
     options = [
-        discord.SelectOption(label="متوقف (Off)", value="off", default=(current == "off")),
-        discord.SelectOption(label="مراقبة فقط (Dry-run)", value="dry_run", default=(current == "dry_run")),
-        discord.SelectOption(label="نشط (Active)", value="active", default=(current == "active")),
+        discord.SelectOption(label="متوقف", value="off", default=(current == "off")),
+        discord.SelectOption(label="مراقبة فقط", value="dry_run", default=(current == "dry_run")),
+        discord.SelectOption(label="نشط", value="active", default=(current == "active")),
     ]
     super().__init__(placeholder="اختر وضع الحماية...", min_values=1, max_values=1, options=options)
 
   async def callback(self, interaction: discord.Interaction) -> None:
     self.view.selected_guard = self.values[0]  # type: ignore[attr-defined]
-    await interaction.response.send_message(f"تم اختيار مستوى الحماية: `{self.values[0]}`.", ephemeral=True)
+    await interaction.response.send_message("تم اختيار مستوى الحماية.", ephemeral=True)
 
 
 class SetupWizardView(discord.ui.View):
@@ -88,7 +88,7 @@ class SetupWizardView(discord.ui.View):
         not isinstance(interaction.user, discord.Member)
         or not interaction.user.guild_permissions.manage_guild
     ):
-      await interaction.response.send_message("تحتاجين صلاحية Manage Server لحفظ الإعدادات.", ephemeral=True)
+      await interaction.response.send_message("تحتاج صلاحية Manage Server لحفظ الإعدادات.", ephemeral=True)
       return False
     return True
 
@@ -96,7 +96,7 @@ class SetupWizardView(discord.ui.View):
   async def toggle_social(self, interaction: discord.Interaction, _button: discord.ui.Button) -> None:
     self.social_fixer = not self.social_fixer
     state = "مفعّل" if self.social_fixer else "معطّل"
-    await interaction.response.send_message(f"مصلّح الروابط الآن: **{state}**.", ephemeral=True)
+    await interaction.response.send_message(f"مصلّح الروابط: **{state}**.", ephemeral=True)
 
   @discord.ui.button(label="حفظ الإعدادات", style=discord.ButtonStyle.success)
   async def save_btn(self, interaction: discord.Interaction, _button: discord.ui.Button) -> None:
@@ -118,7 +118,7 @@ class SetupAndCatchup(commands.Cog):
   @app_commands.command(name="setup", description="إعداد أنجل السريع لهذا السيرفر")
   async def setup_cmd(self, interaction: discord.Interaction) -> None:
     if not interaction.guild:
-      await interaction.response.send_message("⚠️ يعمل داخل السيرفرات فقط.", ephemeral=True)
+      await interaction.response.send_message("يعمل داخل السيرفرات فقط.", ephemeral=True)
       return
     if not (
         is_mistress(interaction.user)
@@ -127,14 +127,14 @@ class SetupAndCatchup(commands.Cog):
             and interaction.user.guild_permissions.manage_guild
         )
     ):
-      await interaction.response.send_message("🚫 تحتاج صلاحية إدارة السيرفر.", ephemeral=True)
+      await interaction.response.send_message("تحتاج صلاحية إدارة السيرفر.", ephemeral=True)
       return
     try:
       existing = await self.bot.db.get_guild_settings(interaction.guild.id) or {}
     except Exception as exc:
       logger.warning("setup settings read failed: %s: %s", type(exc).__name__, exc)
       await interaction.response.send_message(
-          "⚠️ تعذّر قراءة إعدادات السيرفر الآن. حاولي بعد قليل.", ephemeral=True)
+          "تعذّر قراءة إعدادات السيرفر. حاول مرة أخرى بعد قليل.", ephemeral=True)
       return
 
     async def _save(gid: int, dialect: str, guard: str, social: bool) -> None:
@@ -160,7 +160,7 @@ class SetupAndCatchup(commands.Cog):
     )
     await interaction.response.send_message(embed=embed, view=view, ephemeral=True)
 
-  @app_commands.command(name="catchup", description="وش فاتني؟ ملخص ذكي لآخر الرسائل في هذه القناة")
+  @app_commands.command(name="catchup", description="ملخص سريع لآخر رسائل هذه القناة")
   @app_commands.guild_only()
   @app_commands.describe(count="عدد الرسائل المطلوب تلخيصها (بين 20 و 150)")
   @app_commands.checks.cooldown(1, 120.0, key=lambda i: i.guild_id)
@@ -170,14 +170,14 @@ class SetupAndCatchup(commands.Cog):
       count: app_commands.Range[int, 20, 150] = 60,
   ) -> None:
     if not interaction.guild:
-      await interaction.response.send_message("⚠️ يعمل داخل السيرفرات فقط.", ephemeral=True)
+      await interaction.response.send_message("يعمل داخل السيرفرات فقط.", ephemeral=True)
       return
     if not isinstance(interaction.channel, (discord.TextChannel, discord.Thread)):
       await interaction.response.send_message("هذا الأمر يعمل في القنوات النصية فقط.", ephemeral=True)
       return
     perms = interaction.channel.permissions_for(interaction.user)
     if not (perms.read_messages and perms.read_message_history):
-      await interaction.response.send_message("لا تملكين صلاحية قراءة سجل هذه القناة.", ephemeral=True)
+      await interaction.response.send_message("لا تملك صلاحية قراءة سجل هذه القناة.", ephemeral=True)
       return
 
     await interaction.response.defer(thinking=True)
@@ -189,7 +189,7 @@ class SetupAndCatchup(commands.Cog):
     except (discord.Forbidden, discord.HTTPException) as exc:
       logger.warning("catchup history failed: %s: %s", type(exc).__name__, exc)
       await interaction.followup.send(
-          "⚠️ لا أستطيع قراءة سجل هذه القناة. تأكدي من صلاحية «قراءة سجل الرسائل» للبوت.",
+          "لا أستطيع قراءة سجل هذه القناة. تأكد من صلاحية «قراءة سجل الرسائل» للبوت.",
           allowed_mentions=discord.AllowedMentions.none(),
       )
       return
@@ -241,12 +241,12 @@ class SetupAndCatchup(commands.Cog):
       if guild_quota_charged:
         await refund_guild_quota(self.bot.db, interaction.guild.id, log=logger)
       await interaction.followup.send(
-          "⚠️ تعذّر تلخيص الرسائل الآن. حاولي بعد قليل.",
+          "تعذّر تلخيص الرسائل. حاول مرة أخرى بعد قليل.",
           allowed_mentions=discord.AllowedMentions.none(),
       )
       return
     embed = discord.Embed(
-        title="ملخص «وش فاتني؟»",
+        title="ملخص ما فاتك",
         description=redact_secrets(summary or "")[:4000],
         color=discord.Color.teal(),
     )

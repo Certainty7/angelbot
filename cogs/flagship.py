@@ -45,7 +45,7 @@ class Flagship(commands.Cog):
       entry_id: Optional[int] = None,
   ):
     if not interaction.guild:
-      await interaction.response.send_message("⚠️ يعمل داخل السيرفرات فقط.", ephemeral=True)
+      await interaction.response.send_message("يعمل داخل السيرفرات فقط.", ephemeral=True)
       return
 
     if not (
@@ -55,33 +55,33 @@ class Flagship(commands.Cog):
             and interaction.user.guild_permissions.manage_guild
         )
     ):
-      await interaction.response.send_message("🚫 قاعدة المعرفة مخصصة للإدارة فقط.", ephemeral=True)
+      await interaction.response.send_message("قاعدة المعرفة مخصصة للإدارة فقط.", ephemeral=True)
       return
 
     if action == "list":
       items = await self.bot.db.get_guild_knowledge(interaction.guild.id)
       if not items:
-        await interaction.response.send_message("📭 قاعدة معرفة السيرفر فارغة حالياً.", ephemeral=True)
+        await interaction.response.send_message("قاعدة معرفة السيرفر فارغة حالياً.", ephemeral=True)
         return
       lines = [f"• **`#{it['id']}` [{it['topic']}]:** {it['content'][:180]}" for it in items[:20]]
       # Discord rejects an embed whose description exceeds 4096 characters.
-      embed = discord.Embed(title=f"📚 قاعدة معرفة {interaction.guild.name}"[:256],
+      embed = discord.Embed(title=f"قاعدة معرفة {interaction.guild.name}"[:256],
                             description="\n".join(lines)[:4096], color=0x2B2D31)
       await interaction.response.send_message(embed=embed, ephemeral=True)
       return
 
     if action == "add":
       if not topic or not content:
-        await interaction.response.send_message("⚠️ أدخلي العنوان في `topic` والمحتوى في `content`.", ephemeral=True)
+        await interaction.response.send_message("أدخل العنوان في `topic` والمحتوى في `content`.", ephemeral=True)
         return
       kid = await self.bot.db.add_knowledge(interaction.guild.id, topic, content, interaction.user.id)
-      await interaction.response.send_message(f"✅ تم حفظ القاعدة **`#{kid}`** ({topic}) في عقل السيرفر.", ephemeral=True)
+      await interaction.response.send_message(f"تم حفظ القاعدة **`#{kid}`** ({topic}) في معرفة السيرفر.", ephemeral=True)
     elif action == "remove":
       if not entry_id:
-        await interaction.response.send_message("⚠️ حددي رقم القاعدة في `entry_id`.", ephemeral=True)
+        await interaction.response.send_message("حدد رقم القاعدة في `entry_id`.", ephemeral=True)
         return
       ok = await self.bot.db.delete_knowledge(interaction.guild.id, entry_id)
-      await interaction.response.send_message("✅ تم الحذف." if ok else "⚠️ لم أجد قاعدة بهذا الرقم.", ephemeral=True)
+      await interaction.response.send_message("تم الحذف." if ok else "لا توجد قاعدة بهذا الرقم.", ephemeral=True)
 
 
   @require_perm_or_owner("manage_guild")
@@ -90,27 +90,27 @@ class Flagship(commands.Cog):
   @app_commands.describe(mode="وضع الحماية المطلوب")
   @app_commands.choices(
       mode=[
-          app_commands.Choice(name="🛡️ تفعيل الحماية الكاملة (Active)", value="active"),
-          app_commands.Choice(name="🧪 وضع تجريبي يسجل في السجلات بدون عقوبة (Dry-Run)", value="dry_run"),
-          app_commands.Choice(name="⏹️ إيقاف (Off)", value="off"),
+          app_commands.Choice(name="تفعيل الحماية الكاملة", value="active"),
+          app_commands.Choice(name="وضع تجريبي يسجل في السجلات بدون عقوبة", value="dry_run"),
+          app_commands.Choice(name="إيقاف", value="off"),
       ]
   )
   async def guard_cmd(self, interaction: discord.Interaction, mode: str):
     await self.bot.db.set_guard_mode(interaction.guild.id, mode)
     self.bot.guard_modes_cache[interaction.guild.id] = mode
     labels = {
-        "active": "🛡️ الحماية الفعالة (كشف السبام والروابط المشبوهة مع كتم تلقائي)",
-        "dry_run": "🧪 الوضع التجريبي (Dry-Run: يرسل تنبيهاً في قناة السجلات دون معاقبة العضو)",
-        "off": "⏹️ متوقف",
+        "active": "الحماية الفعالة (كشف السبام والروابط المشبوهة مع كتم تلقائي)",
+        "dry_run": "الوضع التجريبي (يرسل تنبيهاً في قناة السجلات دون معاقبة العضو)",
+        "off": "متوقف",
     }
-    await interaction.response.send_message(f"✅ تم ضبط **Angel Guard** على: {labels.get(mode, mode)}", ephemeral=True)
+    await interaction.response.send_message(f"تم ضبط **Angel Guard** على: {labels.get(mode, mode)}", ephemeral=True)
 
 
   @require_perm_or_owner("administrator")
   @app_commands.command(name="diagnostics", description="فحص شامل لصحة النظام والاتصال والنماذج")
   async def diagnostics_cmd(self, interaction: discord.Interaction):
     if not is_mistress(interaction.user):
-      await interaction.response.send_message("🚫 غير مصرح لك باستخدام هذا الأمر.", ephemeral=True)
+      await interaction.response.send_message("غير مصرح لك باستخدام هذا الأمر.", ephemeral=True)
       return
     await interaction.response.defer(ephemeral=True, thinking=True)
 
@@ -132,14 +132,14 @@ class Flagship(commands.Cog):
         for mod in self.bot.quota.model_usage_stats
     ] or ["• لا توجد طلبات مسجلة بعد"]
 
-    embed = discord.Embed(title="🔬 تشخيص النظام الشامل (Angel Diagnostics)", color=0xD4AF37, timestamp=datetime.now(timezone.utc))
-    embed.add_field(name="🌐 بوابة Discord", value=f"✅ متصل (`{latency_text}`)", inline=True)
-    embed.add_field(name="🧠 واجهة الذكاء", value=f"{'✅' if api_ok else '⚠️'} {api_msg[:1024]} (`{api_ms}ms`)", inline=True)
-    embed.add_field(name="🎙️ محرك الصوت FFmpeg", value="✅ جاهز (`48kHz Opus`)" if ffmpeg_ok else "⚠️ غير متوفر", inline=True)
-    embed.add_field(name="🗄️ قاعدة البيانات SQLite", value=f"{'✅ متصلة' if db_ok else '⚠️ تعذر الفحص'} (`{table_count}` جدولاً)", inline=True)
-    embed.add_field(name="⏱️ مدة التشغيل", value=f"`{h}h {m}m {s}s`", inline=True)
-    embed.add_field(name="🛠️ حالة المجدول", value=(self.bot.quota.last_scheduler_error or "✅ يعمل بدون أخطاء")[:1024], inline=True)
-    embed.add_field(name="📊 إحصاءات المحركات وزمن الاستجابة", value="\n".join(lat_lines)[:1024], inline=False)
+    embed = discord.Embed(title="تشخيص النظام", color=0xD4AF37, timestamp=datetime.now(timezone.utc))
+    embed.add_field(name="بوابة Discord", value=f"متصل (`{latency_text}`)", inline=True)
+    embed.add_field(name="واجهة الذكاء", value=f"{'جاهزة' if api_ok else 'تحتاج فحص'} — {api_msg[:1024]} (`{api_ms}ms`)", inline=True)
+    embed.add_field(name="محرك الصوت FFmpeg", value="جاهز (`48kHz Opus`)" if ffmpeg_ok else "غير متوفر", inline=True)
+    embed.add_field(name="قاعدة البيانات SQLite", value=f"{'متصلة' if db_ok else 'تعذر الفحص'} (`{table_count}` جدولاً)", inline=True)
+    embed.add_field(name="مدة التشغيل", value=f"`{h}h {m}m {s}s`", inline=True)
+    embed.add_field(name="حالة المجدول", value=(self.bot.quota.last_scheduler_error or "يعمل بدون أخطاء")[:1024], inline=True)
+    embed.add_field(name="إحصاءات المحركات وزمن الاستجابة", value="\n".join(lat_lines)[:1024], inline=False)
     await interaction.followup.send(embed=embed, ephemeral=True)
 
 

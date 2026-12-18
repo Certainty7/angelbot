@@ -208,7 +208,7 @@ class AngelBrainService:
           logger.info("ai-guard reason=budget")
           if self.db is not None:
             await self.db.add_usage(cost.local_day(), 0, 0, 0.0, blocked=True)
-          raise cost.BudgetExhausted("وصل البوت للحد اليومي للميزانية — وضع الاستماع.")
+          raise cost.BudgetExhausted("وصل استهلاك البوت إلى الحد اليومي للميزانية — وضع الاستماع.")
         settled = False
         # The reservation is held from here: the whole attempt body, including the
         # pacing await, must sit inside the try so cancellation releases the estimate.
@@ -389,7 +389,7 @@ class AngelBrainService:
     norm_prompt = normalize_arabic_text(user_prompt or "")
     if (PROBE_PATTERNS.search(user_prompt or "") or PROBE_PATTERNS.search(norm_prompt)) and not is_mistress(user):
       logger.info("ai-guard reason=probe")
-      return "⚡ تسألني عن 'نماذج' و'برمجة'؟ أنا أنجل، ولستُ آلة."
+      return "تسألني عن 'نماذج' و'برمجة'؟ أنا أنجل، ولست آلة."
 
     system_text = build_angel_system_prompt(
         user,
@@ -492,13 +492,13 @@ class AngelBrainService:
     of a successful one.
     """
     if await self.budget_blocked(user):
-      raise cost.BudgetExhausted("وصل البوت للحد اليومي للميزانية — وضع الاستماع.")
+      raise cost.BudgetExhausted("وصل استهلاك البوت إلى الحد اليومي للميزانية — وضع الاستماع.")
     return await self._generate_image_bytes_locked(prompt, style_Preset, user)
 
   async def _generate_image_bytes_locked(self, prompt: str, style_Preset: str = "anime",
                                          user: Any = None) -> Tuple[bytes, str]:
     if await self.budget_blocked(user):
-      raise cost.BudgetExhausted("وصل البوت للحد اليومي للميزانية — وضع الاستماع.")
+      raise cost.BudgetExhausted("وصل استهلاك البوت إلى الحد اليومي للميزانية — وضع الاستماع.")
     english_prompt = prompt
     if re.search(r"[\u0600-\u06FF]", prompt):
       try:
@@ -538,9 +538,9 @@ class AngelBrainService:
         logger.info("ai-img-skip model=%s reason=cooldown", img_model)
         continue
       if await self.budget_blocked(user):
-        raise cost.BudgetExhausted("وصل البوت للحد اليومي للميزانية — وضع الاستماع.")
+        raise cost.BudgetExhausted("وصل استهلاك البوت إلى الحد اليومي للميزانية — وضع الاستماع.")
       if not await self._reserve_budget(user):
-        raise cost.BudgetExhausted("وصل البوت للحد اليومي للميزانية — وضع الاستماع.")
+        raise cost.BudgetExhausted("وصل استهلاك البوت إلى الحد اليومي للميزانية — وضع الاستماع.")
       settled = False
       endpoint = self._get_endpoint(img_model)
       headers = {"x-goog-api-key": self._active_key(), "Content-Type": "application/json"}
@@ -603,7 +603,7 @@ class AngelBrainService:
       except Exception:
         pass
 
-    raise AIServiceError("تعذر إنشاء الصورة حالياً، حاولي مرة أخرى.")
+    raise AIServiceError("تعذر إنشاء الصورة حالياً، حاول مرة أخرى.")
 
   async def _http_json(self, url: str, timeout: float = 4.0):
     """GET JSON with the descriptive UA these APIs require (a bare bot UA gets 403)."""
