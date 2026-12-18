@@ -11,7 +11,7 @@ import asyncio
 import os
 import tempfile
 
-from angel.database import BotDatabase
+from angel.db import BotDatabase
 
 
 def _fresh_path() -> str:

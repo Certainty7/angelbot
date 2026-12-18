@@ -1,12 +1,10 @@
 """Installation, deployment and quality-gate regressions."""
-import importlib.util
 import os
 import re
 import subprocess
 import sys
 import tempfile
 import unittest
-from unittest import mock
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
@@ -162,131 +160,6 @@ class BackupScriptTest(unittest.TestCase):
 
     def test_image_ships_sqlite3(self):
         self.assertIn("sqlite3", _read("Dockerfile"))
-
-
-class ToolingGatesTest(unittest.TestCase):
-    """a gate must fail closed."""
-
-    def test_token_verifier_rejects_inconclusive_statuses(self):
-        spec = importlib.util.spec_from_file_location(
-            "verify_cloudflare_token", REPO / "tools" / "verify_cloudflare_token.py"
-        )
-        module = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(module)
-        for status in (0, 429, 500, 503):
-            self.assertFalse(module.authorised(status), f"HTTP {status} must not be PASS")
-        for status in (200, 400, 404):
-            self.assertTrue(module.authorised(status), f"HTTP {status} is proof of permission")
-
-    def test_late_binding_gate_does_not_swallow_syntax_errors(self):
-        sys.path.insert(0, str(REPO / "tools"))
-        try:
-            import gate_checks
-        finally:
-            sys.path.pop(0)
-        with tempfile.TemporaryDirectory() as tmp:
-            broken = Path(tmp) / "broken.py"
-            broken.write_text("def x(:\n", encoding="utf-8")
-            with self.assertRaises(SyntaxError):
-                gate_checks._late_binding_offences(str(broken))
-
-    def test_late_binding_gate_ignores_the_virtualenv(self):
-        """A dependency's own `globals().get` is not our late binding (gate false positive)."""
-        sys.path.insert(0, str(REPO / "tools"))
-        try:
-            import gate_checks
-        finally:
-            sys.path.pop(0)
-        with tempfile.TemporaryDirectory() as tmp:
-            site = Path(tmp) / ".venv" / "lib" / "python3.12" / "site-packages"
-            site.mkdir(parents=True)
-            (site / "dependency.py").write_text(
-                "def f():\n    return globals().get('x')\n", encoding="utf-8")
-            (Path(tmp) / "clean.py").write_text("x = 1\n", encoding="utf-8")
-            old_root = gate_checks.ROOT
-            gate_checks.ROOT = tmp
-            try:
-                gate_checks.late_binding_free()  # must not raise
-                offender = Path(tmp) / "angel" / "bad.py"
-                offender.parent.mkdir()
-                offender.write_text("def f():\n    return globals().get('x')\n", encoding="utf-8")
-                with self.assertRaises(AssertionError):
-                    gate_checks.late_binding_free()
-            finally:
-                gate_checks.ROOT = old_root
-
-    def test_shell_gate_catches_keyword_and_sh_c(self):
-        sys.path.insert(0, str(REPO / "tools"))
-        try:
-            import gate_checks
-        finally:
-            sys.path.pop(0)
-        with tempfile.TemporaryDirectory() as tmp:
-            sample = Path(tmp) / "sample.py"
-            sample.write_text(
-                "import subprocess, os\n"
-                "subprocess.run('id', shell=1)\n"
-                "subprocess.run(['sh', '-c', 'id'])\n"
-                "subprocess.run('id', **{'shell': True})\n",
-                encoding="utf-8",
-            )
-            old_root, old_roots = gate_checks.ROOT, gate_checks._RUNTIME_ROOTS
-            gate_checks.ROOT = tmp
-            gate_checks._RUNTIME_ROOTS = ("sample.py",)
-            try:
-                with self.assertRaises(AssertionError):
-                    gate_checks.no_shell_subprocess()
-            finally:
-                gate_checks.ROOT, gate_checks._RUNTIME_ROOTS = old_root, old_roots
-
-
-class RequirementsGateVersionTest(unittest.TestCase):
-    """the requirements gate compares PEP 440 versions, not raw strings."""
-
-    PINS = {"discord.py": "2.7.1", "PyNaCl": "1.6.2", "davey": "0.2.0", "yt-dlp": "2026.12.6"}
-
-    def setUp(self):
-        sys.path.insert(0, str(REPO / "tools"))
-        try:
-            import gate_checks
-        finally:
-            sys.path.pop(0)
-        self.gate = gate_checks
-
-    def _run_gate(self, installed):
-        with tempfile.TemporaryDirectory() as tmp:
-            Path(tmp, "requirements.txt").write_text(
-                "".join(f"{name}=={version}\n" for name, version in self.PINS.items()),
-                encoding="utf-8",
-            )
-            old_root = self.gate.ROOT
-            self.gate.ROOT = tmp
-            try:
-                with mock.patch("importlib.metadata.version", side_effect=installed.__getitem__):
-                    return self.gate.requirements_match_venv()
-            finally:
-                self.gate.ROOT = old_root
-
-    def test_leading_zero_release_is_the_same_version(self):
-        self.assertTrue(self.gate._same_version("2026.12.6", "2026.12.06"))
-        self.assertTrue(self.gate._same_version("1.0", "1.0.0"))
-
-    def test_real_release_mismatch_is_rejected(self):
-        self.assertFalse(self.gate._same_version("2026.12.6", "2026.11.23"))
-
-    def test_stdlib_fallback_handles_leading_zeros(self):
-        key = self.gate._release_key
-        self.assertEqual(key("2026.12.6"), key("2026.12.06"))
-        self.assertNotEqual(key("2026.12.6"), key("2026.11.23"))
-
-    def test_gate_accepts_normalized_metadata_version(self):
-        """Dependabot writes 2026.12.6; the wheel metadata says 2026.12.06."""
-        detail = self._run_gate({**self.PINS, "yt-dlp": "2026.12.06"})
-        self.assertIn("4 pins", detail)
-
-    def test_gate_still_rejects_actual_drift(self):
-        with self.assertRaises(AssertionError):
-            self._run_gate({**self.PINS, "yt-dlp": "2026.11.23"})
 
 
 class DependencyPolicyTest(unittest.TestCase):

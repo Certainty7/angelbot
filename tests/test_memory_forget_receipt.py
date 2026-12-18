@@ -13,7 +13,7 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from angel.database import BotDatabase
+from angel.db import BotDatabase
 
 
 def _fresh_path() -> str:

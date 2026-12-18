@@ -13,13 +13,13 @@ from datetime import datetime
 from types import SimpleNamespace
 from typing import Dict, List, Optional
 
-from . import evolution, guard, memory, scoring
+from . import evolution, guard, scoring
 from .output_filter import filter_outgoing
 from .cache import BoundedDict
-from .config import ANGEL_TZ, logger
+from .config import ANGEL_TZ, get_bot, logger
+from .db.memory import touch
 from .persona import _local_hour_hint
 from .quota import admit_ai_request, refund_guild_quota
-from .registry import get_bot
 
 
 QUIET_START = int(os.getenv("AUTONOMY_QUIET_START", "2"))       # configured timezone
@@ -266,7 +266,7 @@ class AutonomyEngine:
               (_bot_user.id if _bot_user else 0, f"Angel: {text[:120]}")
           )
           await get_bot().db.log_ambient(guild.id, channel_id, uid, text)
-          await memory.touch(guild.id, uid, name, text)
+          await touch(guild.id, uid, name, text)
         except Exception:
           pass
         logger.info("Autonomy: Angel opened a conversation with %s in #%s", name, getattr(channel, "name", channel_id))

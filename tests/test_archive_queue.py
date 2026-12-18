@@ -191,5 +191,5 @@ class PipelineWiringTest(unittest.TestCase):
         source = (REPO / "bot.py").read_text(encoding="utf-8")
 
         self.assertNotIn("create_task(bot.db.log_server_message", source)
-        self.assertNotIn("create_task(memory.touch", source)
+        self.assertNotIn("create_task(touch", source)
         self.assertEqual(source.count("bot.work_queue.submit("), 2)

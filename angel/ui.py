@@ -12,7 +12,7 @@ import discord
 
 from angel.config import MISTRESS_INT_ID, get_or_fetch_member, is_mistress, is_server_staff, logger
 from angel.dashboard import build_server_pulse_embed
-from angel.database import BotDatabase
+from angel.db import BotDatabase
 from angel.interactions import _safe_interaction_defer, _safe_interaction_reply
 
 

@@ -1,7 +1,7 @@
 # Data model
 
 Every table lives in one SQLite file (`ANGEL_DB_PATH`, default `<repo>/chat_history.db`) in WAL
-mode. `angel/db/` (re-exported via `angel/database.py`) owns the schema and `_run_migrations()`
+mode. `angel/db/` owns the schema and `_run_migrations()`
 applies one-time data migrations behind `PRAGMA user_version`. `tests/test_docs_sync.py` fails when
 a table appears in the schema but not in this document.
 

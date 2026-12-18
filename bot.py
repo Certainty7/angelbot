@@ -13,13 +13,14 @@ from angel.client import AngelDiscordBot
 from angel.net import close_shared_http_session, get_media_download_semaphore
 from angel.persona import normalize_arabic_text
 from angel.quota import QuotaGuard
-from angel.database import BotDatabase
+from angel.db import BotDatabase
 from angel.media import SOCIAL_URL_REGEX, chunk_slides, perform_storage_cleanup, process_social_media_url_multi
 from angel.audio_source import ResolveError, parse_play_request
 from angel.voice_engine import VoiceBusyError
 from angel.images import extract_message_media
 from angel.brain import AI_ERRORS, AngelBrainService
-from angel import guard, memory
+from angel import guard
+from angel.db.memory import touch
 from angel.nl_router import try_execute_custom_action_trigger, try_execute_natural_command
 import asyncio
 import discord
@@ -48,13 +49,13 @@ bot = AngelDiscordBot(db=db_manager, ai=angel_brain, quota=quota_guard)
 
 # --- Client injection -----------------------------------------------------
 # One explicit registry replaces the per-module `bot = None` placeholders and the
-# dynamic `globals()` lookups: every package module asks angel.registry.get_bot().
-from angel import registry as _angel_registry  # noqa: E402
+# dynamic `globals()` lookups: every package module asks angel.config.get_bot().
+from angel import config as _angel_config  # noqa: E402
 
-_angel_registry.install(bot)
+_angel_config.install(bot)
 
 # Cogs register their commands at import time, so the tree is complete before on_ready syncs it
-# and tools/selftest.py can count it without a gateway connection.
+# and pytest can count it without a gateway connection.
 from cogs import admin as _cog_admin  # noqa: E402
 from cogs import ai_chat as _cog_ai_chat  # noqa: E402
 from cogs import flagship as _cog_flagship  # noqa: E402
@@ -384,7 +385,7 @@ async def on_message(message: discord.Message):
       _m_guild, _m_author = message.guild, message.author
       bot.work_queue.submit(
           f"member:{message.id}",
-          lambda: memory.touch(
+          lambda: touch(
               _m_guild.id, _m_author.id, _m_author.display_name, message.content),
       )
 

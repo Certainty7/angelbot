@@ -150,7 +150,7 @@ class Track:
 
 @dataclass
 class GuildQueue:
-  """Pure queue state -- no Discord calls, so selftest can drive it."""
+  """Pure queue state -- no Discord calls, so tests can drive it."""
 
   tracks: Deque[Track] = field(default_factory=lambda: deque(maxlen=QUEUE_MAX))
   current: Optional[Track] = None

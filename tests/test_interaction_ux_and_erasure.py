@@ -9,7 +9,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import discord
 
 from angel import ui
-from angel.database import BotDatabase
+from angel.db import BotDatabase
 from angel.ui import GiveawayJoinView, TicketPanelView
 from cogs.memory_rules import MemoryRules
 from cogs.setup_and_catchup import SetupAndCatchup, SetupWizardView

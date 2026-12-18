@@ -14,7 +14,7 @@ from typing import Any, Dict, List, Optional, Set, Tuple
 from collections import deque
 from . import cost
 from .config import (ARABIC_GIF_KEYWORDS, GEMINI_API_KEYS, GIF_ACTION_ENDPOINT, GIF_USER_AGENT, IMAGE_GEN_MODELS,
-                     SUPPORTED_GIF_ACTIONS, YURI_ANIME_WHITELIST, _safe_gc_collect, is_mistress,
+                     SUPPORTED_GIF_ACTIONS, YURI_ANIME_WHITELIST, _safe_gc_collect, get_bot, is_mistress,
                      is_romantic_gif, logger)
 from .media import is_gif_payload
 from .net import get_shared_http_session, read_bounded_stream, safe_fetch_response
@@ -22,7 +22,6 @@ from .persona import (PROBE_PATTERNS, build_angel_system_prompt, normalize_arabi
                       sanitize_untrusted_context)
 from .quota import QuotaGuard
 from .images import remove_bottom_watermark_async, strip_all_control_tags
-from .registry import get_bot
 
 # 7. Angel Brain Service
 

@@ -4,7 +4,7 @@ import os
 import tempfile
 import unittest
 
-from angel.database import BotDatabase
+from angel.db import BotDatabase
 from angel.guard import is_suspicious_arabic_scam
 from angel.text import clean_social_url, split_message
 

@@ -49,7 +49,7 @@ server-side processing is the build.
 | T-06 | Public metrics/status surface exposing internals | no metrics or status API is exposed by the bot or the static website | `bot.py`, `website/` |
 | T-07 | Member data published by mistake | the site publishes no member names, ids, message content or counts; `website/src/data/*.json` is generated from command metadata only | `website/src/data/*.json` scan, `tools/website-data-generator/` |
 | T-08 | Privilege escalation inside a guild through role commands | permission re-checked at execution; owner-only commands marked as such in the catalogue copy | `cogs/admin.py`, `descriptions_ar.json` («للمالك فقط») |
-| T-09 | Denial of service by resource exhaustion on a small VM | the unit caps memory and CPU, and `tools/selftest.py` runs as a deploy gate before restart | `deploy/angelbot.service` |
+| T-09 | Denial of service by resource exhaustion on a small VM | the unit caps memory and CPU, and `ExecStartPre` runs `bot.py --checkpoint-db` before startup; offline gates run in the pytest suite | `deploy/angelbot.service`, `tests/test_quality_gates.py` |
 | T-10 | Malicious content served from the CDN | the static host applies `website/public/_headers`: CSP with `frame-ancestors 'none'`, HSTS, `nosniff`, COOP and Permissions-Policy; self-hosted fonts and assets, no third-party scripts | `website/public/_headers`, `docs/WEBSITE_SECURITY.md` |
 
 ## 4. Out of scope
@@ -73,4 +73,4 @@ server-side processing is the build.
 This is a threat model, not a proof. It lists what was looked for and what was found. Any statement of
 "no known unresolved critical or high-severity vulnerability within the tested scope" is bounded by
 the automated checks in `.github/workflows/checks.yml`, `.github/workflows/website.yml`,
-`tools/selftest.py`, and `tools/security_probe.py`.
+`tests/test_quality_gates.py`, and `tests/test_security_probes.py`.

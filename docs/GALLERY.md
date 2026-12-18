@@ -4,7 +4,7 @@ Entry point: `process_social_media_url_multi(url)` -> `(files, fallback_url, cap
 `files` are `(bytes, filename)` pairs; `bot.py` sends them in `chunk_slides()` batches of up to 10
 attachments (`/fix` and the auto-fixer both send every batch). `fallback_url`, when returned, is
 posted as plain text so Discord renders an embed. Offline fixtures live under
-`tests/fixtures/gallery/*.case.json` and are checked by `tools/selftest.py`.
+`tests/fixtures/gallery/*.case.json` and are checked by `tests/test_gallery_fixtures.py`.
 
 ## Platform behavior
 

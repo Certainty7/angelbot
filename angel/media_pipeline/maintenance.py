@@ -9,9 +9,8 @@ import time
 from typing import Any, Dict, Optional, Set
 
 from ..cache import cooldown_map
-from ..config import BASE_DIR, _safe_gc_collect
+from ..config import BASE_DIR, _safe_gc_collect, get_bot
 from ..downloader import _AUDIO_STREAM_CACHE, _KNOWN_PREVIEW_URLS
-from ..registry import get_bot
 
 
 def _get_active_audio_stage_files() -> Set[str]:

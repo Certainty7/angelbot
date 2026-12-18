@@ -3,15 +3,13 @@
 import asyncio
 import math
 import os
-import subprocess
-import sys
 import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock, patch
 
 from angel.client import AngelDiscordBot
-from angel.database import BotDatabase
+from angel.db import BotDatabase
 from angel.db.community import xp_for_next_level
 from angel.voice_engine import MusicEngine, Track
 
@@ -196,33 +194,6 @@ class XpNextLevelTest(unittest.TestCase):
         self.assertIn("xp_for_next_level(lvl)", router)
         self.assertNotIn("((lvl + 1) / 0.1)", xp_profile)
         self.assertNotIn("((lvl) / 0.1)", router)
-
-
-class MetricsScriptImportTest(unittest.TestCase):
-    """`python tools/metrics.py` from the repo root must not need PYTHONPATH=. ."""
-
-    def test_metrics_imports_with_only_tools_on_sys_path(self):
-        code = (
-            "import importlib.util, sys\n"
-            "sys.path = [p for p in sys.path if p not in ('', '.')]\n"
-            "sys.path.insert(0, 'tools')\n"
-            "spec = importlib.util.spec_from_file_location('metrics_as_script', 'tools/metrics.py')\n"
-            "mod = importlib.util.module_from_spec(spec)\n"
-            "spec.loader.exec_module(mod)\n"
-            "print(mod.DB)\n"
-        )
-        env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
-        result = subprocess.run(
-            [sys.executable, "-c", code],
-            cwd=REPO,
-            env=env,
-            capture_output=True,
-            text=True,
-            timeout=30,
-        )
-
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertNotIn("Traceback", result.stderr)
 
 
 if __name__ == "__main__":
