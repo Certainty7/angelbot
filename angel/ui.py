@@ -23,7 +23,7 @@ class ArtStudioView(discord.ui.View):
   async def _regenerate(self, interaction: discord.Interaction, style_preset: str, label_ar: str):
     if interaction.user.id != self.author_id:
       await interaction.response.send_message(
-          "🚫 هذه اللوحة لصاحب الطلب الأصلي فقط.", ephemeral=True
+          "هذه اللوحة لصاحب الطلب الأصلي فقط.", ephemeral=True
       )
       return
     allowed, deny_reason = self.bot.quota.check_user_allowed(interaction.user)
@@ -36,11 +36,11 @@ class ArtStudioView(discord.ui.View):
           self.prompt, style_Preset=style_preset, user=interaction.user
       )
       if not img_bytes:
-        await interaction.followup.send("⚠️ تعذر توليد الصورة الآن.", ephemeral=True)
+        await interaction.followup.send("تعذر توليد الصورة الحين.", ephemeral=True)
         return
       file = discord.File(io.BytesIO(img_bytes), filename="angel_studio.png")
       embed = discord.Embed(
-          description=f"🎨 **{self.prompt}** (`{label_ar}`)"[:4096],
+          description=f"**{self.prompt}** (`{label_ar}`)"[:4096],
           color=0xD4AF37 if is_mistress(interaction.user) else 0x2B2D31,
           timestamp=datetime.now(timezone.utc),
       )
@@ -53,16 +53,16 @@ class ArtStudioView(discord.ui.View):
       )
     except Exception as exc:
       logger.warning("art studio regeneration failed: %s: %s", type(exc).__name__, exc)
-      await interaction.followup.send("⚠️ تعذر توليد الصورة الآن.", ephemeral=True)
+      await interaction.followup.send("تعذر توليد الصورة الحين.", ephemeral=True)
 
-  @discord.ui.button(label="🔄 نسخة أخرى", style=discord.ButtonStyle.primary)
+  @discord.ui.button(label="نسخة أخرى", style=discord.ButtonStyle.primary)
   async def reroll_btn(self, interaction: discord.Interaction, button: discord.ui.Button):
     await self._regenerate(interaction, "anime", "نسخة جديدة")
 
-  @discord.ui.button(label="✨ أسلوب أنمي فائق", style=discord.ButtonStyle.secondary)
+  @discord.ui.button(label="أسلوب أنمي فائق", style=discord.ButtonStyle.secondary)
   async def anime_btn(self, interaction: discord.Interaction, button: discord.ui.Button):
     await self._regenerate(interaction, "anime", "أنمي فائق")
 
-  @discord.ui.button(label="🌙 إضاءة سينمائية", style=discord.ButtonStyle.secondary)
+  @discord.ui.button(label="إضاءة سينمائية", style=discord.ButtonStyle.secondary)
   async def cinematic_btn(self, interaction: discord.Interaction, button: discord.ui.Button):
     await self._regenerate(interaction, "cinematic", "سينمائي")

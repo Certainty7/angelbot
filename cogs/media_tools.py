@@ -35,12 +35,12 @@ class MediaTools(commands.Cog):
   async def fix_cmd(self, interaction: discord.Interaction, url: str):
     if interaction.guild and not self.bot.social_fixer_cache.get(interaction.guild.id, True):
       await interaction.response.send_message(
-          "⚙️ مصلّح الروابط معطّل في هذا السيرفر. فعّليه من `/setup`.", ephemeral=True)
+          "مصلّح الروابط معطّل في هذا السيرفر. فعّله من `/setup`.", ephemeral=True)
       return
     now = time.monotonic()
     last_fix = _FIX_LAST_AT.get(interaction.user.id)
     if last_fix is not None and now - last_fix < _FIX_COOLDOWN_S:
-      await interaction.response.send_message("⏳ انتظر بضع ثوانٍ قبل الرابط التالي.", ephemeral=True)
+      await interaction.response.send_message("انتظر بضع ثوانٍ قبل الرابط التالي.", ephemeral=True)
       return
     # Prune only expired entries; clearing the whole map on size lets a loop of
     # distinct users bypass the cooldown.
@@ -56,7 +56,7 @@ class MediaTools(commands.Cog):
     caption = filter_outgoing((caption or "")[:1900]) if caption else None
     no_mentions = discord.AllowedMentions.none()
     if media_files:
-      default_icon = "🎬" if any(fn.endswith(".mp4") for _, fn in media_files) else "📸"
+      default_icon = None
       # Discord caps a message at 10 attachments: every batch goes out, no slide is dropped.
       for index, batch in enumerate(chunk_slides(media_files)):
         files = [discord.File(io.BytesIO(b), filename=fn) for b, fn in batch]
@@ -68,7 +68,7 @@ class MediaTools(commands.Cog):
       await interaction.followup.send(
           content=filter_outgoing(fixed_url), allowed_mentions=no_mentions)
     else:
-      await interaction.followup.send("⚠️ تعذر استخراج الوسائط من هذا الرابط (قد يكون الحساب خاصاً أو الرابط غير مدعوم).", ephemeral=True)
+      await interaction.followup.send("تعذر استخراج الوسائط من هذا الرابط (قد يكون الحساب خاصاً أو الرابط غير مدعوم).", ephemeral=True)
 
 
   @require_perm_or_owner("manage_guild")
@@ -79,7 +79,7 @@ class MediaTools(commands.Cog):
   async def cleanup_cmd(self, interaction: discord.Interaction):
     # This deletes GLOBAL storage, so a server admin is not allowed to trigger it.
     if not is_mistress(interaction.user):
-      await interaction.response.send_message("🚫 أمر التنظيف الشامل مخصص للمالك فقط.", ephemeral=True)
+      await interaction.response.send_message("أمر التنظيف الشامل مخصص للمالك فقط.", ephemeral=True)
       return
     await interaction.response.defer(ephemeral=True, thinking=True)
     stats = await perform_storage_cleanup(deep=True)
@@ -89,16 +89,16 @@ class MediaTools(commands.Cog):
         else f"`{round(stats['freed_bytes'] / 1024.0, 1)} KB` (`{stats['deleted_files']}` ملف مؤقت)"
     )
     embed = discord.Embed(
-        title="🧹 تقرير تنظيف التخزين والذاكرة",
-        description="تم مسح الملفات المؤقتة، كاش الصوت والفيديو، وضغط قاعدة البيانات بنجاح:",
+        title="تقرير تنظيف التخزين",
+        description="تم مسح الملفات المؤقتة وكاش الصوت والفيديو وضغط قاعدة البيانات:",
         color=0xD4AF37 if is_mistress(interaction.user) else 0x2B2D31,
         timestamp=datetime.now(timezone.utc),
     )
-    embed.add_field(name="🗑️ القمامة المحذوفة", value=freed_str, inline=True)
-    embed.add_field(name="🗄️ قاعدة البيانات (SQLite)", value=f"`{stats['db_size_kb']} KB` (حُذف `{stats['pruned_rows']}` سجل قديم)", inline=True)
-    embed.add_field(name="💾 المساحة الحرة بالسيرفر", value=f"`{stats['disk_free_gb']} GB` / `{stats['disk_total_gb']} GB`", inline=True)
+    embed.add_field(name="الملفات المحذوفة", value=freed_str, inline=True)
+    embed.add_field(name="قاعدة البيانات (SQLite)", value=f"`{stats['db_size_kb']} KB` (حُذف `{stats['pruned_rows']}` سجل قديم)", inline=True)
+    embed.add_field(name="المساحة الحرة في السيرفر", value=f"`{stats['disk_free_gb']} GB` / `{stats['disk_total_gb']} GB`", inline=True)
     if stats["ram_mb"] > 0:
-      embed.add_field(name="🧠 استهلاك الرام الحالي", value=f"`{stats['ram_mb']} MB`", inline=True)
+      embed.add_field(name="استهلاك الذاكرة الحالي", value=f"`{stats['ram_mb']} MB`", inline=True)
     await interaction.followup.send(embed=embed)
 
 

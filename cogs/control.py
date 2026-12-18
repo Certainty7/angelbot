@@ -20,12 +20,12 @@ class Control(commands.Cog):
   def __init__(self, bot) -> None:
     self.bot = bot
 
-  @app_commands.command(name="silence", description="منع أنجل من الكلام في قناة أو السيرفر كله (للمالك فقط)")
+  @app_commands.command(name="silence", description="منع أنجل من الكلام في قناة أو السيرفر كله، للمالك فقط")
   @app_commands.guild_only()
   @app_commands.describe(mode="on = صامتة، off = تتكلم", channel="اتركها فارغة لكتم السيرفر كله")
   @app_commands.choices(mode=[
-      app_commands.Choice(name="🔇 on — اسكتي", value="on"),
-      app_commands.Choice(name="🔊 off — تكلمي", value="off"),
+      app_commands.Choice(name="on — اسكتي", value="on"),
+      app_commands.Choice(name="off — تكلمي", value="off"),
   ])
   async def silence_cmd(
       self,
@@ -34,16 +34,16 @@ class Control(commands.Cog):
       channel: Optional[discord.TextChannel] = None,
   ):
     if not is_mistress(interaction.user):
-      await _safe_interaction_reply(interaction, "🚫 هذا الأمر لصاحبتي فقط.", ephemeral=True)
+      await _safe_interaction_reply(interaction, "هذا الأمر لصاحبتي فقط.", ephemeral=True)
       return
     target_id = channel.id if channel else 0
     silent = (mode.value == "on")
     await guard.set_silent(interaction.guild.id, target_id, silent, interaction.user.id)
     scope = channel.mention if channel else "كل السيرفر"
     if silent:
-      await _safe_interaction_reply(interaction, f"🔇 تم. أنجل صامتة الآن في {scope} (لن ترد ولن تبدأ أي حديث).", ephemeral=True)
+      await _safe_interaction_reply(interaction, f"تم. أنجل صامتة الحين في {scope}، ما ترد ولا تبدأ أي حديث.", ephemeral=True)
     else:
-      await _safe_interaction_reply(interaction, f"🔊 رجعت أنجل تتكلم في {scope}.", ephemeral=True)
+      await _safe_interaction_reply(interaction, f"رجعت أنجل تتكلم في {scope}.", ephemeral=True)
 
 
   @app_commands.command(name="help", description="عرض قائمة الأوامر المتاحة")
@@ -52,27 +52,27 @@ class Control(commands.Cog):
     staff = is_server_staff(interaction.user, interaction.guild)
 
     if mistress:
-      title = "👑 لوحة الأوامر الخاصة بكِ"
+      title = "أوامرك الخاصة"
       intro = "جميع الأوامر الخاصة، الصوتية، الإنتاجية، والإدارية:"
       color = 0xD4AF37
     elif staff:
-      title = "🪽 قائمة الأوامر (الإشراف والأعضاء)"
+      title = "الأوامر (الإشراف والأعضاء)"
       intro = "الأوامر المتاحة بحسب صلاحياتك في السيرفر:"
       color = 0x2B2D31
     else:
-      title = "🪽 الأوامر المتاحة"
+      title = "الأوامر المتاحة"
       intro = "الأوامر العامة المتاحة للاستخدام:"
       color = 0x2B2D31
 
     embed = discord.Embed(title=title, description=intro, color=color)
 
     embed.add_field(
-        name="🚀 ابدأ من هنا",
+        name="ابدأ من هنا",
         value=(
             "• `انجل شغلي <اسم أغنية أو رابط>` — تشغيل موسيقى\n"
             "• `انجل متى تكلمنا عن …؟` — تبحث في أرشيف السيرفر\n"
             "• `انجل وش تعرفين عني؟` — تعرض ما تعرفه عنك باقتباس وتاريخ\n"
-            "• `/memory` — خزنة الذاكرة (عرض/تثبيت/نسيان)\n"
+            "• `/memory` — إدارة الذاكرة (عرض/تثبيت/نسيان)\n"
             "• `/play` • `/skip` • `/queue` • `/playlist` — أدوات الموسيقى"
         ),
         inline=False,
@@ -80,7 +80,7 @@ class Control(commands.Cog):
 
     if mistress:
       embed.add_field(
-          name="👑 الأوامر السرية الخاصة (تظهر لكِ وحدكِ فقط)",
+          name="أوامرك الخاصة (تظهر لكِ فقط)",
           value=(
               "• `/diagnostics` — تشخيص النظام والاتصال والنماذج\n"
               "• `/budget` — ميزانية استهلاك النماذج\n"
@@ -92,9 +92,9 @@ class Control(commands.Cog):
       )
 
     embed.add_field(
-        name="✨ الذاكرة، الصوتيات، والفيديو",
+        name="الذاكرة، الصوتيات، والفيديو",
         value=(
-            "• `/memory` — خزنة الذاكرة (عرض، تثبيت تفضيل دائم، نسيان معلومة)\n"
+            "• `/memory` — إدارة الذاكرة (عرض، تثبيت تفضيل دائم، نسيان معلومة)\n"
             "• `/clear_history` • `/data` • `/rules` • `/mood` • `/admin_note`\n"
             "• `/fix` • `/chat` • `/imagine` • `/translate` • `/summarize_channel` • `/cleanup`\n"
             "• **أوامر النقر بالزر الأيمن على أي رسالة (Apps):** `تلخيص الرسالة` • `ترجمة وتحليل` • `اقتراح رد ومهام`"
@@ -102,7 +102,7 @@ class Control(commands.Cog):
         inline=False,
     )
     embed.add_field(
-        name="🌟 أدوات عامة",
+        name="أدوات عامة",
         value=(
             "• `/userinfo` • `/avatar` • `/serverinfo` • `/ping`\n"
             "• اسأليها مباشرة: `انجل وش تعرفين عني` — تجيبك من ملفها عنك بمقتطف وتاريخه"
@@ -112,7 +112,7 @@ class Control(commands.Cog):
 
     if staff or mistress:
       embed.add_field(
-          name="🛡️ إدارة السيرفر والمعرفة (للمشرفين فقط)",
+          name="إدارة السيرفر والمعرفة (للمشرفين فقط)",
           value=(
               "• `/guard` • `/knowledge`\n"
               "• `/kick` • `/ban` • `/unban` • `/timeout` • `/untimeout` • `/purge`\n"

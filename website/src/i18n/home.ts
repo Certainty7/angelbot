@@ -78,10 +78,10 @@ const ar: DemoCopy = {
       slash: { name: 'ping' },
       reply: {
         kind: 'embed',
-        title: '🪽 Angel',
+        title: 'Angel',
         fields: [
           { name: 'الاستجابة', value: '42ms' },
-          { name: 'مدة التشغيل', value: '3h 12m 5s' },
+          { name: 'مدة التواجد', value: '3h 12m 5s' },
         ],
       },
     },
@@ -92,7 +92,7 @@ const ar: DemoCopy = {
       slash: { name: 'memory', args: 'action: pin  text: أفضّل الردود القصيرة' },
       reply: {
         kind: 'text',
-        text: '📌 تم تثبيت هذه المعلومة في خزنة ذاكرتكِ الدائمة: **أفضّل الردود القصيرة**',
+        text: 'تم تثبيت المعلومة في ذاكرتك: **أفضّل الردود القصيرة**',
         ephemeral: true,
       },
     },
@@ -103,11 +103,11 @@ const ar: DemoCopy = {
       said: 'أنجل، احظر @spam_bot',
       reply: {
         kind: 'text',
-        text: '⚠️ إجراء **BAN** جاهز. اكتب **تأكيد** خلال 60 ثانية لتنفيذه.',
+        text: 'الإجراء جاهز لكنه **لم يُنفَّذ** بعد. اكتب **تأكيد** خلال 60 ثانية لتنفيذه.',
       },
       choices: [
-        { tone: 'confirm', said: 'تأكيد', reply: '✅ تم تنفيذ الإجراء المؤكد.' },
-        { tone: 'cancel', said: 'إلغاء', reply: '✅ ألغيت الإجراء المعلّق.' },
+        { tone: 'confirm', said: 'تأكيد', reply: 'تم تنفيذ الإجراء المؤكد.' },
+        { tone: 'cancel', said: 'إلغاء', reply: 'ألغيت الإجراء المعلّق.' },
       ],
     },
   ],
@@ -134,7 +134,7 @@ const en: DemoCopy = {
       slash: { name: 'ping' },
       reply: {
         kind: 'embed',
-        title: '🪽 Angel',
+        title: 'Angel',
         fields: [
           { name: 'Latency', value: '42ms' },
           { name: 'Uptime', value: '3h 12m 5s' },
@@ -148,7 +148,7 @@ const en: DemoCopy = {
       slash: { name: 'memory', args: 'action: pin  text: I prefer short replies' },
       reply: {
         kind: 'text',
-        text: '📌 Pinned to your permanent memory: **I prefer short replies**',
+        text: 'Pinned to your memory: **I prefer short replies**',
         ephemeral: true,
       },
     },
@@ -159,11 +159,11 @@ const en: DemoCopy = {
       said: 'Angel, ban @spam_bot',
       reply: {
         kind: 'text',
-        text: '⚠️ **BAN** is ready. Type **confirm** within 60 seconds to run it.',
+        text: 'The action is ready but **not run yet**. Type **confirm** within 60 seconds to run it.',
       },
       choices: [
-        { tone: 'confirm', said: 'confirm', reply: '✅ The confirmed action ran.' },
-        { tone: 'cancel', said: 'cancel', reply: '✅ Cancelled the pending action.' },
+        { tone: 'confirm', said: 'confirm', reply: 'The confirmed action ran.' },
+        { tone: 'cancel', said: 'cancel', reply: 'Cancelled the pending action.' },
       ],
     },
   ],

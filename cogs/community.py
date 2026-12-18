@@ -18,7 +18,7 @@ class Community(commands.Cog):
   @app_commands.guild_only()
   async def serverinfo_cmd(self, interaction: discord.Interaction):
     guild = interaction.guild
-    embed = discord.Embed(title=f"🏰 {guild.name}"[:256], color=0x2B2D31, timestamp=datetime.now(timezone.utc))
+    embed = discord.Embed(title=f"{guild.name}"[:256], color=0x2B2D31, timestamp=datetime.now(timezone.utc))
     if guild.icon:
       embed.set_thumbnail(url=guild.icon.url)
     embed.add_field(name="المالك", value=f"<@{guild.owner_id}>", inline=True)
@@ -32,7 +32,7 @@ class Community(commands.Cog):
   @app_commands.describe(member="اختر العضو")
   async def userinfo_cmd(self, interaction: discord.Interaction, member: Optional[discord.Member] = None):
     target = member or interaction.user
-    embed = discord.Embed(title=f"👤 {target.display_name}"[:256], color=0x2B2D31)
+    embed = discord.Embed(title=f"{target.display_name}"[:256], color=0x2B2D31)
     embed.set_thumbnail(url=target.display_avatar.url)
     embed.add_field(name="الحساب", value=f"`{target.name}`", inline=True)
     embed.add_field(name="المعرف", value=f"`{target.id}`", inline=True)
@@ -48,7 +48,7 @@ class Community(commands.Cog):
   @app_commands.describe(member="اختر العضو")
   async def avatar_cmd(self, interaction: discord.Interaction, member: Optional[discord.User] = None):
     target = member or interaction.user
-    embed = discord.Embed(title=f"🖼️ {target.display_name}", color=0x2B2D31)
+    embed = discord.Embed(title=f"{target.display_name}", color=0x2B2D31)
     embed.set_image(url=target.display_avatar.with_size(1024).url)
     await interaction.response.send_message(embed=embed)
 
@@ -60,7 +60,7 @@ class Community(commands.Cog):
     m, s = divmod(rem, 60)
     latency = self.bot.latency
     latency_text = f"{round(latency * 1000)}ms" if math.isfinite(latency) else "—"
-    embed = discord.Embed(title="🪽 Angel", color=0x2B2D31)
+    embed = discord.Embed(title="Angel", color=0x2B2D31)
     embed.add_field(name="الاستجابة", value=f"`{latency_text}`", inline=True)
     embed.add_field(name="مدة التواجد", value=f"`{h}h {m}m {s}s`", inline=True)
     await interaction.response.send_message(embed=embed)

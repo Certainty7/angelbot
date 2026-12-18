@@ -22,13 +22,13 @@ async def analyze_channel_history_deep(
   # The bot can read every channel it sees; the person asking usually cannot. Checking the
   # bot's permission here was the natural-language bypass of `Read Message History`.
   if not can_read_history(channel, requester):
-    return "⚠️ تحتاج صلاحية `Read Message History` في هذه القناة لتلخيصها."
+    return "تحتاج صلاحية `Read Message History` في هذه القناة عشان ألخصها."
 
   opted_out = set()
   try:
     opted_out = await bot.db.get_opted_out_ids()
   except Exception:
-    return "⚠️ تعذر التحقق من تفضيلات الخصوصية الآن، فما أرسلت شيئاً للمزود."
+    return "تعذر التحقق من تفضيلات الخصوصية الحين، فما أرسلت شيئاً للمزود."
 
   # Keep the author id with each line: a member who opts out while later pages are being
   # fetched must still be excluded before anything reaches the model.
@@ -47,9 +47,9 @@ async def analyze_channel_history_deep(
       if content:
         collected.append((author_id, f"[{time_str}] {msg.author.display_name}: {content}"))
   except discord.Forbidden:
-    return "⚠️ لا أملك صلاحية قراءة سجل الرسائل (`Read Message History`) في هذه القناة."
+    return "ما أملك صلاحية قراءة سجل الرسائل (`Read Message History`) في هذه القناة."
   except Exception as exc:
-    return f"⚠️ تعذر قراءة سجل القناة: {exc}"
+    return f"تعذر قراءة سجل القناة: {exc}"
 
   if not collected:
     return "لا توجد رسائل كافية في هذه القناة لتحليلها."
@@ -59,7 +59,7 @@ async def analyze_channel_history_deep(
   try:
     opted_out = await bot.db.get_opted_out_ids()
   except Exception:
-    return "⚠️ تعذر التحقق من تفضيلات الخصوصية الآن، فما أرسلت شيئاً للمزود."
+    return "تعذر التحقق من تفضيلات الخصوصية الحين، فما أرسلت شيئاً للمزود."
   collected = [line for uid, line in collected if uid not in opted_out]
   if not collected:
     return "لا توجد رسائل كافية في هذه القناة لتحليلها."

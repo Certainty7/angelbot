@@ -389,7 +389,7 @@ class AngelBrainService:
     norm_prompt = normalize_arabic_text(user_prompt or "")
     if (PROBE_PATTERNS.search(user_prompt or "") or PROBE_PATTERNS.search(norm_prompt)) and not is_mistress(user):
       logger.info("ai-guard reason=probe")
-      return "⚡ تسألني عن 'نماذج' و'برمجة'؟ أنا أنجل، ولستُ آلة."
+      return "تسألني عن 'نماذج' و'برمجة'؟ أنا أنجل، ولست آلة."
 
     system_text = build_angel_system_prompt(
         user,

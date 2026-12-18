@@ -118,7 +118,7 @@ for (const { path, confirm, cancel, done, cancelled } of [
     await page.keyboard.press(path === '/ar/' ? 'ArrowLeft' : 'ArrowRight');
     await expect(tabs.nth(1)).toHaveAttribute('aria-selected', 'true');
     await expect(tabs.nth(1)).toBeFocused();
-    await expect(demo.locator('.msg__text')).toContainText('📌');
+    await expect(demo.locator('.msg__text')).toContainText('تم تثبيت المعلومة');
 
     await tabs.nth(2).click();
     await expect(demo.locator('.msg__text').last()).toContainText('BAN');

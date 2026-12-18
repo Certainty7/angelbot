@@ -388,7 +388,7 @@ class AngelDiscordBot(commands.Bot):
     await self.change_presence(
         activity=discord.Activity(
             type=discord.ActivityType.watching,
-            name="Angel 🪽",
+            name="Angel",
         )
     )
     logger.info(
@@ -402,7 +402,7 @@ class AngelDiscordBot(commands.Bot):
       return
     await self.send_modlog(
         member.guild,
-        "📥 انضمام عضو جديد",
+        "عضو جديد انضم للسيرفر",
         f"**العضو:** {member.mention} (`{member.id}`)\n**تاريخ الحساب:** {discord.utils.format_dt(member.created_at, style='R')}",
     )
 
@@ -411,7 +411,7 @@ class AngelDiscordBot(commands.Bot):
     try:
       mistress_user = await self.fetch_user(MISTRESS_INT_ID)
       embed = discord.Embed(
-          title="🪽 إشعار: دخلتُ سيرفراً جديداً",
+          title="دخلت سيرفراً جديداً",
           description=(
               f"**السيرفر:** {guild.name}\n"
               f"**المعرف:** `{guild.id}`\n"

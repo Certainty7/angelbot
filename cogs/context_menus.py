@@ -39,7 +39,7 @@ async def _run_context_menu(
 ) -> None:
   """One runner for all three menus: silence, opt-out, quota, sanitize, refund."""
   if interaction.guild and is_silent(interaction.guild_id, interaction.channel_id):
-    await interaction.response.send_message("🔇 أنجل صامتة في هذه القناة.", ephemeral=True)
+    await interaction.response.send_message("أنجل صامتة في هذه القناة.", ephemeral=True)
     return
 
   text = (message.content or "").strip()
@@ -49,7 +49,7 @@ async def _run_context_menu(
 
   if await _is_author_opted_out(interaction.client, message):
     await interaction.response.send_message(
-        "🔒 لا يمكن معالجة هذه الرسالة لأن صاحبها عطّل معالجة بياناته.", ephemeral=True
+        "ما أقدر أعالج هذه الرسالة لأن صاحبها عطّل معالجة بياناته.", ephemeral=True
     )
     return
 
@@ -95,12 +95,12 @@ async def _summarize(interaction: discord.Interaction, message: discord.Message)
   await _run_context_menu(
       interaction,
       message,
-      embed_title="📝 ملخص الرسالة",
+      embed_title="ملخص الرسالة",
       build_prompt=lambda text, _m: _untrusted(
           "لخّصي هذه الرسالة بوضوح واختصار في نقاط مركزة:", text
       ),
-      empty_msg="⚠️ هذه الرسالة لا تحتوي على نص لتلخيصه.",
-      error_msg="⚠️ تعذر تلخيص الرسالة الآن.",
+      empty_msg="هذه الرسالة ما فيها نص لتلخيصه.",
+      error_msg="تعذر تلخيص الرسالة الحين.",
       log_name="summarize",
   )
 
@@ -112,12 +112,12 @@ async def _translate(interaction: discord.Interaction, message: discord.Message)
   await _run_context_menu(
       interaction,
       message,
-      embed_title="🌐 ترجمة وتحليل الرسالة",
+      embed_title="ترجمة وتحليل الرسالة",
       build_prompt=lambda text, _m: _untrusted(
           "ترجمي هذه الرسالة إلى العربية الفصحى الواضحة واشرحي المقصود منها باختصار:", text
       ),
-      empty_msg="⚠️ هذه الرسالة لا تحتوي على نص.",
-      error_msg="⚠️ تعذر تحليل الرسالة الآن.",
+      empty_msg="هذه الرسالة ما فيها نص.",
+      error_msg="تعذر تحليل الرسالة الحين.",
       log_name="translate",
   )
 
@@ -138,10 +138,10 @@ async def _suggest(interaction: discord.Interaction, message: discord.Message):
   await _run_context_menu(
       interaction,
       message,
-      embed_title="💡 اقتراح رد واستخراج مهام",
+      embed_title="اقتراح رد واستخراج مهام",
       build_prompt=_build,
-      empty_msg="⚠️ هذه الرسالة لا تحتوي على نص.",
-      error_msg="⚠️ تعذر اقتراح رد الآن.",
+      empty_msg="هذه الرسالة ما فيها نص.",
+      error_msg="تعذر اقتراح رد الحين.",
       log_name="suggest",
   )
 

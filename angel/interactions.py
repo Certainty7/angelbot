@@ -101,12 +101,12 @@ async def run_moderation_action(
   except discord.NotFound as exc:
     logger.warning("moderation action not found: %s: %s", type(exc).__name__, exc)
     await _safe_interaction_reply(
-        interaction, not_found or "⚠️ الهدف غير موجود.", ephemeral=False
+        interaction, not_found or "الهدف غير موجود.", ephemeral=False
     )
     return False
   except discord.HTTPException as exc:
     logger.warning("moderation action failed: %s: %s", type(exc).__name__, exc)
-    await _safe_interaction_reply(interaction, "⚠️ فشل الإجراء، لم يُنفَّذ شيء.", ephemeral=False)
+    await _safe_interaction_reply(interaction, "⚠️ فشل الإجراء وما انفذ شيء.", ephemeral=False)
     return False
   text = content(result) if callable(content) else content
   await _safe_interaction_reply(interaction, text, ephemeral=False, embed=embed)
