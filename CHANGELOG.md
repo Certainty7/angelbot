@@ -1,5 +1,26 @@
 # Changelog
 
+## 2.0.0 - 2026-12-18
+
+AngelBot v2: a leaner, easier-to-audit bot with a streamlined command surface, a consolidated database schema, a simpler media and language pipeline, unified Arabic copy, and a rebuilt bilingual website.
+
+### Simplification and architecture
+
+- Cut more than 11,800 net lines across the codebase and reduced the command surface from 71 to 48 commands: 45 slash commands and 3 context menus across 10 categories.
+- Consolidated the SQLite schema from 32 tables to 12 core tables plus 3 FTS5 indexes, with a non-destructive, idempotent v1.1.3 migration and an explicit `--cleanup-legacy-tables` operator CLI flag.
+- Simplified the media pipeline to be `yt-dlp`-first with a safe photo fallback while preserving SSRF guards, byte budgets and process-tree isolation.
+- Collapsed the natural-language router to safe member-only intents, removed `[EXEC]`, and restricted moderation to slash commands while keeping the `ANGEL_OWNER_ID` runtime bypass in `require_perm_or_owner`.
+
+### Security and reliability
+
+- Hardened `/data delete` with per-user legacy erasure, enforced opt-out on reads and during migration, and added a newest-first `/catchup` cap with a per-member quota.
+- Made `/sync` report errors honestly, scoped YouTube search cookies to YouTube targets, and hardened maintenance and shutdown paths.
+
+### Website and Arabic copy
+
+- Unified natural Arabic copy across the bot and website and added Discord Arabic Bi-Di isolation through `angel.text.ltr`.
+- Rebuilt the website with bilingual `/terms/` and `/ar/terms/` pages, RFC 9116 `security.txt`, strict SHA-256 CSP, JSON-LD structured data, maskable PWA icons, and Lighthouse scores of 100 across all 8 audits.
+
 ## 1.1.3 - 2026-12-15
 
 Security and quota hardening for keyword deletion, snipe privacy and owner-only actions, reliability fixes for voice playback, memory prompts and queue shutdown, and clearer developer documentation.
