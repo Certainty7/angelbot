@@ -24,6 +24,188 @@ export type PageDef = {
   blocks: Block[];
 };
 
+/** Terms of Service. Rendered by the dedicated /terms/ and /ar/terms/ routes. */
+export const termsPage: PageDef = {
+  slug: 'terms',
+  eyebrow: { ar: 'الشروط', en: 'Terms' },
+  h1: {
+    ar: 'شروط استخدام أنجل، بكلام واضح.',
+    en: 'The rules for using Angel, in plain words.',
+  },
+  title: { ar: 'الشروط · أنجل', en: 'Terms of Service · Angel' },
+  description: {
+    ar: 'شروط استخدام بوت أنجل وهذا الموقع: السن الأدنى، وسياسة مطوّري ديسكورد، والتعامل مع الرسائل، والاستخدام الممنوع، والاستضافة الذاتية ورخصة MIT.',
+    en: 'Terms for the Angel Discord bot and this website: age limits, Discord Developer Policy §21, message handling, prohibited use, self-hosting and the MIT license.',
+  },
+  blocks: [
+    {
+      kind: 'text',
+      text: {
+        ar: 'أنجل بوت ديسكورد مفتوح المصدر برخصة `MIT`، وهذا الموقع صفحة ثابتة. بإضافة البوت إلى سيرفرك أو استخدام أوامره أو تصفّح الموقع، فإنك توافق على هذه الشروط، وعلى شروط خدمة ديسكورد وإرشادات المجتمع وسياسة مطوّري ديسكورد. إن لم توافق، أزل البوت من سيرفرك وتوقّف عن استخدام الموقع.',
+        en: 'Angel is an open-source Discord bot under the MIT license, and this website is a static site. By inviting the bot, using its commands or browsing this site, you agree to these terms, Discord’s Terms of Service, Discord’s Community Guidelines and the Discord Developer Policy. If you do not agree, remove the bot from your server and stop using the site.',
+      },
+    },
+    {
+      kind: 'heading',
+      id: 'age',
+      text: { ar: 'من يستطيع استخدام أنجل', en: 'Who can use Angel' },
+    },
+    {
+      kind: 'text',
+      text: {
+        ar: 'يجب أن يكون عمرك 13 سنة على الأقل لاستخدام ديسكورد وأنجل، أو أكبر إن كان بلدك يشترط سنًا أعلى للموافقة الرقمية. شروط خدمة ديسكورد هي المرجع في السن الأدنى لحسابك. على إدارة السيرفر عدم إضافة أنجل إلى سيرفر يضم أعضاء أصغر من السن المطلوبة لهم.',
+        en: 'You must be at least 13 years old to use Discord and Angel, or older if the country where you live sets a higher age for digital consent. Discord’s Terms of Service set the minimum age for your account. Server managers should not add Angel to a server whose members are below the age required for them.',
+      },
+    },
+    {
+      kind: 'heading',
+      id: 'message-content',
+      text: { ar: 'سياسة مطوّري ديسكورد ومحتوى الرسائل', en: 'Discord Developer Policy and message content' },
+    },
+    {
+      kind: 'text',
+      text: {
+        ar: 'المادة 21 من سياسة مطوّري ديسكورد تنظّم طريقة استخدام التطبيقات لمحتوى الرسائل. محتوى رسائل ديسكورد لا يُستخدم أبدًا في أنجل لتدريب نماذج الذكاء الاصطناعي أو التعلّم الآلي. تُعالَج الرسائل فقط لتقديم الميزات الموضحة في هذا الموقع: الردود في المحادثة، والبحث في الأرشيف، ومعاينة الوسائط، والإجراءات الإدارية التي تُطلب في السيرفر. لا نبيع بيانات ديسكورد ولا نؤجّرها ولا نتاجر بها، ولا نبني منها ملفات للإعلانات.',
+        en: 'Discord Developer Policy §21 governs how apps may use message content. Discord message content is NEVER used to train AI or machine-learning models by Angel. Messages are processed only to provide the features described on this site: replies in chat, archive search, media previews and moderation requested in the server. We do not sell, rent or trade Discord data, and we do not build advertising profiles from it.',
+      },
+    },
+    {
+      kind: 'text',
+      text: {
+        ar: 'إذا ظهر أنجل في دليل تطبيقات ديسكورد (App Discovery)، فذلك يخضع لمراجعة ديسكورد وقواعدها، ويمكن لديسكورد تغيير الظهور أو إزالته في أي وقت. يتطلب الدليل وصفًا دقيقًا للتطبيق، وصفحة شروط هذه، وسياسة خصوصية، وطريقة واضحة لحذف البيانات، والتزامًا بسياسة مطوّري ديسكورد وإرشادات المجتمع. الوجود في الدليل لا يعني أن ديسكورد تتبنّى كل رسالة أو سيرفر يستخدم البوت.',
+        en: 'If Angel appears in Discord App Discovery, that listing is subject to Discord’s review and rules, and Discord can change or remove it at any time. The directory requires an accurate app description, this terms page, a privacy policy, a clear data deletion method and compliance with the Discord Developer Policy and Community Guidelines. Being listed does not mean Discord endorses every message or server that uses the bot.',
+      },
+    },
+    {
+      kind: 'heading',
+      id: 'data',
+      text: { ar: 'ما يحفظه أنجل وكيف تحذفه', en: 'What Angel stores and how to delete it' },
+    },
+    {
+      kind: 'entries',
+      items: [
+        {
+          title: { ar: 'قنوات السيرفر', en: 'Server channels' },
+          body: {
+            ar: 'يفهرس أنجل الرسائل التي يستطيع قراءتها في قنوات السيرفر ليبحث فيها الأعضاء. الأرشيف محدود بالسيرفر، ويحترم صلاحيات القنوات، ويُحفظ 365 يومًا ثم يُحذف تلقائيًا. لا يشمل أبدًا رسائلك الخاصة مع البوت.',
+            en: 'Angel indexes messages it can read in server channels so members can search them. The archive is limited to the server, respects channel permissions and is kept for 365 days before automatic deletion. It never includes your direct messages with the bot.',
+          },
+        },
+        {
+          title: { ar: 'الرسائل الخاصة', en: 'Direct messages' },
+          body: {
+            ar: 'تبقى الرسائل الخاصة التي ترسلها إلى أنجل في نافذة محادثتك الدوارة وحدها. لا تُحوَّل أبدًا إلى مالك البوت ولا تُكتب في سجل للرسائل الخاصة.',
+            en: 'Direct messages you send to Angel stay in your own rolling conversation window only. They are never forwarded to the bot owner and never written to a DM log.',
+          },
+        },
+        {
+          title: { ar: 'نافذة المحادثة والذاكرة', en: 'Chat window and memory' },
+          body: {
+            ar: 'يحتفظ البوت بآخر 60 تبادلًا في محادثتك معه، مع ملخص قصير للنافذة، ليبقى السياق مترابطًا. الذاكرة الشخصية الدائمة هي فقط ما تثبّته بنفسك بأمر `/memory pin`؛ و `/memory forget` يحذف عنصرًا، و `/memory clear` يمسح نافذة المحادثة، و `/data` يعرض بياناتك المحفوظة أو يمسحها.',
+            en: 'The bot keeps the last 60 exchanges of your conversation with it, plus a short summary of that window, to keep replies coherent. The only durable personal memory is what you pin yourself with `/memory pin`; `/memory forget` removes an item, `/memory clear` clears the chat window, and `/data` shows or erases your stored data.',
+          },
+        },
+        {
+          title: { ar: 'الحذف وإيقاف الحفظ', en: 'Deletion and opt-out' },
+          body: {
+            ar: 'الأمر `/data delete confirm:true` يمسح رسائلك المؤرشفة ونافذة محادثتك وملخصها وملاحظاتك المثبتة من قاعدة البيانات الحية، ويسجّل انسحابك من الحفظ. وإذا فشل قراءة حالة الانسحاب، يُعامل العضو كأنه منسحب، فلا يُحفظ عنه شيء جديد. النسخ الاحتياطية الليلية تبقى 14 يومًا ثم تدور، لذلك قد تظل الصفوف المحذوفة في لقطة حتى نهاية تلك المدة.',
+            en: '`/data delete confirm:true` erases your archived messages, chat window, summary and pinned notes from the live database and records your opt-out. If reading the opt-out state fails, the member is treated as opted out (fail closed), so nothing new is stored. Nightly backups rotate within 14 days, so deleted rows can remain in a snapshot until that window ends.',
+          },
+        },
+        {
+          title: { ar: 'لا بيع للبيانات', en: 'No sale of data' },
+          body: {
+            ar: 'لا يبيع أنجل بياناتك ولا يؤجّرها ولا يتاجر بها. الموقع بلا تحليلات ولا إعلانات ولا كوكيز ولا طلبات إلى نطاقات خارجية.',
+            en: 'Angel does not sell, rent or trade your data. The website has no analytics, no ads, no cookies and no requests to third-party domains.',
+          },
+        },
+      ],
+    },
+    {
+      kind: 'heading',
+      id: 'prohibited',
+      text: { ar: 'الاستخدام الممنوع', en: 'Prohibited use' },
+    },
+    {
+      kind: 'bullets',
+      items: [
+        {
+          ar: 'لا تستخدم أنجل لمخالفة القانون أو شروط خدمة ديسكورد أو إرشادات المجتمع أو سياسة مطوّري ديسكورد.',
+          en: 'Do not use Angel to break the law or Discord’s Terms of Service, Community Guidelines or Developer Policy.',
+        },
+        {
+          ar: 'لا تستخدم البوت للتحرش أو خطاب الكراهية أو التهديد أو نشر بيانات الآخرين الخاصة أو الاستغلال الجنسي للأطفال أو البرمجيات الخبيثة أو التصيّد أو السبام.',
+          en: 'Do not use the bot for harassment, hate speech, threats, doxxing, sexual exploitation of minors, malware, phishing or spam.',
+        },
+        {
+          ar: 'لا تستخدم محتوى رسائل ديسكورد أو أرشيف السيرفر لتدريب نماذج ذكاء اصطناعي أو تعلّم آلي، ولا لبناء ملفات تعريفية عن الأشخاص، ولا لبيع البيانات.',
+          en: 'Do not use Discord message content or the server archive to train AI or machine-learning models, to build profiles of people, or to sell data.',
+        },
+        {
+          ar: 'لا تحاول تجاوز التأكيدات أو فحوص الصلاحيات أو حدود الطلبات أو حمايات الشبكة الخارجية، ولا تختبر البوت بحثًا عن ثغرات خارج عملية الإبلاغ الأمني الخاص.',
+          en: 'Do not try to bypass confirmation prompts, permission checks, rate limits or outbound network guards, or probe the bot for vulnerabilities outside the private security reporting process.',
+        },
+        {
+          ar: 'لا ترسل طلبات آلية تثقل البوت أو خادم الاستضافة، ولا تبيع الوصول إلى نسخة لا تديرها.',
+          en: 'Do not send automated requests that overload the bot or its host, or sell access to an instance you do not operate.',
+        },
+        {
+          ar: 'على إدارة السيرفر استخدام أدوات الإدارة (الطرد، الحظر، الكتم المؤقت، المسح، تغيير الرتب) فقط ضمن قواعد السيرفر وقواعد ديسكورد.',
+          en: 'Server managers may use moderation tools (kick, ban, timeout, purge, role changes) only when server rules and Discord rules allow it.',
+        },
+      ],
+    },
+    {
+      kind: 'heading',
+      id: 'moderation',
+      text: { ar: 'الإجراءات الحساسة والاستضافة الذاتية', en: 'Risky actions and self-hosting' },
+    },
+    {
+      kind: 'text',
+      text: {
+        ar: 'الإجراءات الإدارية التي لا رجعة فيها تنتظر تأكيدًا صريحًا من العضو نفسه خلال 60 ثانية، وتُعاد مراجعة الصلاحيات عند التأكيد. رابط الدعوة يطلب الصلاحيات التي يستخدمها الكود فقط ولا يطلب صلاحية المسؤول. مالكو السيرفرات ومشرفوها يبقون مسؤولين عما يفعلونه بأنجل.',
+        en: 'Destructive moderation actions wait for explicit confirmation from the same member within 60 seconds, and permissions are checked again at confirmation. The invite asks for the permissions the code uses and never asks for Administrator. Server owners and moderators remain responsible for what they do with Angel.',
+      },
+    },
+    {
+      kind: 'text',
+      text: {
+        ar: 'أنجل متاح برخصة `MIT` «كما هو»، بلا أي ضمان، صريح أو ضمني. لا يقدّم المشرفون وعدًا بأن البوت أو الموقع سيبقى متاحًا أو خاليًا من الأخطاء أو محتفظًا بالبيانات. وإلى أقصى ما يسمح به القانون، لا يتحمّل المشرفون مسؤولية فقدان البيانات أو الإجراءات الإدارية أو انقطاع الخدمة أو أي أضرار أخرى تنتج عن استخدام أنجل أو نسخه المستضافة ذاتيًا. رخصة الكود كاملة في ملف LICENSE داخل المستودع.',
+        en: 'Angel is released under the MIT license and provided “as is”, without warranty of any kind, express or implied. The maintainers do not promise that the bot or website will be available, error-free or preserve data. To the fullest extent permitted by law, the maintainers are not liable for lost data, moderation actions, service interruptions or other damages arising from use of Angel or its self-hosted copies. The full license is in the repository’s LICENSE file.',
+      },
+    },
+    {
+      kind: 'text',
+      text: {
+        ar: 'يمكن لأي شخص تشغيل نسخة مستضافة ذاتيًا من أنجل. إن كنت تدير نسخة، فأنت المشغّل: تتحمّل مسؤولية إعدادها وصلاحياتها ومدة حفظ بياناتها ونسخها الاحتياطية وأمانها والتزامها بقواعد ديسكورد والقانون في بلدك. لا يتحكّم المشرفون في النسخ المستضافة ذاتيًا ولا يستطيعون الإجابة عن طريقة تعاملها مع البيانات.',
+        en: 'Anyone can run a self-hosted copy of Angel. If you operate a copy, you are the operator: you are responsible for its configuration, permissions, retention, backups, security and compliance with Discord’s rules and the law in your country. The maintainers do not control self-hosted instances and cannot answer for their data handling.',
+      },
+    },
+    {
+      kind: 'heading',
+      id: 'changes',
+      text: { ar: 'التغييرات والتواصل', en: 'Changes and contact' },
+    },
+    {
+      kind: 'text',
+      text: {
+        ar: 'قد تتغير هذه الشروط مع تغيّر البوت والموقع، ويظهر تاريخ آخر تعديل في سجل المستودع. استمرارك في استخدام البوت أو الموقع بعد التعديل يعني موافقتك على الشروط المحدّثة. للأسئلة استخدم المستودع، وللثغرات الأمنية استخدم الإبلاغ الخاص في `GitHub` بدل فتح بلاغ عام.',
+        en: 'These terms may change as the bot and site change; the date of the latest change is visible in the repository history. Continuing to use the bot or site after a change means you accept the revised terms. Questions can go through the repository; security issues should use GitHub’s private vulnerability reporting rather than a public issue.',
+      },
+    },
+    {
+      kind: 'link',
+      label: { ar: 'سياسة الخصوصية', en: 'Privacy policy' },
+      href: '/privacy/',
+    },
+    {
+      kind: 'link',
+      label: { ar: 'سياسة الأمان', en: 'Security policy' },
+      href: '/security/',
+    },
+  ],
+};
+
 /** Inner pages. The home page is built from components (src/components/HomePage.astro). */
 export const pages: PageDef[] = [
   {
@@ -70,21 +252,21 @@ export const pages: PageDef[] = [
           {
             title: { ar: 'استخراج وسائط', en: 'Media extraction' },
             body: {
-              ar: 'روابط `TikTok` و`X` تُحلّ عبر الواجهات العامة، و`Instagram` يعود بالبطاقة المضمّنة أو بشرائح المصدر، و`Reddit` يُعاد كتابته ليعرض بطاقته المضمّنة. التنزيلات محكومة بالوقت والحجم، والملفات المؤقتة تُحذف بعد الإرسال.',
+              ar: 'روابط `TikTok` و `X` تُحلّ عبر الواجهات العامة، و `Instagram` يعود بالبطاقة المضمّنة أو بشرائح المصدر، و `Reddit` يُعاد كتابته ليعرض بطاقته المضمّنة. التنزيلات محكومة بالوقت والحجم، والملفات المؤقتة تُحذف بعد الإرسال.',
               en: '`TikTok` and `X` links resolve through public interfaces; `Instagram` returns its embed or the source slides, and `Reddit` is rewritten to the embed. Downloads are bounded by time and size, and temporary files are deleted after sending.',
             },
           },
           {
             title: { ar: 'أدوات مجتمع', en: 'Community tools' },
             body: {
-              ar: 'أدوات السيرفر الخفيفة: `/serverinfo` و`/userinfo` و`/avatar` و`/ping`، مع أوضاع الحماية ومعرفة السيرفر والتشخيص.',
+              ar: 'أدوات السيرفر الخفيفة: `/serverinfo` و `/userinfo` و `/avatar` و `/ping`، مع أوضاع الحماية ومعرفة السيرفر والتشخيص.',
               en: 'Light server utilities: `/serverinfo`, `/userinfo`, `/avatar` and `/ping`, alongside guard modes, server knowledge and diagnostics.',
             },
           },
           {
             title: { ar: 'موسيقى', en: 'Music' },
             body: {
-              ar: '`/play` و`/skip` و`/queue` و`/playlist` عبر واجهة الصوت العامة. البحث يبدأ من `SoundCloud`، ويوتيوب اختياري؛ ويمكن تعطيل الوحدة كاملة أو إزالة يوتيوب وحده.',
+              ar: '`/play` و `/skip` و `/queue` و `/playlist` عبر واجهة الصوت العامة. البحث يبدأ من `SoundCloud`، ويوتيوب اختياري؛ ويمكن تعطيل الوحدة كاملة أو إزالة يوتيوب وحده.',
               en: '`/play`, `/skip`, `/queue` and `/playlist` through the public voice interface. Search starts at `SoundCloud`; YouTube is optional, and the cog or just YouTube can be turned off.',
             },
           },
@@ -98,7 +280,7 @@ export const pages: PageDef[] = [
           {
             title: { ar: 'حماية الاتصالات الخارجية', en: 'A guarded outbound network' },
             body: {
-              ar: 'كل طلب خارجي يمر عبر طبقة واحدة ترفض العناوين الخاصة و`loopback` وبيانات `metadata`، وتعيد التحقق من كل عملية إعادة توجيه وعند الاتصال نفسه؛ و`yt-dlp` و`FFmpeg` مقيّدان بقائمة بروتوكولات.',
+              ar: 'كل طلب خارجي يمر عبر طبقة واحدة ترفض العناوين الخاصة و `loopback` وبيانات `metadata`، وتعيد التحقق من كل عملية إعادة توجيه وعند الاتصال نفسه؛ و `yt-dlp` و `FFmpeg` مقيّدان بقائمة بروتوكولات.',
               en: 'Every outbound request goes through one layer that rejects private addresses, loopback and cloud metadata, re-checks every redirect hop and the connection itself; `yt-dlp` and FFmpeg are constrained by a protocol allowlist.',
             },
           },
@@ -135,7 +317,7 @@ export const pages: PageDef[] = [
             en: 'The output filter is a heuristic layer: it catches the clear cases, not every phrasing.',
           },
           {
-            ar: 'قد يحتاج تشغيل يوتيوب إلى ملف كوكيز (`cookies`) و`Deno`، ويمكن تعطيل يوتيوب أو الوحدة كاملة من البيئة.',
+            ar: 'قد يحتاج تشغيل يوتيوب إلى ملف كوكيز (`cookies`) و `Deno`، ويمكن تعطيل يوتيوب أو الوحدة كاملة من البيئة.',
             en: 'YouTube playback may need a cookies file and `Deno`; YouTube or the whole cog can be disabled from the environment.',
           },
           {
@@ -207,14 +389,14 @@ export const pages: PageDef[] = [
       {
         kind: 'note',
         text: {
-          ar: 'صلاحية المسؤول غير مطلوبة عند الإضافة. تظهر في الكود كبوابة على من ينفّذ الأمر، و`Discord` يفحصها على العضو لا على البوت.',
+          ar: 'صلاحية المسؤول غير مطلوبة عند الإضافة. تظهر في الكود كبوابة على من ينفّذ الأمر، و `Discord` يفحصها على العضو لا على البوت.',
           en: '`administrator` is not requested at invite time. It appears in the source as a gate on who may run a command, and `Discord` checks it against the member, not the bot.',
         },
       },
       {
         kind: 'text',
         text: {
-          ar: 'النطاقان المطلوبان هما `bot` و`applications.commands`؛ الثاني يُتيح تسجيل الأوامر في السيرفر.',
+          ar: 'النطاقان المطلوبان هما `bot` و `applications.commands`؛ الثاني يُتيح تسجيل الأوامر في السيرفر.',
           en: 'The two requested scopes are `bot` and `applications.commands`; the second is what allows commands to be registered in the server.',
         },
       },
@@ -335,7 +517,7 @@ export const pages: PageDef[] = [
           {
             title: { ar: 'تأكيد صريح للإجراءات الحساسة', en: 'Explicit confirmation for destructive actions' },
             body: {
-              ar: 'الإجراءات التي يقترحها النموذج (`BAN` و`KICK` و`PURGE` و`DELETE_CHANNEL`) تُوضع قيد الانتظار، ويتطلب كل منها أن يكتب الشخص نفسه الذي طلبه «تأكيد» خلال 60 ثانية. كلمة الإلغاء تمسح الطلب، والصلاحية تُراجَع عند التأكيد.',
+              ar: 'الإجراءات التي يقترحها النموذج (`BAN` و `KICK` و `PURGE` و `DELETE_CHANNEL`) تُوضع قيد الانتظار، ويتطلب كل منها أن يكتب الشخص نفسه الذي طلبه «تأكيد» خلال 60 ثانية. كلمة الإلغاء تمسح الطلب، والصلاحية تُراجَع عند التأكيد.',
               en: 'Actions the model proposes (`BAN`, `KICK`, `PURGE`, `DELETE_CHANNEL`) are queued, and each requires the person who requested it to type “confirm” within 60 seconds. A cancel word clears it, and permission is re-checked on confirmation.',
             },
           },
@@ -356,7 +538,7 @@ export const pages: PageDef[] = [
           {
             title: { ar: 'حماية الاتصالات الخارجية', en: 'A guarded outbound network' },
             body: {
-              ar: 'طلبات الوسائط تمر عبر طبقة واحدة: صيغة رابط صارمة، رفض العناوين الخاصة و`loopback` و`169.254.169.254` و`IPv6` المحمّلة، تحقق `DNS` من كل عنوان، وإعادة تحقق عند الاتصال وعند كل عملية إعادة توجيه. و`yt-dlp` لا يستقبل هدفًا يبدأ بـ`-`، و`FFmpeg` مقيّد بقائمة بروتوكولات.',
+              ar: 'طلبات الوسائط تمر عبر طبقة واحدة: صيغة رابط صارمة، رفض العناوين الخاصة و `loopback` و `169.254.169.254` و `IPv6` المحمّلة، تحقق `DNS` من كل عنوان، وإعادة تحقق عند الاتصال وعند كل عملية إعادة توجيه. و `yt-dlp` لا يستقبل هدفًا يبدأ بـ `-`، و `FFmpeg` مقيّد بقائمة بروتوكولات.',
               en: 'Media requests go through one layer: strict URL syntax, rejection of private addresses, loopback, `169.254.169.254` and wrapped IPv6, DNS validation of every address, and re-checks at connect time and on every redirect hop. `yt-dlp` never receives a target beginning with `-`, and FFmpeg is constrained by a protocol allowlist.',
             },
           },
@@ -370,7 +552,7 @@ export const pages: PageDef[] = [
           {
             title: { ar: 'تنقيح الأسرار', en: 'Secret redaction' },
             body: {
-              ar: 'فلتر المخرجات يحجب رموز `Discord` و`GitHub` و`Bearer` ومفاتيح `AIza` و`sk-` وصيغ `TOKEN=...` قبل الإرسال، ويبطل الإشارات إلى الرتب و`@everyone`.',
+              ar: 'فلتر المخرجات يحجب رموز `Discord` و `GitHub` و `Bearer` ومفاتيح `AIza` و `sk-` وصيغ `TOKEN=...` قبل الإرسال، ويبطل الإشارات إلى الرتب و `@everyone`.',
               en: 'The output filter redacts Discord, GitHub and Bearer tokens, `AIza`/`sk-` keys and `TOKEN=...` lines before sending, and neutralises role mentions and `@everyone`.',
             },
           },
@@ -384,7 +566,7 @@ export const pages: PageDef[] = [
           {
             title: { ar: 'منع أوامر النظام المباشرة (Shell) أثناء التشغيل', en: 'No shell on the runtime paths' },
             body: {
-              ar: 'ترفض بوابة الفحص الثابتة استخدام `create_subprocess_shell` و`os.system` و`os.popen` و`shell=True` في مسارات التشغيل.',
+              ar: 'ترفض بوابة الفحص الثابتة استخدام `create_subprocess_shell` و `os.system` و `os.popen` و `shell=True` في مسارات التشغيل.',
               en: 'The static gate rejects `create_subprocess_shell`, `os.system`, `os.popen` and `shell=True` on runtime paths.',
             },
           },
@@ -422,8 +604,8 @@ export const pages: PageDef[] = [
     h1: { ar: 'ما يُخزَّن، وأين، ولماذا.', en: 'What is stored, where, and why.' },
     title: { ar: 'الخصوصية · أنجل', en: 'Privacy · Angel' },
     description: {
-      ar: 'أرشيف محلي على خادم البوت لسنة واحدة، وذاكرة يكتبها العضو بنفسه، وسجل للرسائل الخاصة لأجل المالك، وموقع لا يتتبّع.',
-      en: 'A local archive on the bot host kept for one year, memory the member writes themselves, owner-only DM logs, and a website that does not track.',
+      ar: 'أرشيف محلي على خادم البوت لسنة واحدة، وذاكرة يكتبها العضو بنفسه، ورسائل خاصة تبقى في نافذة محادثة العضو، وموقع لا يتتبّع.',
+      en: 'A local archive on the bot host kept for one year, memory the member writes themselves, direct messages that stay in the member’s conversation window, and a website that does not track.',
     },
     blocks: [
       {
@@ -439,22 +621,22 @@ export const pages: PageDef[] = [
           {
             title: { ar: 'الذاكرة الشخصية', en: 'Personal memory' },
             body: {
-              ar: 'لا يبني أنجل ملفاً تعريفياً عن أحد، ولا يستنتج صفاتك من رسائلك. ما يُحفظ عنك هو ما تكتبه بنفسك بأمر `/memory pin` فقط، ويمكنك مسحه بـ`/memory forget` أو حذفه كله بـ`/data`.',
+              ar: 'لا يبني أنجل ملفاً تعريفياً عن أحد، ولا يستنتج صفاتك من رسائلك. ما يُحفظ عنك هو ما تكتبه بنفسك بأمر `/memory pin` فقط، ويمكنك مسحه بـ `/memory forget` أو حذفه كله بـ `/data`.',
               en: 'Angel builds no profile of anyone and infers nothing about you from your messages. The only memory stored is what you write yourself with `/memory pin`; `/memory forget` removes one item and `/data` erases everything.',
             },
           },
           {
             title: { ar: 'محادثتك مع البوت', en: 'Your chat with the bot' },
             body: {
-              ar: 'تُحفظ آخر `50` رسالة لكل عضو في محادثته المباشرة مع البوت، مع ملخص قصير لها، لتسيير الحوار. يمسحها `/memory clear` أو `/data`.',
-              en: 'The last `50` messages of each member’s direct chat with the bot are kept, with a short summary, to keep the conversation coherent. `/memory clear` or `/data` removes them.',
+              ar: 'يحتفظ أنجل بآخر 60 تبادلًا لكل عضو في محادثته المباشرة مع البوت، مع ملخص قصير لها، ليبقى الحوار مترابطًا. يمسحها `/memory clear` أو `/data`.',
+              en: 'Angel keeps the last 60 exchanges of each member’s direct chat with the bot, with a short summary, to keep the conversation coherent. `/memory clear` or `/data` removes them.',
             },
           },
           {
             title: { ar: 'الرسائل الخاصة', en: 'Direct messages' },
             body: {
-              ar: 'تُسجَّل الرسائل الخاصة المرسلة إلى البوت لأجل مالكه وتُحوَّل إليه، وتبقى `30` يوماً ثم تُحذف تلقائياً. لا تراسل البوت إن لم تكن مرتاحاً لذلك؛ وينبغي أن يُخبر الأعضاء بذلك في السيرفر.',
-              en: 'Direct messages sent to the bot are logged for its owner and forwarded to them, kept for `30` days and then deleted automatically. Do not message the bot if you are not comfortable with that; servers should tell their members.',
+              ar: 'تبقى الرسائل الخاصة المرسلة إلى البوت في نافذة المحادثة الدوارة للعضو وحدها. لا تُحوَّل إلى مالك البوت ولا تُكتب في سجل للرسائل الخاصة.',
+              en: 'Direct messages sent to the bot stay in the member’s rolling conversation window only. They are not forwarded to the bot owner and are not written to a DM log.',
             },
           },
           {
@@ -486,8 +668,8 @@ export const pages: PageDef[] = [
           {
             title: { ar: 'بياناتك، بأمر واحد', en: 'Your data, in one command' },
             body: {
-              ar: '`/data` يعرض لك ما يُخزَّن عنك: عدد رسائلك المؤرشفة، ورسائل محادثتك مع البوت، والملاحظات المحفوظة، ورسائلك الخاصة المسجلة. و`/data` مع خيار الحذف يمسحها كلها ويوقف الحفظ التلقائي عنك. لا نموذج ولا بريد ولا انتظار.',
-              en: '`/data` shows what is stored about you: archived messages, your chat with the bot, saved notes and logged direct messages. The delete option erases all of it and stops future storage. No form, no email, no waiting.',
+              ar: '`/data` يعرض لك ما يُخزَّن عنك: عدد رسائلك المؤرشفة، ورسائل محادثتك مع البوت، والملاحظات المثبتة. و `/data delete confirm:true` يمسحها كلها ويسجّل انسحابك من الحفظ؛ وإذا فشل قراءة حالة الانسحاب، يُعامل العضو كأنه منسحب (إغلاق آمن)، فلا يُحفظ عنه شيء جديد. لا نموذج ولا بريد ولا انتظار.',
+              en: '`/data` shows what is stored about you: archived messages, your chat with the bot and pinned notes. `/data delete confirm:true` erases all of it and records your opt-out; if reading the opt-out state fails, the member is treated as opted out (fail closed), so nothing new is stored. No form, no email, no waiting.',
             },
           },
         ],
@@ -531,8 +713,8 @@ export const pages: PageDef[] = [
           {
             q: { ar: 'هل تُسجَّل رسائلي الخاصة؟', en: 'Are my direct messages logged?' },
             a: {
-              ar: 'نعم، الرسائل الخاصة المرسلة إلى البوت تُسجَّل لأجل مالكه وتُحوَّل إليه. إن لم تكن مرتاحًا لذلك، لا تراسل البوت.',
-              en: 'Yes. Direct messages sent to the bot are logged for its owner and forwarded to them. If you are not comfortable with that, do not message the bot.',
+              ar: 'لا. الرسائل الخاصة المرسلة إلى البوت تبقى في نافذة المحادثة الدوارة للعضو وحدها؛ لا تُحوَّل إلى مالك البوت ولا تُكتب في سجل للرسائل الخاصة.',
+              en: 'No. Direct messages sent to the bot stay in the member’s rolling conversation window only; they are never forwarded to the bot owner or written to a DM log.',
             },
           },
           {
@@ -545,7 +727,7 @@ export const pages: PageDef[] = [
           {
             q: { ar: 'هل تعمل الموسيقى دائمًا؟', en: 'Does music always work?' },
             a: {
-              ar: 'البحث يبدأ من `SoundCloud`. تشغيل يوتيوب يحتاج ملف كوكيز (`cookies`) و`Deno`، ويمكن لمالك البوت تعطيل يوتيوب أو الوحدة كاملة.',
+              ar: 'البحث يبدأ من `SoundCloud`. تشغيل يوتيوب يحتاج ملف كوكيز (`cookies`) و `Deno`، ويمكن لمالك البوت تعطيل يوتيوب أو الوحدة كاملة.',
               en: 'Search starts at `SoundCloud`. YouTube playback needs a cookies file and `Deno`, and the bot owner can disable YouTube or the whole cog.',
             },
           },
@@ -559,8 +741,8 @@ export const pages: PageDef[] = [
           {
             q: { ar: 'كيف أحذف بياناتي؟', en: 'How do I delete my data?' },
             a: {
-              ar: 'أمر `/data` يحذف بياناتك بنفسك: رسائلك المؤرشفة ومحادثتك وملاحظاتك ورسائلك الخاصة المسجلة، ويوقف الحفظ التلقائي عنك. لا حاجة لمراسلة أحد؛ وتبقى النسخ الاحتياطية المحلية حتى دورة الاحتفاظ.',
-              en: 'The `/data` command deletes your data yourself: archived messages, conversation, notes and logged direct messages, and it stops automatic storage. No need to contact anyone; local backups keep the rows until their retention cycle.',
+              ar: 'أمر `/data delete confirm:true` يحذف بياناتك بنفسك: رسائلك المؤرشفة ومحادثتك وملاحظاتك المثبتة، ويسجّل انسحابك من الحفظ. وإذا فشل قراءة حالة الانسحاب، يُعامل العضو كأنه منسحب، فلا يُحفظ عنه شيء جديد. لا حاجة لمراسلة أحد؛ وتبقى النسخ الاحتياطية المحلية حتى دورة الاحتفاظ البالغة 14 يومًا.',
+              en: 'The `/data delete confirm:true` command deletes your data yourself: archived messages, conversation and pinned notes, and it records your opt-out. If reading the opt-out state fails, you are treated as opted out, so nothing new is stored. No need to contact anyone; local backups keep the rows until their 14-day retention cycle ends.',
             },
           },
           {
@@ -589,7 +771,7 @@ export const pages: PageDef[] = [
       {
         kind: 'text',
         text: {
-          ar: 'كل إصدار هنا مأخوذ من `CHANGELOG.md` و`CHANGELOG.ar.md` في المستودع نفسه؛ لا تُكتب الإصدارات يدوياً في هذه الصفحة. وأي تغيير في الملفين يُحدّث الصفحة عند البناء.',
+          ar: 'كل إصدار هنا مأخوذ من `CHANGELOG.md` و `CHANGELOG.ar.md` في المستودع نفسه؛ لا تُكتب الإصدارات يدوياً في هذه الصفحة. وأي تغيير في الملفين يُحدّث الصفحة عند البناء.',
           en: 'Every release here comes from `CHANGELOG.md` and `CHANGELOG.ar.md` in the repository itself; the page does not invent releases. A change to either file updates the page at build time.',
         },
       },

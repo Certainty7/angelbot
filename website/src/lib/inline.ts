@@ -1,15 +1,19 @@
 /**
  * Inline content formatter.
  *
- * The only markup allowed in content strings is `text` → <bdi dir="ltr">text</bdi>.
- * Arabic runs and Latin terms share one paragraph, and a bare Latin run inside an RTL
- * sentence is reordered by the bidi algorithm at the punctuation boundary; <bdi> isolates
- * it. No other HTML is accepted, so content can never inject markup.
+ * Backticked `text` becomes an isolated Latin run. Plain words and brand names stay
+ * <bdi dir="ltr">; code-like tokens (slash commands, filenames, identifiers with punctuation)
+ * become <code dir="ltr"> so RTL text cannot reorder a leading slash to the end.
+ * No other HTML is accepted, so content can never inject markup.
  */
+const CODE_LIKE = /^[/@#]|[.\/\\_:=\-]/;
+
 export function inline(text: string): string {
   return text
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
-    .replace(/`([^`]+)`/g, '<bdi dir="ltr">$1</bdi>');
+    .replace(/`([^`]+)`/g, (_, value: string) =>
+      CODE_LIKE.test(value) ? `<code dir="ltr">${value}</code>` : `<bdi dir="ltr">${value}</bdi>`,
+    );
 }

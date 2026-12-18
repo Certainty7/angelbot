@@ -230,7 +230,7 @@ export const features = {
       icon: 'community',
       title: { ar: 'أدوات المجتمع', en: 'Community tools' },
       body: {
-        ar: 'أوامر سيرفر خفيفة (`/serverinfo` و`/userinfo` و`/avatar` و`/ping`) مع أوضاع الحماية ومعرفة السيرفر والتشخيص.',
+        ar: 'أوامر سيرفر خفيفة (`/serverinfo` و `/userinfo` و `/avatar` و `/ping`) مع أوضاع الحماية ومعرفة السيرفر والتشخيص.',
         en: 'Light server utilities (`/serverinfo`, `/userinfo`, `/avatar`, `/ping`) alongside guard modes, server knowledge and diagnostics.',
       },
     },

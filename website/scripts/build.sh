@@ -61,6 +61,11 @@ DIST="website/dist"
 [ -f "$DIST/404.html" ]           || die "$DIST/404.html is missing: the English 404 route did not build"
 [ -f "$DIST/ar/404/index.html" ]  || die "$DIST/ar/404/index.html is missing: the Arabic 404 route did not build"
 cp "$DIST/ar/404/index.html" "$DIST/ar/404.html"
+[ -f "$DIST/ar/404.html" ] || die "$DIST/ar/404.html is missing: the Arabic 404 copy did not land"
+grep -q 'lang="ar"' "$DIST/ar/404.html" \
+  || die "$DIST/ar/404.html does not contain lang=\"ar\": the Arabic 404 route is not the Arabic page"
+[ -f "$DIST/.well-known/security.txt" ] \
+  || die "$DIST/.well-known/security.txt is missing: the security.txt file did not publish"
 [ -f "$DIST/_redirects" ]         || die "$DIST/_redirects is missing: old /en/ links would break"
 grep -Eq '^/en/\*[[:space:]]+/:splat[[:space:]]+301' "$DIST/_redirects" \
   || die "$DIST/_redirects has no /en/* rule: old English deep links would break"

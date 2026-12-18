@@ -20,7 +20,12 @@ const releases = changelog.releases;
           <span class="release__tag">v{release.version}</span>
           <time class="release__date" datetime={release.date}>{release.date}</time>
         </h2>
-        <a class="release__link" href={site.release_url} rel="noopener">
+        <a
+          class="release__link"
+          href={`${site.repository}/releases/tag/v${release.version}`}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
           {lang === 'ar' ? (
             <>الإصدار على <bdi dir="ltr">GitHub</bdi></>
           ) : (
