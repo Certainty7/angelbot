@@ -37,6 +37,16 @@ try {
     await page.screenshot({ path: `${out}${name}`, omitBackground: !opaque });
     await page.close();
   }
+  // Maskable icons need a full opaque canvas and the mark inside the 70% safe zone.
+  const mark = readFileSync(`${brand}mark.svg`, 'utf8');
+  for (const size of [192, 512]) {
+    const page = await browser.newPage({ viewport: { width: size, height: size } });
+    await page.setContent(
+      `<style>html,body{margin:0;width:100%;height:100%;background:#120E10}body{display:grid;place-items:center}svg{display:block;width:70%;height:70%}</style>${mark}`,
+    );
+    await page.screenshot({ path: `${out}icon-${size}-maskable.png` });
+    await page.close();
+  }
 } finally {
   await browser.close();
 }

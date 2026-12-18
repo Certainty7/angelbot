@@ -11,6 +11,7 @@ export const sitePages: SitePage[] = [
   { path: '/how-it-works/', lang: 'en', dir: 'ltr', title: /How it works/ },
   { path: '/security/', lang: 'en', dir: 'ltr', title: /Security/ },
   { path: '/privacy/', lang: 'en', dir: 'ltr', title: /Privacy/ },
+  { path: '/terms/', lang: 'en', dir: 'ltr', title: /Terms/ },
   { path: '/faq/', lang: 'en', dir: 'ltr', title: /FAQ/ },
   { path: '/changelog/', lang: 'en', dir: 'ltr', title: /Changelog/ },
   { path: '/ar/', lang: 'ar', dir: 'rtl', title: /أنجل/ },
@@ -20,6 +21,7 @@ export const sitePages: SitePage[] = [
   { path: '/ar/how-it-works/', lang: 'ar', dir: 'rtl', title: /كيف يعمل/ },
   { path: '/ar/security/', lang: 'ar', dir: 'rtl', title: /الأمان/ },
   { path: '/ar/privacy/', lang: 'ar', dir: 'rtl', title: /الخصوصية/ },
+  { path: '/ar/terms/', lang: 'ar', dir: 'rtl', title: /الشروط/ },
   { path: '/ar/faq/', lang: 'ar', dir: 'rtl', title: /الأسئلة/ },
   { path: '/ar/changelog/', lang: 'ar', dir: 'rtl', title: /سجل التغييرات/ },
 ];
@@ -41,6 +43,7 @@ export function trackErrors(page: Page): string[] {
 
 export async function open(page: Page, path: string) {
   const response = await page.goto(path, { waitUntil: 'load' });
+  await page.waitForSelector('html[data-booted="1"]');
   await page.evaluate(() => document.fonts.ready.then(() => true));
   return response;
 }

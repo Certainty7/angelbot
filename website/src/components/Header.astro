@@ -47,7 +47,7 @@ const switchHref = switchTo ?? href(other, slug);
         ))}
       </ul>
       <div class="site-nav__extra">
-        <a class="btn btn--primary" href={invite.invite_url}>{ui.invite[lang]}</a>
+        <a class="btn btn--primary" href={invite.invite_url} target="_blank" rel="noopener noreferrer">{ui.invite[lang]}</a>
       </div>
     </nav>
 
@@ -66,7 +66,7 @@ const switchHref = switchTo ?? href(other, slug);
         <Sun className="icon--sun" aria-hidden="true" />
         <Moon className="icon--moon" aria-hidden="true" />
       </button>
-      <a class="btn btn--primary btn--sm" href={invite.invite_url}>{ui.inviteShort[lang]}</a>
+      <a class="btn btn--primary btn--sm" href={invite.invite_url} target="_blank" rel="noopener noreferrer">{ui.inviteShort[lang]}</a>
     </div>
   </div>
 </header>
