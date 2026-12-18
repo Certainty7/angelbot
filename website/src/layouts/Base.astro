@@ -3,6 +3,8 @@ import '../styles/global.css';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import { site, ui, href, type Lang } from '../i18n/ui';
+import { meta } from '../i18n/home';
+import { pages } from '../i18n/content';
 import facts from '../data/site.json';
 import themeInit from '../scripts/theme-init.inline.js?raw';
 
@@ -16,9 +18,11 @@ interface Props {
   canonicalPath?: string;
   /** Where the language switch goes when this page has no plain-slug counterpart. */
   switchTo?: string;
+  /** Structured data for pages that need it; home and FAQ get their own default. */
+  jsonLd?: Record<string, unknown> | Array<Record<string, unknown>>;
 }
 
-const { lang, title, description, slug, noindex = false, canonicalPath, switchTo } = Astro.props;
+const { lang, title, description, slug, noindex = false, canonicalPath, switchTo, jsonLd } = Astro.props;
 const dir = lang === 'ar' ? 'rtl' : 'ltr';
 const other: Lang = lang === 'ar' ? 'en' : 'ar';
 const path = canonicalPath ?? href(lang, slug);
@@ -47,6 +51,48 @@ const ogAlt =
   lang === 'ar'
     ? 'شعار أنجل: حرف A هندسي تتوسطه نقطة وردية، مع عبارة «بوت ديسكورد عربي يستأذنك قبل أن ينفّذ»'
     : 'The Angel mark, a geometric letter A with a centered rose dot, with the line “The Arabic Discord bot that asks before it acts”';
+
+const plainText = (value: string) =>
+  value
+    .replace(/`([^`]+)`/g, '$1')
+    .replace(/\*\*([^*]+)\*\*/g, '$1')
+    .replace(/__([^_]+)__/g, '$1');
+const faqItems =
+  pages
+    .find((page) => page.slug === 'faq')
+    ?.blocks.flatMap((block) => (block.kind === 'faq' ? block.items : [])) ?? [];
+const structuredData =
+  jsonLd ??
+  (slug === ''
+    ? {
+        '@context': 'https://schema.org',
+        '@type': 'SoftwareApplication',
+        name: site.name[lang],
+        description: meta.description[lang],
+        applicationCategory: 'CommunicationApplication',
+        operatingSystem: 'Discord, Linux, Windows, macOS',
+        license: 'https://opensource.org/licenses/MIT',
+        softwareVersion: facts.version,
+        url: canonical,
+        codeRepository: site.repository,
+        sameAs: site.repository,
+        inLanguage: lang,
+        isAccessibleForFree: true,
+      }
+    : slug === 'faq'
+      ? {
+          '@context': 'https://schema.org',
+          '@type': 'FAQPage',
+          mainEntity: faqItems.map((item) => ({
+            '@type': 'Question',
+            name: plainText(item.q[lang]),
+            acceptedAnswer: {
+              '@type': 'Answer',
+              text: plainText(item.a[lang]),
+            },
+          })),
+        }
+      : null);
 ---
 <!doctype html>
 <html lang={lang} dir={dir} data-theme="dark">
@@ -116,6 +162,10 @@ const ogAlt =
         link (or starts to tap it), Chromium browsers prerender that page. Other browsers ignore the
         block. The CSP allows it by hash, like Astro's inline blocks. */}
     <script is:inline type="speculationrules" set:html={JSON.stringify(SPECULATION_RULES)} />
+
+    {structuredData && (
+      <script type="application/ld+json" set:html={JSON.stringify(structuredData).replace(/</g, '\\u003c')} />
+    )}
   </head>
   <body>
     <a class="skip-link" href="#main">{ui.skip[lang]}</a>
