@@ -32,9 +32,9 @@ Per command the generator records the registered name, the description Discord r
 (`description_discord`) and the Arabic the site publishes (`description_ar`: the editorial
 `data/descriptions_ar.json` entry when there is one, else the decorator literal, which is the only
 source for the 3 context menus), the category, the options (name, type, description, required flag,
-choices), the Discord permission the command carries (`app_commands.default_permissions` plus the
-runtime `has_perm_or_mistress` gate), and whether the handler refuses everyone but the owner (an
-`if not is_mistress(...)` before any work — including one disjunct of an `or`).
+choices), the Discord permission the command carries (`require_perm_or_owner` runtime gate,
+recorded on the command as `extras["required_permission"]`), and whether the handler refuses
+everyone but the owner (an `if not is_mistress(...)` before any work — including one disjunct of an `or`).
 
 ## Counts
 
@@ -55,7 +55,7 @@ captured by importing every cog's `install()` against a stub command tree on the
 that is the object Discord receives, not an interpretation of the source. Any disagreement between
 the AST result and the runtime census fails the test.
 
-After changing a command's name, description, options or default permissions, re-capture it:
+After changing a command's name, description, options or permission gate, re-capture it:
 
 ```bash
 PYTHONPATH=. ANGEL_OWNER_ID=42 python tools/website-data-generator/capture_census.py
@@ -67,9 +67,10 @@ PYTHONPATH=. ANGEL_OWNER_ID=42 python tools/website-data-generator/capture_censu
 with the code path that requires it. The mask is computed from that list, never copied from an old
 invite link, and the generator refuses to run if `administrator` ever appears in it.
 
-`administrator` and `manage_guild` do appear in the source, but only as command gates
-(`app_commands.default_permissions`): Discord checks those against the member who runs the command,
-not against the bot. Requesting them at invite time would grant the bot rights no code path uses.
+`administrator` and `manage_guild` do appear in the source, but only as runtime command gates
+(`require_perm_or_owner`): Discord checks those against the member who runs the command, not
+against the bot, and bypassing `default_permissions` lets the owner run the command without a
+server role. Requesting them at invite time would grant the bot rights no code path uses.
 
 ## Releases, version and licence
 

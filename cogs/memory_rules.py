@@ -11,7 +11,7 @@ from discord.ext import commands
 
 from angel import context_acl, cost
 from angel import rules as rules_mod
-from angel.config import is_mistress, logger
+from angel.config import is_mistress, logger, require_perm_or_owner
 from angel.quota import admit_ai_request, refund_guild_quota
 
 
@@ -303,8 +303,8 @@ class MemoryRules(commands.Cog):
     await interaction.followup.send(text[:1900], allowed_mentions=discord.AllowedMentions.none())
 
 
+  @require_perm_or_owner("administrator")
   @app_commands.command(name="budget", description="استهلاك أنجل من ميزانية النماذج اليوم (للإدارة فقط)")
-  @app_commands.default_permissions(administrator=True)
   @app_commands.guild_only()
   async def budget_cmd(self, interaction: discord.Interaction):
     is_admin = isinstance(interaction.user, discord.Member) and interaction.user.guild_permissions.administrator

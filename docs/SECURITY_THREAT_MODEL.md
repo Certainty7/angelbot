@@ -41,7 +41,7 @@ server-side processing is the build.
 
 | ID | Threat | Control in place | Evidence |
 |---|---|---|---|
-| T-01 | Prompt injection through member messages steers the AI layer into destructive actions | natural-language actions are gated: moderation paths require explicit confirmation and re-check the invoker's permission at execution time, not only at parse time | `angel/nl_router.py`, `angel/guard.py` |
+| T-01 | Prompt injection or model output attempts destructive moderation/admin actions | natural-language actions are gated: moderation paths require explicit confirmation and re-check the invoker's permission at execution time, not only at parse time | `angel/nl_router.py`, `angel/slash_confirm.py`, `angel/guard.py` |
 | T-02 | SSRF from member-supplied media URLs into cloud metadata or loopback | every outbound request goes through `angel/net.py`: strict URL syntax (no userinfo, control chars or non-canonical IPv4), every resolved address must be public, `SafeAsyncResolver` re-checks at connect time, redirects are followed manually with each hop validated, and FFmpeg gets `-protocol_whitelist` | `angel/net.py`, `angel/media.py`, `angel/voice_engine.py` |
 | T-03 | Secret leakage into git | `.env`, `*.db`, `cookies.txt`, `venv/`, `backups/`, `stage/` are gitignored; `scripts/scan_secrets.py` scans tracked files on every push and pull request in CI | `.gitignore`, `scripts/scan_secrets.py` |
 | T-04 | Supply-chain compromise of CI | both third-party actions pinned to commit SHAs, `permissions: contents: read` on both workflows, no deploy token in CI | `.github/workflows/checks.yml`, `website.yml` |

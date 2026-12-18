@@ -164,7 +164,12 @@ def collect(repo: pathlib.Path) -> dict:
             name = literal(kw.get("name")) or node.name.lstrip("_")
             perms: list[str] = []
             for _deco_name, deco in decorators:
-                if call_attr(deco).endswith(".default_permissions") or call_attr(deco) == "has_perm_or_mistress":
+                deco_name = call_attr(deco)
+                if deco_name == "require_perm_or_owner":
+                    perm = literal(deco.args[0]) if deco.args else None
+                    if perm:
+                        perms.append(perm)
+                elif deco_name.endswith(".default_permissions"):
                     perms.extend(k for k, v in kwargs_of(deco).items() if literal(v) is True)
             describe, choices = {}, {}
             for deco_name, deco in decorators:
@@ -210,8 +215,8 @@ def collect(repo: pathlib.Path) -> dict:
                 "module": module,
                 "config_scope": "guild" if kind == "slash" else "message",
                 # Two different concepts used to share one field. `caller_gate` is what the
-                # invoking member must hold (app_commands.default_permissions and the runtime
-                # has_perm_or_mistress gate); `bot_permissions` is the subset of that which the bot
+                # invoking member must hold (the runtime `require_perm_or_owner` gate; the owner
+                # bypasses it); `bot_permissions` is the subset of that which the bot
                 # itself also holds at invite time, i.e. what the row may safely show. `administrator`
                 # can only ever be a caller gate, so it never reaches the second field.
                 "caller_gate": sorted(set(perms)),
@@ -495,12 +500,12 @@ _PLATFORM_HOSTS = (
 
 
 def confirmation_facts(repo: pathlib.Path) -> dict:
-    """The typed-confirmation window and words, read from `angel/confirmations.py`.
+    """The typed-confirmation window and words, read from `angel/slash_confirm.py`.
 
     Parsed with `ast`, not imported: the module needs discord.py, and the site must show what the
     router accepts, not a hand-copied list that drifts.
     """
-    tree = ast.parse((repo / "angel" / "confirmations.py").read_text(encoding="utf-8"))
+    tree = ast.parse((repo / "angel" / "slash_confirm.py").read_text(encoding="utf-8"))
     found: dict = {}
     for node in tree.body:
         if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
@@ -509,7 +514,7 @@ def confirmation_facts(repo: pathlib.Path) -> dict:
                 found[name] = ast.literal_eval(node.value)
     missing = {"CONFIRM_TTL", "CONFIRM_WORDS", "CANCEL_WORDS"} - set(found)
     if missing:
-        raise SystemExit(f"angel/confirmations.py no longer defines {sorted(missing)}")
+        raise SystemExit(f"angel/slash_confirm.py no longer defines {sorted(missing)}")
     return {
         "seconds": int(found["CONFIRM_TTL"]),
         "confirm_words": list(found["CONFIRM_WORDS"]),

@@ -12,7 +12,7 @@ import discord
 from discord import app_commands
 from discord.ext import commands
 
-from angel.config import FFMPEG_EXE, has_perm_or_mistress, is_mistress, logger
+from angel.config import FFMPEG_EXE, is_mistress, logger, require_perm_or_owner
 
 
 class Flagship(commands.Cog):
@@ -21,8 +21,8 @@ class Flagship(commands.Cog):
   def __init__(self, bot) -> None:
     self.bot = bot
 
+  @require_perm_or_owner("manage_guild")
   @app_commands.command(name="knowledge", description="إدارة قاعدة معرفة السيرفر (القوانين، الأسئلة الشائعة، الأدلة)")
-  @app_commands.default_permissions(manage_guild=True)
   @app_commands.describe(
       action="العملية المطلوبة",
       topic="عنوان الموضوع أو السؤال (عند الإضافة)",
@@ -84,8 +84,8 @@ class Flagship(commands.Cog):
       await interaction.response.send_message("✅ تم الحذف." if ok else "⚠️ لم أجد قاعدة بهذا الرقم.", ephemeral=True)
 
 
+  @require_perm_or_owner("manage_guild")
   @app_commands.command(name="guard", description="إدارة نظام الحماية الذكية ومكافحة السبام (Angel Guard)")
-  @app_commands.default_permissions(manage_guild=True)
   @app_commands.guild_only()
   @app_commands.describe(mode="وضع الحماية المطلوب")
   @app_commands.choices(
@@ -95,7 +95,6 @@ class Flagship(commands.Cog):
           app_commands.Choice(name="⏹️ إيقاف (Off)", value="off"),
       ]
   )
-  @has_perm_or_mistress(manage_guild=True)
   async def guard_cmd(self, interaction: discord.Interaction, mode: str):
     await self.bot.db.set_guard_mode(interaction.guild.id, mode)
     self.bot.guard_modes_cache[interaction.guild.id] = mode
@@ -107,8 +106,8 @@ class Flagship(commands.Cog):
     await interaction.response.send_message(f"✅ تم ضبط **Angel Guard** على: {labels.get(mode, mode)}", ephemeral=True)
 
 
+  @require_perm_or_owner("administrator")
   @app_commands.command(name="diagnostics", description="فحص شامل لصحة النظام والاتصال والنماذج")
-  @app_commands.default_permissions(administrator=True)
   async def diagnostics_cmd(self, interaction: discord.Interaction):
     if not is_mistress(interaction.user):
       await interaction.response.send_message("🚫 غير مصرح لك باستخدام هذا الأمر.", ephemeral=True)

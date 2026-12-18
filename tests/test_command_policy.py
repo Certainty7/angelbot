@@ -50,15 +50,13 @@ class PolicyInventoryTest(unittest.TestCase):
                 wrong.append(f"{name}: declared={policy.guild_only} live={command.guild_only}")
         self.assertFalse(wrong, "; ".join(wrong))
 
-    def test_declared_permission_matches_default_permissions(self):
+    def test_declared_permission_matches_command_gate(self):
         wrong = []
         for name, command in self.commands.items():
             policy = authz.POLICIES[name]
-            perms = getattr(command, "default_permissions", None)
-            if policy.permission is None:
-                continue
-            if perms is None or not getattr(perms, policy.permission, False):
-                wrong.append(f"{name}: expected {policy.permission}")
+            gate = (getattr(command, "extras", None) or {}).get("required_permission")
+            if gate != policy.permission:
+                wrong.append(f"{name}: declared={policy.permission} live={gate}")
         self.assertFalse(wrong, "; ".join(wrong))
 
     def test_scopes_are_known_values(self):
@@ -80,7 +78,7 @@ class PolicyInventoryTest(unittest.TestCase):
                 source = inspect.getsource(self.commands[name].callback)
             except (OSError, TypeError):
                 continue
-            if "is_mistress" not in source and "has_perm_or_mistress" not in source:
+            if "is_mistress" not in source:
                 offenders.append(name)
         self.assertFalse(offenders, "declared owner-only but no owner check: " + ", ".join(offenders))
 

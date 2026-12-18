@@ -12,7 +12,7 @@ tested.
 
 ## In scope
 
-- Bypassing owner or permission checks, including through the natural-language router or model
+- Bypassing owner or permission checks, including through the natural-language chat intents or model
   output tags.
 - Reading archive data outside channels a member can access, or exposing direct messages through
   guild search.
@@ -27,11 +27,11 @@ tree disagrees with the policy inventory.
 
 Destructive actions pass through three layers:
 
-1. **Discord permission** (`default_permissions` + `has_perm_or_mistress`).
+1. **Discord permission** (`require_perm_or_owner` runtime gate; `ANGEL_OWNER_ID` bypasses Discord bits, everyone else must hold the declared permission).
 2. **Role hierarchy** (`can_moderate_member`, `can_assign_role`), enforcing caller rank above the
    target rather than relying only on the bot's own role position.
 3. **Typed confirmation** for irreversible actions (`purge`, `ban`, `clear_warnings`, and
-   model-proposed `[EXEC: ...]` actions): `angel/confirmations.py` queues a
+   slash-only actions): `angel/slash_confirm.py` queues a
    60-second entry bound to guild, author, and channel, and re-checks caller permissions and target
    identity when `تأكيد` arrives. Reversible single-target moderation commands (`/timeout`,
    `/untimeout`, `/kick`, `/lock`, `/unlock`, `/slowmode`, `/add_role`, `/remove_role`, `/warn`,

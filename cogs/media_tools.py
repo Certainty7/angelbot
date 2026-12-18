@@ -8,7 +8,7 @@ import discord
 from discord import app_commands
 from discord.ext import commands
 
-from angel.config import is_mistress
+from angel.config import is_mistress, require_perm_or_owner
 from angel.media import chunk_slides, perform_storage_cleanup, process_social_media_url_multi
 from angel.net import get_media_download_semaphore
 from angel.output_filter import filter_outgoing
@@ -71,11 +71,11 @@ class MediaTools(commands.Cog):
       await interaction.followup.send("⚠️ تعذر استخراج الوسائط من هذا الرابط (قد يكون الحساب خاصاً أو الرابط غير مدعوم).", ephemeral=True)
 
 
+  @require_perm_or_owner("manage_guild")
   @app_commands.command(
       name="cleanup",
       description="تنظيف تخزين البوت من الملفات المؤقتة والقمامة وضغط قاعدة البيانات",
   )
-  @app_commands.default_permissions(manage_guild=True)
   async def cleanup_cmd(self, interaction: discord.Interaction):
     # This deletes GLOBAL storage, so a server admin is not allowed to trigger it.
     if not is_mistress(interaction.user):

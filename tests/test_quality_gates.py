@@ -550,7 +550,7 @@ def test_music_search_trigger_and_ranking():
 
 
 def test_social_url_cleanup_tracking_params():
-    import bot as bot_mod
+    from angel import events as bot_mod
 
     clean = bot_mod.clean_social_url
     assert clean("https://www.instagram.com/p/ABC123/?igsh=MWx5cQ%3D%3D&utm_source=ig_web") == (
@@ -564,7 +564,7 @@ def test_social_url_cleanup_tracking_params():
 
 
 def test_caption_hygiene():
-    import bot as bot_mod
+    from angel import events as bot_mod
 
     raw = "#تصوير #فن #اكسبلور\nhttps://instagram.com/p/abc\nطلع الضوء حلو اليوم\n#photooftheday\n@someone"
     out = bot_mod.tidy_caption(raw)
@@ -776,8 +776,11 @@ def test_router_client_injection():
     with open(path, encoding="utf-8") as fh:
         tree = ast.parse(fh.read(), filename=path)
     entry_points = {
-        "resolve_natural_target_member",
-        "execute_ai_inferred_action",
+        "_handle_greeting_fast_path",
+        "_handle_confirmation_reply",
+        "_handle_memory_and_style",
+        "_handle_image_generation",
+        "_handle_channel_summary_and_avatar",
         "try_execute_natural_command",
     }
     found = {}
@@ -938,6 +941,7 @@ def test_owner_id_scan_rejects_hardcoded_id(tmp_path, monkeypatch):
 
 def test_error_correlation_id():
     import bot as bot_mod
+    from angel import events as events_mod
 
     class _Resp:
         def __init__(self):
@@ -955,18 +959,18 @@ def test_error_correlation_id():
 
     inter = _Inter()
     boom = RuntimeError("forced failure /srv/angelbot/secret/path.py line 42")
-    wrapper = bot_mod.app_commands.CommandInvokeError(bot_mod.bot.tree.get_command("help"), boom)
+    wrapper = events_mod.app_commands.CommandInvokeError(bot_mod.bot.tree.get_command("help"), boom)
     captured = []
-    real_error = bot_mod.logger.error
+    real_error = events_mod.logger.error
 
     def spy(msg, *_a, **_kw):
         captured.append(str(msg))
 
-    bot_mod.logger.error = spy
+    events_mod.logger.error = spy
     try:
-        asyncio.run(bot_mod.on_app_command_error(inter, wrapper))
+        asyncio.run(events_mod.on_app_command_error(inter, wrapper))
     finally:
-        bot_mod.logger.error = real_error
+        events_mod.logger.error = real_error
 
     user_msg = (inter.response.sent or [""])[0] or ""
     logs = " ".join(captured)

@@ -93,14 +93,14 @@ flowchart LR
   end
   subgraph decision["Decision"]
     direction TB
-    router["angel/router/<br/>natural-language router"]
+    router["angel/nl_router.py<br/>safe member intents"]
     client["angel/client.py<br/>conversation"]
     brain["angel/brain.py<br/>model chain"]
   end
   subgraph guards["Guards"]
     direction TB
     authz["angel/config.py<br/>permission + hierarchy"]
-    confirm["angel/confirmations.py<br/>60 s confirmation gate"]
+    confirm["angel/slash_confirm.py<br/>60 s confirmation gate"]
     filter["angel/output_filter.py<br/>outgoing filter"]
   end
   subgraph state["State and I/O"]
@@ -121,7 +121,7 @@ flowchart LR
   msg(["Discord message"]) --> archive[("Archive<br/>angel/db/")]
   archive --> route{"Route"}
   route -- "social link" --> media["Fetch media<br/>angel/media_pipeline/"]
-  route -- "addressed to Angel" --> nl{"Command?<br/>angel/router/commands.py"}
+  route -- "addressed to Angel" --> nl{"Safe intent?<br/>angel/nl_router.py"}
   nl -- "reversible" --> run["Execute after<br/>permission check"]
   nl -- "irreversible" --> gate{"Confirmed in<br/>channel within 60 s?"}
   gate -- "yes" --> run

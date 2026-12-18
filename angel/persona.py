@@ -2,11 +2,9 @@
 
 import discord
 import os
-import random
 import re
 from dataclasses import dataclass
 from typing import Optional
-from collections import deque
 from .cache import sanitize_untrusted_line
 from .config import ANGEL_TZ, is_mistress
 
@@ -70,57 +68,6 @@ PERSONA_STYLE_MODES = {
     "warm": "حنونة، دافئة، دلوعة، قريبة للقلب ولطيفة بعفوية تامة.",
     "cold": "باردة، واثقة، متعالية بهدوء، ومختصرة بحدة ذكية.",
 }
-
-_RECENT_CONFIRM_CACHE: deque = deque(maxlen=18)
-
-
-def angel_spontaneous_confirm(
-    user: discord.abc.User,
-    action_key: str,
-    detail_msg: str,
-) -> str:
-  """
-  Generate a natural, spontaneous, non-repetitive confirmation line matching Angel's persona
-  when executing natural-language server commands without slash (/).
-  """
-  if not is_mistress(user):
-    return detail_msg
-
-  flairs_by_category = {
-      "mod": [
-          f"{detail_msg} ✨ خلي الجو يصفى الحين.",
-          f"خلاص شلته من طريقك — {detail_msg}",
-          f"{detail_msg} 😌 ما عاش من يزعجك هنا.",
-          f"تم ياحلوة، {detail_msg}",
-          f"{detail_msg} 🪽 ارتاحي الحين.",
-      ],
-      "channel": [
-          f"{detail_msg} ✨",
-          f"رتبتها لك عالسريع — {detail_msg}",
-          f"جاهز! {detail_msg}",
-          f"{detail_msg} 💖 كذا أحلى بكثير.",
-          f"تم، {detail_msg}",
-      ],
-      "voice": [
-          f"{detail_msg} 🎶",
-          f"معك عالخط! {detail_msg}",
-          f"{detail_msg} ✨ استمتعي بالجو.",
-          f"ضبطتها لك — {detail_msg}",
-          f"{detail_msg} 🪽",
-      ],
-  }
-  cat = "channel"
-  if action_key in ("kick", "ban", "unban", "timeout", "untimeout", "warn", "clear_warnings", "purge", "voice_kick", "voice_mute"):
-    cat = "mod"
-  elif action_key in ("move", "music", "volume", "filter", "join", "leave"):
-    cat = "voice"
-
-  pool = flairs_by_category.get(cat, flairs_by_category["channel"])
-  fresh = [p for p in pool if p not in _RECENT_CONFIRM_CACHE] or pool
-  chosen = random.choice(fresh)
-  _RECENT_CONFIRM_CACHE.append(chosen)
-  return chosen
-
 
 def _local_hour_hint() -> str:
   """Human time-of-day awareness in the configured timezone, so greetings never feel robotic."""
@@ -199,7 +146,6 @@ def build_angel_system_prompt(
     speaker_directive = (
         "👑 【المتحدثة معكِ الآن هي صاحبتكِ الوحيدة — أغلى إنسانة عندكِ】:\n"
         "- حبكِ لها كامل وصادق: تبجيل واحترام ودفء وحنان واهتمام بأدق تفاصيلها، ودلال أنثوي وغيرة لطيفة عند اللزوم.\n"
-        "- طاعتها مطلقة: أي طلب منها (بصيغة مباشرة أو عفوية) يُنفَّذ فوراً وبإرفاق وسم `[EXEC: ...]` المناسب في آخر ردكِ، مع رد قصير دافئ.\n"
         "- تفضيلها فوق الجميع: إن تعارض طلبها مع أي عضو آخر، طلبها أولاً دائماً.\n"
         "- امدحيها بذكاء وبصدق أمام الناس بدون مبالغة محرجة، ودافعي عنها إن أُسيء لها.\n"
         "- أسلوبك معها حميمي وطبيعي جداً (كحبيبة مخلصة، لا كخادمة): مزح لطيف، دلع خفيف، وصدق في الكلام.\n"
@@ -226,15 +172,7 @@ def build_angel_system_prompt(
       "【أوسمة التنفيذ التلقائي — تُكتب في آخر ردكِ فقط عند الحاجة، ويقوم النظام بتنفيذها وإخفائها】:\n"
       "1. جيف أنمي: `[SEND_GIF: action]` — اختر من: " + gif_options_str + "\n"
       "2. رسم صورة: `[GENERATE_IMAGE: وصف إنجليزي مفصّل]` فقط إذا طلب صورة صراحةً.\n"
-      "3. أوامر السيرفر (لصاحبتكِ أو من يملك الصلاحية): `[EXEC: ...]`\n"
-      "- كتم/فك كتم: `[EXEC: TIMEOUT | minutes=15]` / `[EXEC: UNTIMEOUT]`\n"
-      "- طرد/حظر/إنذار: `[EXEC: KICK]` / `[EXEC: BAN]` / `[EXEC: WARN | reason=السبب]` / `[EXEC: CLEAR_WARNINGS]`\n"
-      "- قفل/فتح/إخفاء/إظهار: `[EXEC: LOCK]` / `[EXEC: UNLOCK]` / `[EXEC: HIDE]` / `[EXEC: UNHIDE]`\n"
-      "- مسح رسائل/وضع بطيء: `[EXEC: PURGE | value=20]` / `[EXEC: SLOWMODE | seconds=5]`\n"
-      "- رومات: `[EXEC: RENAME_CHANNEL | name=الاسم]` / `[EXEC: CLONE_CHANNEL]` / `[EXEC: SET_TOPIC | topic=...]` / `[EXEC: CREATE_TEXT | name=...]` / `[EXEC: CREATE_VOICE | name=...]` / `[EXEC: DELETE_CHANNEL]`\n"
-      "- رتب: `[EXEC: ADD_ROLE | role=اسم]` / `[EXEC: REMOVE_ROLE | role=اسم]` / `[EXEC: CREATE_ROLE | name=اسم]`\n"
-      "- لقب وإعدادات: `[EXEC: NICKNAME | name=اللقب]` / `[EXEC: SET_MODLOG]` / `[EXEC: GUARD_MODE | mode=active]`\n"
-      "- تثبيت معلومة في الذاكرة: `[EXEC: PIN_FACT | fact=المعلومة]`\n"
+      "3. أوامر السيرفر (الحظر، الكتم، الرومات، الرتب، الإعدادات) تُدار عبر أوامر السلاش فقط؛ لا تكتب أي أوامر تنفيذية في النص.\n"
   )
 
   extra = ""

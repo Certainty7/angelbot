@@ -59,10 +59,9 @@ def strip_all_control_tags(text: str, allow_secret_name: bool = False) -> str:
 
 def parse_ai_special_tags(
     reply_text: str, user_prompt: str, is_female_tier: bool = False, allow_romantic: bool = True
-) -> Tuple[str, Optional[str], Optional[str], List[str]]:
+) -> Tuple[str, Optional[str], Optional[str]]:
   gif_action: Optional[str] = None
   image_prompt: Optional[str] = None
-  exec_commands: List[str] = []
 
   gif_match = re.search(r"\[SEND_GIF:\s*([a-zA-Z_]+)\s*\]", reply_text, re.IGNORECASE)
   if gif_match:
@@ -72,9 +71,6 @@ def parse_ai_special_tags(
   if img_match:
     if not any(w in user_prompt for w in ("روم", "قناة", "شات", "رتبة", "فويس", "سجل", "لوج", "channel", "role")):
       image_prompt = img_match.group(1).strip()
-
-  for exec_m in re.finditer(r"\[EXEC:\s*([^\]]+)\]", reply_text, re.IGNORECASE):
-    exec_commands.append(exec_m.group(1).strip())
 
   lower_prompt = normalize_arabic_text(user_prompt.lower())
   asks_name = any(k in lower_prompt for k in ("وش اسمي", "ما هو اسمي", "شو اسمي", "من انا", "مين انا", "وش تناديني"))
@@ -133,7 +129,7 @@ def parse_ai_special_tags(
     elif gif_action == "yuri_handhold":
       gif_action = "handhold"
 
-  return clean_text, gif_action, image_prompt, exec_commands
+  return clean_text, gif_action, image_prompt
 
 
 def remove_bottom_watermark_if_needed(img_bytes: bytes) -> bytes:

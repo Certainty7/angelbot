@@ -13,10 +13,10 @@ from angel.config import (
     can_manage_channel,
     can_moderate_member,
     has_effective_perm,
-    has_perm_or_mistress,
+    require_perm_or_owner,
     is_mistress,
 )
-from angel.confirmations import queue_slash_confirmation
+from angel.slash_confirm import queue_slash_confirmation
 from angel.interactions import run_moderation_action
 
 
@@ -26,10 +26,9 @@ class Admin(commands.Cog):
   def __init__(self, bot) -> None:
     self.bot = bot
 
+  @require_perm_or_owner("kick_members")
   @app_commands.command(name="kick", description="طرد عضو من السيرفر")
-  @app_commands.default_permissions(kick_members=True)
   @app_commands.describe(member="العضو", reason="السبب")
-  @has_perm_or_mistress(kick_members=True)
   async def kick_cmd(self, interaction: discord.Interaction, member: discord.Member, reason: str = "بدون سبب"):
     allowed, why = can_moderate_member(interaction.user, member, interaction.guild)
     if not allowed:
@@ -45,10 +44,9 @@ class Admin(commands.Cog):
     )
 
 
+  @require_perm_or_owner("ban_members")
   @app_commands.command(name="ban", description="حظر عضو من السيرفر")
-  @app_commands.default_permissions(ban_members=True)
   @app_commands.describe(member="العضو", reason="السبب", delete_days="حذف رسائله (0-7 أيام)")
-  @has_perm_or_mistress(ban_members=True)
   async def ban_cmd(
       self,
       interaction: discord.Interaction,
@@ -85,10 +83,9 @@ class Admin(commands.Cog):
     await queue_slash_confirmation(interaction, summary=f"حظر {member.mention} — {reason}", run=_run)
 
 
+  @require_perm_or_owner("ban_members")
   @app_commands.command(name="unban", description="فك الحظر عن مستخدم عبر معرفه")
-  @app_commands.default_permissions(ban_members=True)
   @app_commands.describe(user_id="معرف المستخدم ID", reason="السبب")
-  @has_perm_or_mistress(ban_members=True)
   async def unban_cmd(self, interaction: discord.Interaction, user_id: str, reason: str = "عفو"):
     if not user_id.isdigit():
       await interaction.response.send_message("⚠️ أدخل معرفاً رقمياً صحيحاً.", ephemeral=True)
@@ -101,10 +98,9 @@ class Admin(commands.Cog):
     )
 
 
+  @require_perm_or_owner("moderate_members")
   @app_commands.command(name="timeout", description="كتم عضو مؤقتاً")
-  @app_commands.default_permissions(moderate_members=True)
   @app_commands.describe(member="العضو", minutes="الدقائق", reason="السبب")
-  @has_perm_or_mistress(moderate_members=True)
   async def timeout_cmd(
       self,
       interaction: discord.Interaction,
@@ -124,10 +120,9 @@ class Admin(commands.Cog):
     )
 
 
+  @require_perm_or_owner("moderate_members")
   @app_commands.command(name="untimeout", description="إلغاء الكتم عن عضو")
-  @app_commands.default_permissions(moderate_members=True)
   @app_commands.describe(member="العضو")
-  @has_perm_or_mistress(moderate_members=True)
   async def untimeout_cmd(self, interaction: discord.Interaction, member: discord.Member):
     allowed, why = can_moderate_member(interaction.user, member, interaction.guild)
     if not allowed:
@@ -141,10 +136,9 @@ class Admin(commands.Cog):
     )
 
 
+  @require_perm_or_owner("manage_messages")
   @app_commands.command(name="purge", description="مسح عدد من الرسائل في القناة")
-  @app_commands.default_permissions(manage_messages=True)
   @app_commands.describe(amount="العدد (1-100)", member="تحديد عضو (اختياري)")
-  @has_perm_or_mistress(manage_messages=True)
   async def purge_cmd(
       self,
       interaction: discord.Interaction,
@@ -165,10 +159,9 @@ class Admin(commands.Cog):
     await queue_slash_confirmation(interaction, summary=f"مسح {amount} رسالة{target}", run=_run)
 
 
+  @require_perm_or_owner("moderate_members")
   @app_commands.command(name="warn", description="توجيه إنذار لعضو")
-  @app_commands.default_permissions(moderate_members=True)
   @app_commands.describe(member="العضو", reason="السبب")
-  @has_perm_or_mistress(moderate_members=True)
   async def warn_cmd(self, interaction: discord.Interaction, member: discord.Member, reason: str):
     allowed, why = can_moderate_member(interaction.user, member, interaction.guild)
     if not allowed:
@@ -182,10 +175,9 @@ class Admin(commands.Cog):
     )
 
 
+  @require_perm_or_owner("moderate_members")
   @app_commands.command(name="warnings", description="عرض إنذارات عضو")
-  @app_commands.default_permissions(moderate_members=True)
   @app_commands.describe(member="العضو")
-  @has_perm_or_mistress(moderate_members=True)
   async def warnings_cmd(self, interaction: discord.Interaction, member: discord.Member):
     records = await self.bot.db.get_warnings(interaction.guild.id, member.id)
     if not records:
@@ -210,10 +202,9 @@ class Admin(commands.Cog):
     await interaction.response.send_message(embed=embed, ephemeral=True)
 
 
+  @require_perm_or_owner("moderate_members")
   @app_commands.command(name="clear_warnings", description="مسح إنذارات عضو")
-  @app_commands.default_permissions(moderate_members=True)
   @app_commands.describe(member="العضو")
-  @has_perm_or_mistress(moderate_members=True)
   async def clear_warnings_cmd(self, interaction: discord.Interaction, member: discord.Member):
     allowed, why = can_moderate_member(interaction.user, member, interaction.guild)
     if not allowed:
@@ -239,10 +230,9 @@ class Admin(commands.Cog):
     await queue_slash_confirmation(interaction, summary=f"مسح إنذارات {member.mention}", run=_run)
 
 
+  @require_perm_or_owner("manage_channels")
   @app_commands.command(name="lock", description="قفل القناة")
-  @app_commands.default_permissions(manage_channels=True)
   @app_commands.describe(channel="القناة", reason="السبب")
-  @has_perm_or_mistress(manage_channels=True)
   async def lock_cmd(
       self,
       interaction: discord.Interaction,
@@ -263,10 +253,9 @@ class Admin(commands.Cog):
     )
 
 
+  @require_perm_or_owner("manage_channels")
   @app_commands.command(name="unlock", description="فتح القناة")
-  @app_commands.default_permissions(manage_channels=True)
   @app_commands.describe(channel="القناة")
-  @has_perm_or_mistress(manage_channels=True)
   async def unlock_cmd(self, interaction: discord.Interaction, channel: Optional[discord.TextChannel] = None):
     target = channel or interaction.channel
     ok_ch, deny_ch = can_manage_channel(interaction.user, target, interaction.guild)
@@ -282,10 +271,9 @@ class Admin(commands.Cog):
     )
 
 
+  @require_perm_or_owner("manage_channels")
   @app_commands.command(name="slowmode", description="ضبط الوضع البطيء للقناة")
-  @app_commands.default_permissions(manage_channels=True)
   @app_commands.describe(seconds="الثواني (0 للإلغاء)")
-  @has_perm_or_mistress(manage_channels=True)
   async def slowmode_cmd(self, interaction: discord.Interaction, seconds: app_commands.Range[int, 0, 21600]):
     ok_ch, deny_ch = can_manage_channel(interaction.user, interaction.channel, interaction.guild)
     if not ok_ch:
@@ -298,10 +286,9 @@ class Admin(commands.Cog):
     )
 
 
+  @require_perm_or_owner("manage_roles")
   @app_commands.command(name="add_role", description="منح رتبة لعضو")
-  @app_commands.default_permissions(manage_roles=True)
   @app_commands.describe(member="العضو", role="الرتبة")
-  @has_perm_or_mistress(manage_roles=True)
   async def add_role_cmd(self, interaction: discord.Interaction, member: discord.Member, role: discord.Role):
     ok_r, deny_r = can_assign_role(interaction.user, role, interaction.guild)
     if not ok_r:
@@ -319,10 +306,9 @@ class Admin(commands.Cog):
     )
 
 
+  @require_perm_or_owner("manage_roles")
   @app_commands.command(name="remove_role", description="سحب رتبة من عضو")
-  @app_commands.default_permissions(manage_roles=True)
   @app_commands.describe(member="العضو", role="الرتبة")
-  @has_perm_or_mistress(manage_roles=True)
   async def remove_role_cmd(self, interaction: discord.Interaction, member: discord.Member, role: discord.Role):
     ok_r, deny_r = can_assign_role(interaction.user, role, interaction.guild)
     if not ok_r:
@@ -340,10 +326,9 @@ class Admin(commands.Cog):
     )
 
 
+  @require_perm_or_owner("manage_guild")
   @app_commands.command(name="announce", description="نشر إعلان منسق في قناة")
-  @app_commands.default_permissions(manage_guild=True)
   @app_commands.describe(channel="القناة", title="العنوان", message="النص", ping_everyone="منشن للجميع؟")
-  @has_perm_or_mistress(manage_guild=True)
   async def announce_cmd(
       self,
       interaction: discord.Interaction,
@@ -398,10 +383,9 @@ class Admin(commands.Cog):
     await interaction.response.send_message(f"✅ تم نشر الإعلان في {channel.mention}.", ephemeral=True)
 
 
+  @require_perm_or_owner("administrator")
   @app_commands.command(name="set_modlog", description="تحديد قناة سجل الإشراف")
-  @app_commands.default_permissions(administrator=True)
   @app_commands.describe(channel="القناة")
-  @has_perm_or_mistress(administrator=True)
   async def set_modlog_cmd(self, interaction: discord.Interaction, channel: Optional[discord.TextChannel] = None):
     await self.bot.db.set_modlog_channel(interaction.guild.id, channel.id if channel else None)
     self.bot.modlog_cache[interaction.guild.id] = channel.id if channel else None
@@ -411,8 +395,8 @@ class Admin(commands.Cog):
     )
 
 
+  @require_perm_or_owner("administrator")
   @app_commands.command(name="sync", description="مزامنة وتحديث الأوامر")
-  @app_commands.default_permissions(administrator=True)
   async def sync_cmd(self, interaction: discord.Interaction):
     if not is_mistress(interaction.user):
       await interaction.response.send_message("🚫 غير مصرح لك.", ephemeral=True)

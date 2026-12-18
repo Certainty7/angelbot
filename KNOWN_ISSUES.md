@@ -42,5 +42,5 @@ wrong behaviour with a workaround; **Low** = cosmetic or tooling.
 - **Severity:** Low
 - **Component:** `angel/brain.py`, `angel/output_filter.py`
 - **Details:** The outgoing filter strips `@everyone`, secret-shaped tokens, control tags, and
-  unconfirmed moderation claims. Models cannot mutate Discord state without passing `angel/authz.py`
-  and `angel/confirmations.py`.
+  unconfirmed moderation claims. Models cannot mutate Discord state; moderation/admin operations are slash-only with `angel/authz.py`
+  and `angel/slash_confirm.py`.

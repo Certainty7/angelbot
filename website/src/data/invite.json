@@ -93,8 +93,8 @@
   ],
   "notes": [
     "Every permission below is required by a code path that runs as the bot itself.",
-    "administrator appears in the source only as a gate on who may use a command (app_commands.default_permissions), never as something the bot needs; it is deliberately absent here.",
-    "manage_guild and other member-facing gates in the same decorators do not require a bot permission: Discord checks them against the invoking member.",
+    "administrator appears in the source only as a gate on who may use a command (require_perm_or_owner), never as something the bot needs; it is deliberately absent here.",
+    "manage_guild and other member-facing gates in the same helper do not require a bot permission: Discord checks them against the invoking member, with ANGEL_OWNER_ID bypassing them.",
     "No permission is added for a feature that is switched off; music ships behind MUSIC_ENABLED and is included because the implementation is live."
   ]
 }

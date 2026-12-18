@@ -7,7 +7,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import discord
 
 from angel.brain import AIServiceError
-from angel.router import commands
+from angel import nl_router
 from cogs.ai_chat import AiChat
 from cogs.memory_rules import MemoryRules
 
@@ -110,12 +110,12 @@ class NaturalLanguageSummaryRefundTest(unittest.TestCase):
         guild = MagicMock(id=1)
         author = MagicMock(id=7)
 
-        with patch.object(commands, "can_read_history", return_value=True), \
-             patch.object(commands, "safe_reply_proxy", AsyncMock()) as reply, \
-             patch.object(commands, "analyze_channel_history_deep",
+        with patch.object(nl_router, "can_read_history", return_value=True), \
+             patch.object(nl_router, "safe_reply", AsyncMock()) as reply, \
+             patch.object(nl_router, "analyze_channel_history_deep",
                           AsyncMock(side_effect=AIServiceError("down"))):
-            handled = asyncio.run(commands._handle_channel_summary_and_system(
-                bot, message, author, guild, False, None, "لخصي الشات", "لخصي الشات"
+            handled = asyncio.run(nl_router._handle_channel_summary_and_avatar(
+                bot, message, author, guild, False, "لخصي الشات", "لخصي الشات"
             ))
 
         self.assertTrue(handled)
