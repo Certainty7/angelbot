@@ -83,10 +83,14 @@ class SchemaMixin:
 
   async def close(self):
     async with self._lock:
-      if self._conn is not None:
+      conn = self._conn
+      if conn is not None:
         try:
-          await self._conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
-          await self._conn.close()
+          await conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+        except Exception as exc:
+          logger.warning("database checkpoint failed: %s: %s", type(exc).__name__, exc)
+        try:
+          await conn.close()
         except Exception as exc:
           logger.warning("database close failed: %s: %s", type(exc).__name__, exc)
         self._conn = None
@@ -407,7 +411,22 @@ class SchemaMixin:
           ),
       )
 
+    opted_out = set()
+    async with db.execute(
+        "SELECT key FROM state WHERE key LIKE 'opt_out:%' AND value = '1'"
+    ) as cur:
+      for (key,) in await cur.fetchall():
+        try:
+          opted_out.add(int(str(key).split(":", 1)[1]))
+        except (TypeError, ValueError):
+          continue
+    for row in await self._rows(db, "user_preferences"):
+      if int(row.get("opt_out") or 0) == 1:
+        opted_out.add(row.get("user_id", 0))
+
     for row in await self._rows(db, "user_summaries"):
+      if row.get("user_id", 0) in opted_out:
+        continue
       await insert_memory(
           kind="summary", channel_id=row.get("channel_id", 0) or 0,
           user_id=row.get("user_id", 0), value=row.get("summary") or "",
@@ -417,6 +436,18 @@ class SchemaMixin:
     for row in await self._rows(db, "user_preferences"):
       uid = row.get("user_id", 0)
       updated = row.get("updated_at")
+      opt_out = int(row.get("opt_out") or 0)
+      if opt_out == 1 or uid in opted_out:
+        await insert_memory(
+            kind="preference", user_id=uid, key="opt_out",
+            value="1", source="legacy", updated_at=updated,
+        )
+        await db.execute(
+            "INSERT INTO state (key, value, updated_at) VALUES (?, '1', CURRENT_TIMESTAMP) "
+            "ON CONFLICT(key) DO UPDATE SET value = '1', updated_at = CURRENT_TIMESTAMP",
+            (f"opt_out:{uid}",),
+        )
+        continue
       await insert_memory(
           kind="preference", user_id=uid, key="pinned_facts",
           value=row.get("pinned_facts") or "", source="legacy", updated_at=updated,
@@ -425,19 +456,26 @@ class SchemaMixin:
           kind="preference", user_id=uid, key="style_mode",
           value=row.get("style_mode") or "realistic", source="legacy", updated_at=updated,
       )
-      opt_out = int(row.get("opt_out") or 0)
       await insert_memory(
           kind="preference", user_id=uid, key="opt_out",
-          value=str(opt_out), source="legacy", updated_at=updated,
+          value="0", source="legacy", updated_at=updated,
       )
-      if opt_out == 1:
-        await db.execute(
-            "INSERT INTO state (key, value, updated_at) VALUES (?, '1', CURRENT_TIMESTAMP) "
-            "ON CONFLICT(key) DO UPDATE SET value = '1', updated_at = CURRENT_TIMESTAMP",
-            (f"opt_out:{uid}",),
-        )
+    for uid in opted_out:
+      await db.execute(
+          "INSERT OR IGNORE INTO user_memory "
+          "(kind, guild_id, channel_id, user_id, key, value, source) "
+          "VALUES ('preference', 0, 0, ?, 'opt_out', '1', 'legacy')",
+          (uid,),
+      )
+      await db.execute(
+          "INSERT INTO state (key, value, updated_at) VALUES (?, '1', CURRENT_TIMESTAMP) "
+          "ON CONFLICT(key) DO UPDATE SET value = '1', updated_at = CURRENT_TIMESTAMP",
+          (f"opt_out:{uid}",),
+      )
 
     for row in await self._rows(db, "user_profile"):
+      if row.get("user_id", 0) in opted_out:
+        continue
       await insert_memory(
           kind="profile", user_id=row.get("user_id", 0),
           key=row.get("fact_key") or "", value=row.get("fact_value") or "",
@@ -446,6 +484,8 @@ class SchemaMixin:
       )
 
     for row in await self._rows(db, "user_dossier"):
+      if row.get("user_id", 0) in opted_out:
+        continue
       await insert_memory(
           kind="dossier", user_id=row.get("user_id", 0), value=row.get("summary") or "",
           source="legacy", meta=json.dumps(row, ensure_ascii=False, default=str),
@@ -453,6 +493,8 @@ class SchemaMixin:
       )
 
     for row in await self._rows(db, "user_index"):
+      if row.get("user_id", 0) in opted_out:
+        continue
       meta = {
           "display_name": row.get("display_name") or "",
           "first_seen": row.get("first_seen"),
@@ -535,7 +577,7 @@ class SchemaMixin:
       cur = await db.execute(
           f"""
           DELETE FROM messages
-          WHERE id NOT IN (
+          WHERE channel_id != 0 AND id NOT IN (
               SELECT id FROM (
                   SELECT id, ROW_NUMBER() OVER (PARTITION BY channel_id, user_id ORDER BY id DESC) AS rn
                   FROM messages
@@ -570,7 +612,7 @@ class SchemaMixin:
       for sql in (
           f"""
           DELETE FROM messages
-          WHERE id NOT IN (
+          WHERE channel_id != 0 AND id NOT IN (
               SELECT id FROM (
                   SELECT id, ROW_NUMBER() OVER (PARTITION BY channel_id, user_id ORDER BY id DESC) AS rn
                   FROM messages

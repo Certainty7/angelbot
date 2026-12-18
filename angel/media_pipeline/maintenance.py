@@ -94,8 +94,8 @@ async def perform_storage_cleanup(deep: bool = True) -> Dict[str, Any]:
                     keep_paths=active_audio_paths, min_age_sec=0.0 if deep else 600.0)
     for entry in os.listdir(tmp_root):
       if entry.startswith(("angelbot_social_", "angelbot_transcode_")):
-        _clean_dir_tree(os.path.join(tmp_root, entry), min_age_sec=60.0)
-    _clean_dir_tree(os.path.join(tmp_root, "angelbot_social"), min_age_sec=30.0)
+        _clean_dir_tree(os.path.join(tmp_root, entry), min_age_sec=3600.0)
+    _clean_dir_tree(os.path.join(tmp_root, "angelbot_social"), min_age_sec=3600.0)
     _clean_dir_tree(
         os.path.join(tmp_root, "angelbot_ytdlp_cache"),
         min_age_sec=60.0 if deep else 3600.0,
@@ -134,9 +134,6 @@ async def perform_storage_cleanup(deep: bool = True) -> Dict[str, Any]:
         fresh[k] = v
     b.social_url_cooldowns = fresh
     b.spam_tracker.clear()
-    unlocked = [uid for uid, lk in b.user_locks.items() if not lk.locked()]
-    for uid in unlocked:
-      b.user_locks.pop(uid, None)
 
   await loop.run_in_executor(None, _safe_gc_collect)
   if sys.platform.startswith("linux"):

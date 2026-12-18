@@ -10,12 +10,11 @@ angelbot/
 ├── Makefile                # unified check, lint, compile, secrets, website-data, and test targets
 ├── GLOSSARY.md             # ubiquitous domain vocabulary across code and documentation
 ├── angel/
-│   ├── db/                 # modular SQLite layer (helpers, schema, archive, memory, community)
+│   ├── db/                 # modular SQLite layer (__init__, helpers, schema, archive, memory, guild, playlists)
 │   ├── config.py           # environment, ffmpeg resolution, .env, constants, permissions, bot registry
 │   ├── net.py              # shared aiohttp session, SSRF-safe resolver, bounded stream reader
 │   ├── client.py           # AngelDiscordBot: caches, conversation pipeline, background tasks
-│   ├── router/             # modular natural-language router (guards, targets, exec_actions, commands)
-│   ├── nl_router.py        # facade re-exporting router symbols & 3 explicit-bot entry points
+│   ├── nl_router.py        # safe member-level natural-language intents (single module, no subpackage)
 │   ├── persona.py          # persona, style modes, prompt builder, filters
 │   ├── quota.py            # Gemini quota/latency tracker
 │   ├── cost.py             # USD spend breaker + local-day accounting
@@ -75,7 +74,7 @@ Dependencies flow one way (`bot.py` -> `cogs/` and `angel/`), never the reverse:
 - `BASE_DIR` resolves to the repository root and drives `DB_PATH`, cookies, and staging paths.
 - Romantic GIF gating (`config.ROMANTIC_GIF_ACTIONS` + mistress-only checks) guards model tags
   and `fetch_anime_gif_data`.
-- GIF sourcing chains `nekos.best -> purrbot -> otakugifs` with `config.GIF_USER_AGENT` and
-  `gif_pool`, filtering romantic actions against `config.YURI_ANIME_WHITELIST` for the mistress.
+- GIF sourcing chains `nekos.best -> purrbot -> otakugifs` with HTTP fetches in `angel/brain.py`
+  and `config.GIF_USER_AGENT`, filtering romantic actions against `config.YURI_ANIME_WHITELIST` for the mistress.
 - Music uses `/play`, `/skip`, `/queue`, `/playlist` over public APIs with `MUSIC_ENABLED=0` kill
   switch.

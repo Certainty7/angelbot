@@ -16,6 +16,22 @@ from .helpers import _fts_query, _fuzzy_best, _like_escape
 _last_touch: Dict[tuple, float] = BoundedDict(10000)
 TOUCH_COOLDOWN_SECONDS = 30.0
 
+# Legacy v1.1.3 tables still present after the non-destructive migration. `/data delete`
+# removes the member's rows from these in place; it never drops the tables.
+LEGACY_USER_TABLES = (
+    "user_summaries",
+    "user_preferences",
+    "user_profile",
+    "user_dossier",
+    "user_index",
+    "harem_members",
+    "user_xp",
+    "afk_users",
+    "afk_users_scoped",
+    "ambient_log",
+    "dm_logs",
+)
+
 
 async def touch(guild_id: int, user_id: int, display_name: str, text: str = "") -> None:
   """Update the member index when the client is installed, throttled per member."""
@@ -112,6 +128,9 @@ class MemoryMixin:
   async def get_user_prefs(self, user_id: int) -> Dict[str, Any]:
     async with self._connect() as db:
       prefs = {"user_id": user_id, "pinned_facts": "", "style_mode": "realistic", "opt_out": 0}
+      if await self._is_opted_out(db, user_id):
+        prefs["opt_out"] = 1
+        return prefs
       async with db.execute(
           "SELECT key, value FROM user_memory WHERE kind = 'preference' AND user_id = ?",
           (user_id,),
@@ -121,8 +140,6 @@ class MemoryMixin:
             prefs[row["key"]] = row["value"] or ""
           elif row["key"] == "opt_out" and str(row["value"]) == "1":
             prefs["opt_out"] = 1
-      if await self._is_opted_out(db, user_id):
-        prefs["opt_out"] = 1
       return prefs
 
   async def pin_user_fact(self, user_id: int, fact: str):
@@ -244,6 +261,8 @@ class MemoryMixin:
 
   async def get_context_data(self, channel_id: int, user_id: int) -> Tuple[Optional[str], List[Dict[str, str]]]:
     async with self._connect() as db:
+      if await self._is_opted_out(db, user_id):
+        return None, []
       db.row_factory = aiosqlite.Row
       async with db.execute(
           "SELECT value FROM user_memory WHERE kind = 'summary' AND guild_id = 0 "
@@ -367,6 +386,33 @@ class MemoryMixin:
           "ON CONFLICT(key) DO UPDATE SET value = '1', updated_at = CURRENT_TIMESTAMP",
           (f"opt_out:{user_id}",),
       )
+      legacy_deleted = 0
+      try:
+        async with db.execute(
+            "SELECT name FROM sqlite_master WHERE type = 'table'"
+        ) as cur:
+          existing = {row[0] for row in await cur.fetchall()}
+        for table in LEGACY_USER_TABLES:
+          if table not in existing:
+            continue
+          async with db.execute(f"PRAGMA table_info({table})") as cur:
+            columns = {row[1] for row in await cur.fetchall()}
+          column = "sender_id" if "sender_id" in columns else (
+              "user_id" if "user_id" in columns else None
+          )
+          if not column:
+            continue
+          try:
+            legacy_cur = await db.execute(
+                f"DELETE FROM {table} WHERE {column} = ?", (user_id,)
+            )
+            legacy_deleted += int(legacy_cur.rowcount or 0)
+          except Exception as exc:
+            logger.warning("legacy delete from %s failed: %s: %s", table, type(exc).__name__, exc)
+            failed.append(table)
+      except Exception as exc:
+        logger.warning("legacy table scan failed: %s: %s", type(exc).__name__, exc)
+      counts["legacy"] = legacy_deleted
       await db.commit()
     if failed:
       # The caller surfaces this instead of a clean receipt.
@@ -401,6 +447,8 @@ class MemoryMixin:
 
   async def get_profile_facts(self, user_id: int, limit: int = 40) -> List[Dict[str, Any]]:
     async with self._connect() as db:
+      if await self._is_opted_out(db, user_id):
+        return []
       db.row_factory = aiosqlite.Row
       async with db.execute(
           "SELECT key AS fact_key, value AS fact_value, confidence, updated_at "
@@ -412,6 +460,8 @@ class MemoryMixin:
 
   async def get_user_dossier(self, user_id: int):
     async with self._connect() as db:
+      if await self._is_opted_out(db, user_id):
+        return None
       db.row_factory = aiosqlite.Row
       async with db.execute(
           "SELECT value, meta FROM user_memory WHERE kind = 'dossier' AND user_id = ? LIMIT 1",

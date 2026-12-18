@@ -59,7 +59,10 @@ def _build_args(target: str, *, json_flag: str = "-j", extra: Optional[List[str]
   if extra:
     args += list(extra)
   cookie_file = _find_youtube_cookies_file()
-  if cookie_file and is_valid_http_url_syntax(target) and _is_safe_cookie_target(target):
+  if cookie_file and (
+      target.startswith("ytsearch")
+      or (is_valid_http_url_syntax(target) and _is_safe_cookie_target(target))
+  ):
     args += ["--cookies", cookie_file]
   args += ["--", target]
   return args

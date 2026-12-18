@@ -8,7 +8,7 @@ import unittest
 import weakref
 from unittest.mock import MagicMock, patch
 
-from angel.cache import BoundedDict
+from angel.cache import BoundedDict, WeakLockMap
 from angel.media_pipeline import common, maintenance
 
 
@@ -21,7 +21,8 @@ class MaintenanceCacheTest(unittest.TestCase):
         bot.social_url_cooldowns["stale"] = time.monotonic() - 120.0
         bot.spam_tracker = BoundedDict(10)
         bot.spam_tracker[1] = 1
-        bot.user_locks = {5: asyncio.Lock()}
+        bot.user_locks = WeakLockMap()
+        held_lock = bot.user_locks[5]
 
         with tempfile.TemporaryDirectory(prefix="angel_maint_") as tmp, \
              patch.object(maintenance.tempfile, "gettempdir", return_value=tmp), \
@@ -31,7 +32,7 @@ class MaintenanceCacheTest(unittest.TestCase):
         self.assertIn("fresh", bot.social_url_cooldowns)
         self.assertNotIn("stale", bot.social_url_cooldowns)
         self.assertEqual(len(bot.spam_tracker), 0)
-        self.assertEqual(len(bot.user_locks), 0)
+        self.assertIs(bot.user_locks[5], held_lock, "maintenance must not pop live locks")
 
 
 class FfmpegSemaphoreTest(unittest.TestCase):

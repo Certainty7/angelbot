@@ -366,7 +366,7 @@ class AngelDiscordBot(commands.Bot):
   async def before_lag_monitor(self):
     await self.wait_until_ready()
 
-  async def sync_all_commands_cleanly(self, clear_guild_dups: bool = False):
+  async def sync_all_commands_cleanly(self, clear_guild_dups: bool = False) -> bool:
     try:
       for guild in self.guilds:
         self.guard_modes_cache[guild.id] = await self.db.get_guard_mode(guild.id)
@@ -377,8 +377,10 @@ class AngelDiscordBot(commands.Bot):
       await self.tree.sync()
       _safe_gc_collect()
       logger.info("Commands synced cleanly.")
+      return True
     except Exception as sync_err:
       logger.warning(f"Sync notice: {sync_err}")
+      return False
 
   async def on_ready(self):
     if not self._InitialSyncDone:

@@ -194,6 +194,9 @@ class TestAudioCookieScoping(unittest.TestCase):
             "https://www.youtube.com/live/abc1234",
             "https://youtu.be/abc",
             "https://music.youtube.com/watch?v=abc",
+            "ytsearch:song",
+            "ytsearch1:song",
+            "ytsearch5:song",
         ):
             with self.subTest(url=safe_url):
                 self.assertIn("--cookies", self._args_for(safe_url))
@@ -205,7 +208,8 @@ class TestAudioCookieScoping(unittest.TestCase):
             "https://www.youtube.com//watch?v=abc",
             "https://youtu.be/a/b",
             "https://soundcloud.com/x/y",
-            "ytsearch1:song",
+            "scsearch1:song",
+            "scsearch:song",
         ):
             with self.subTest(url=unsafe_target):
                 self.assertNotIn("--cookies", self._args_for(unsafe_target))
