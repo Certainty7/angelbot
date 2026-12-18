@@ -22,7 +22,8 @@ UMask=0077
 ExecStartPre=/opt/angelbot/venv/bin/python /opt/angelbot/bot.py --checkpoint-db
 
 ExecStart=/opt/angelbot/venv/bin/python /opt/angelbot/bot.py
-# on-failure, not always: a clean SIGTERM during a deploy must not look like a crash.
+# on-failure, not always: a clean SIGINT/SIGTERM during a deploy must not look like a crash;
+# bot.py handles both signals cleanly.
 Restart=on-failure
 RestartSec=5
 KillSignal=SIGINT

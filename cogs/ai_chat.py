@@ -17,7 +17,7 @@ from angel.config import is_mistress, logger
 from angel.images import download_media_as_base64
 from angel.quota import admit_ai_request, refund_guild_quota
 from angel.summarize import analyze_channel_history_deep
-from angel.text import plan_reply_delivery
+from angel.text import ltr, plan_reply_delivery
 from angel.ui import ArtStudioView
 
 
@@ -148,7 +148,7 @@ class AiChat(commands.Cog):
       )
       translation = await self.bot.ai.custom_prompt(interaction.user, prompt)
       embed = discord.Embed(
-          title=f"الترجمة ({target_language[:80]})"[:256],
+          title=f"الترجمة ({ltr(target_language[:80])})"[:256],
           description=translation[:4000],
           color=0x2B2D31,
       )
@@ -246,7 +246,7 @@ class AiChat(commands.Cog):
         return
       perms = interaction.channel.permissions_for(interaction.user)
       if not (perms.read_messages and perms.read_message_history):
-        await interaction.response.send_message("لا تملك صلاحية قراءة سجل هذه القناة (`Read Message History`).", ephemeral=True)
+        await interaction.response.send_message(f"لا تملك صلاحية قراءة سجل هذه القناة ({ltr('`Read Message History`')}).", ephemeral=True)
         return
       # A 500-message summary is a real model call; keep a member from making it a loop.
       limit = min(limit, 200)

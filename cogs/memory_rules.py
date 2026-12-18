@@ -13,6 +13,7 @@ from angel import context_acl, cost
 from angel import rules as rules_mod
 from angel.config import is_mistress, logger, require_perm_or_owner
 from angel.quota import admit_ai_request, refund_guild_quota
+from angel.text import ltr
 
 
 class MemoryRules(commands.Cog):
@@ -77,19 +78,19 @@ class MemoryRules(commands.Cog):
       await interaction.response.send_message(embed=embed, ephemeral=True)
     elif action == "pin":
       if not text:
-        await interaction.response.send_message("اكتب المعلومة أو التفضيل المراد تثبيته في `text`.", ephemeral=True)
+        await interaction.response.send_message(f"اكتب المعلومة أو التفضيل المراد تثبيته في {ltr('`text`')}.", ephemeral=True)
         return
       await self.bot.db.pin_user_fact(uid, text[:1024])
       await interaction.response.send_message(f"تم تثبيت المعلومة في ذاكرتك: **{text[:1024]}**", ephemeral=True)
     elif action == "forget":
       if not text:
-        await interaction.response.send_message("اكتب الكلمة أو المعلومة المراد حذفها في `text`.", ephemeral=True)
+        await interaction.response.send_message(f"اكتب الكلمة أو المعلومة المراد حذفها في {ltr('`text`')}.", ephemeral=True)
         return
       if not confirm:
         # This scrubs the archive too, so it is irreversible and needs an explicit second step.
         await interaction.response.send_message(
             f"سيُحذف كل ذكر لـ **({text[:60]})** من محادثاتك وأرشيف السيرفر وملاحظاتك، "
-            "ولا يمكن التراجع. أعد الأمر مع `confirm` على «نعم» للتأكيد.",
+            f"ولا يمكن التراجع. أعد الأمر مع {ltr('`confirm`')} على «نعم» للتأكيد.",
             ephemeral=True,
         )
         return
@@ -157,8 +158,8 @@ class MemoryRules(commands.Cog):
       pinned_count = len([line for line in (prefs.get("pinned_facts") or "").splitlines() if line.strip()])
       embed.add_field(name="رسائل مؤرشفة", value=f"`{counts.get('server_messages', 0)}`", inline=True)
       embed.add_field(name="رسائل محادثة البوت", value=f"`{counts.get('messages', 0)}`", inline=True)
+      embed.add_field(name="ذاكرة المستخدم", value=f"`{counts.get('user_memory', 0)}`", inline=True)
       embed.add_field(name="ملاحظات محفوظة", value=f"`{pinned_count}`", inline=True)
-      embed.add_field(name="ملاحظات محيطة", value=f"`{counts.get('ambient_log', 0)}`", inline=True)
       embed.add_field(name="الحفظ التلقائي", value="موقوف" if prefs.get("opt_out") else "مفعّل", inline=True)
       failed_tables = counts.get("_failed_tables") or []
       if failed_tables:
@@ -174,14 +175,14 @@ class MemoryRules(commands.Cog):
           value=(prefs.get("pinned_facts") or "*لا شيء*")[:1000],
           inline=False,
       )
-      embed.set_footer(text="للحذف الكامل: /data action: حذف بياناتي confirm: نعم")
+      embed.set_footer(text=f"للحذف الكامل استخدم {ltr('`/data`')} واختر «حذف بياناتي» مع {ltr('`confirm`')} على «نعم».")
       await interaction.response.send_message(embed=embed, ephemeral=True)
       return
 
     if not confirm:
       await interaction.response.send_message(
           "هذا يحذف رسائلك المؤرشفة وملاحظاتك ورسائلك الخاصة المسجلة، ولا يمكن التراجع عنه. "
-          "أعد الأمر مع `confirm` على «نعم» إذا كنت متأكداً.",
+          f"أعد الأمر مع {ltr('`confirm`')} على «نعم» إذا كنت متأكداً.",
           ephemeral=True,
       )
       return
@@ -220,18 +221,21 @@ class MemoryRules(commands.Cog):
     self.bot.user_locks.pop(uid, None)
 
     failed = counts.get("_failed_tables") or []
-    notes_deleted = counts.get("pinned_facts", 0) + counts.get("user_profile", 0)
+    notes_deleted = counts.get("pinned_facts", 0)
+    legacy_deleted = counts.get("legacy", 0)
     receipt = (
         "حُذفت بياناتك: "
         f"`{counts.get('server_messages', 0)}` رسالة مؤرشفة، "
         f"`{counts.get('messages', 0)}` رسالة محادثة، "
-        f"`{notes_deleted}` ملاحظة، "
-        f"`{counts.get('dm_logs', 0)}` رسالة خاصة. "
-        "أُوقف الحفظ التلقائي عنك، ولن يُخزَّن جديد."
+        f"`{counts.get('user_memory', 0)}` عنصر ذاكرة، "
+        f"`{notes_deleted}` ملاحظة مثبتة."
     )
+    if legacy_deleted > 0:
+      receipt += f" وحُذف {legacy_deleted} سجل قديم أيضاً."
+    receipt += " أُوقف الحفظ التلقائي عنك، ولن يُخزَّن جديد."
     if failed:
       receipt += (
-          "\nتعذّر حذف بعض الجداول الآن: " + ", ".join(failed) +
+          "\nتعذّر حذف بعض الجداول الآن: " + ltr(", ".join(failed)) +
           ". تواصل مع المالك قبل اعتبار الحذف مكتملاً."
       )
     await interaction.followup.send(receipt, ephemeral=True)
@@ -266,7 +270,7 @@ class MemoryRules(commands.Cog):
           if not has_corpus:
             await interaction.followup.send(
                 "لا يوجد فهرس للقوانين بعد. اضبط قناة القوانين في السيرفر ثم أعد المحاولة، "
-                "أو شغّل `/rules refresh: نعم` من قناة القوانين (للإدارة فقط).",
+                f"أو شغّل {ltr('`/rules`')} مع {ltr('`refresh`')} على «نعم» من قناة القوانين (للإدارة فقط).",
                 ephemeral=True,
             )
             return
@@ -276,7 +280,7 @@ class MemoryRules(commands.Cog):
           )
         elif not has_corpus:
           await interaction.followup.send(
-              "فهرس القوانين غير جاهز بعد. اطلب من الإدارة تشغيل `/rules refresh: نعم`.",
+              f"فهرس القوانين غير جاهز بعد. اطلب من الإدارة تشغيل {ltr('`/rules`')} مع {ltr('`refresh`')} على «نعم».",
               ephemeral=True,
           )
           return
@@ -317,14 +321,14 @@ class MemoryRules(commands.Cog):
       day = cost.local_day()
       spent = await self.bot.db.day_cost(day)
       stats = self.bot.sender.stats() if self.bot.sender else {}
-      embed.add_field(name="المصروف (عام)", value=f"${spent:.4f}", inline=True)
-      embed.add_field(name="حد التوقف (95%)", value=f"${cost.stop_at():.4f}", inline=True)
+      embed.add_field(name="المصروف (عام)", value=ltr(f"${spent:.4f}"), inline=True)
+      embed.add_field(name="حد التوقف (95%)", value=ltr(f"${cost.stop_at():.4f}"), inline=True)
       embed.add_field(name="وضع الاستماع", value="نعم" if self.bot.listening else "لا", inline=True)
       if stats:
         embed.add_field(name="الطابور", value=f"مرسل: {stats.get('sent', 0)} • معاد: {stats.get('retried', 0)} • معلّق: {stats.get('pending', 0)}", inline=False)
     else:
       used, limit = await self.bot.db.get_guild_ai_usage(interaction.guild.id)
-      embed.add_field(name="حصتك اليومية", value=f"`{used}` / `{limit}`", inline=True)
+      embed.add_field(name="حصتك اليومية", value=f"{ltr(f'`{used}`')} / {ltr(f'`{limit}`')}", inline=True)
       embed.add_field(name="المتبقي", value=f"`{max(0, limit - used)}`", inline=True)
     embed.set_footer(text="التوقيت المحلي")
     await interaction.followup.send(embed=embed, ephemeral=True)

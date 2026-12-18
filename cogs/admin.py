@@ -18,6 +18,7 @@ from angel.config import (
 )
 from angel.slash_confirm import queue_slash_confirmation
 from angel.interactions import run_moderation_action
+from angel.text import ltr
 
 
 class Admin(commands.Cog):
@@ -116,7 +117,7 @@ class Admin(commands.Cog):
         interaction,
         lambda: member.timeout(timedelta(minutes=minutes), reason=reason),
         content=f"تم كتم {member.mention} لمدة **{minutes} دقيقة**.",
-        modlog=lambda: self.bot.send_modlog(interaction.guild, "كتم عضو", f"**العضو:** {member.mention} (`{minutes}m`)\n**السبب:** {reason}"),
+        modlog=lambda: self.bot.send_modlog(interaction.guild, "كتم عضو", f"**العضو:** {member.mention} ({ltr(f'{minutes}m')})\n**السبب:** {reason}"),
     )
 
 
@@ -345,7 +346,7 @@ class Admin(commands.Cog):
     )
     if not has_effective_perm(channel, interaction.user, view_channel=True, send_messages=True):
       await interaction.response.send_message(
-          "لا تملك صلاحية عرض هذه القناة والإرسال فيها (`View Channel` + `Send Messages`).",
+          f"لا تملك صلاحية عرض هذه القناة والإرسال فيها ({ltr('`View Channel`')} + {ltr('`Send Messages`')}).",
           ephemeral=True,
       )
       return
@@ -356,7 +357,7 @@ class Admin(commands.Cog):
       perms = channel.permissions_for(interaction.user)
       if not perms.mention_everyone:
         await interaction.response.send_message(
-            "لا تملك صلاحية منشن الجميع (`Mention Everyone`) في هذه القناة.", ephemeral=True
+            f"لا تملك صلاحية منشن الجميع ({ltr('`Mention Everyone`')}) في هذه القناة.", ephemeral=True
         )
         return
     # The announcement is sent by the bot, not the caller: it must actually be able to
@@ -371,7 +372,7 @@ class Admin(commands.Cog):
         return
     if ping_everyone and not bot_perms.mention_everyone:
         await interaction.response.send_message(
-            "أحتاج صلاحية `Mention Everyone` في تلك القناة لمنشن الجميع.", ephemeral=True
+            f"أحتاج صلاحية {ltr('`Mention Everyone`')} في تلك القناة لمنشن الجميع.", ephemeral=True
         )
         return
     mentions_cfg = discord.AllowedMentions(everyone=True) if ping_everyone else discord.AllowedMentions.none()
@@ -402,7 +403,13 @@ class Admin(commands.Cog):
       await interaction.response.send_message("غير مصرح لك.", ephemeral=True)
       return
     await interaction.response.defer(ephemeral=True)
-    await self.bot.sync_all_commands_cleanly()
+    synced = await self.bot.sync_all_commands_cleanly()
+    if synced is False:
+      await interaction.followup.send(
+          f"تعذّرت مزامنة الأوامر مع {ltr('Discord')}. لم يتغيّر شيء، حاول مرة أخرى بعد قليل.",
+          ephemeral=True,
+      )
+      return
     await interaction.followup.send("تمت مزامنة الأوامر.", ephemeral=True)
 
 

@@ -12,6 +12,7 @@ from angel.config import is_mistress, require_perm_or_owner
 from angel.media import chunk_slides, perform_storage_cleanup, process_social_media_url_multi
 from angel.net import get_media_download_semaphore
 from angel.output_filter import filter_outgoing
+from angel.text import ltr
 
 # One `/fix` per member every few seconds: a loop of distinct links otherwise keeps several
 # yt-dlp subprocesses and large downloads in flight within the process memory cap.
@@ -35,7 +36,7 @@ class MediaTools(commands.Cog):
   async def fix_cmd(self, interaction: discord.Interaction, url: str):
     if interaction.guild and not self.bot.social_fixer_cache.get(interaction.guild.id, True):
       await interaction.response.send_message(
-          "مصلّح الروابط معطّل في هذا السيرفر. فعّله من `/setup`.", ephemeral=True)
+          f"مصلّح الروابط معطّل في هذا السيرفر. فعّله من {ltr('`/setup`')}.", ephemeral=True)
       return
     now = time.monotonic()
     last_fix = _FIX_LAST_AT.get(interaction.user.id)
@@ -95,7 +96,7 @@ class MediaTools(commands.Cog):
         timestamp=datetime.now(timezone.utc),
     )
     embed.add_field(name="الملفات المحذوفة", value=freed_str, inline=True)
-    embed.add_field(name="قاعدة البيانات (SQLite)", value=f"`{stats['db_size_kb']} KB` (حُذف `{stats['pruned_rows']}` سجل قديم)", inline=True)
+    embed.add_field(name=f"قاعدة البيانات ({ltr('SQLite')})", value=f"`{stats['db_size_kb']} KB` (حُذف `{stats['pruned_rows']}` سجل قديم)", inline=True)
     embed.add_field(name="المساحة الحرة في السيرفر", value=f"`{stats['disk_free_gb']} GB` / `{stats['disk_total_gb']} GB`", inline=True)
     if stats["ram_mb"] > 0:
       embed.add_field(name="استهلاك الذاكرة الحالي", value=f"`{stats['ram_mb']} MB`", inline=True)

@@ -100,15 +100,35 @@ async def admit_ai_request(
     ``guild_quota_charged`` back to :func:`refund_guild_quota` when the provider or delivery
     fails, and only then. Owners/mistresses are exempt from the guild cap.
     """
+    quota = getattr(bot, "quota", None)
+    exempt = is_mistress(user) if exempt_from_guild_quota is None else bool(exempt_from_guild_quota)
+    q_counts = getattr(quota, "user_daily_counts", None)
+    q_last = getattr(quota, "user_last_call", None)
+    prev_count = q_counts.get(user.id, 0) if isinstance(q_counts, dict) and user is not None else 0
+    prev_last = q_last.get(user.id) if isinstance(q_last, dict) and user is not None else None
+
+    def _restore_member_call():
+      if dry_run or user is None:
+        return
+      if isinstance(q_counts, dict):
+        if prev_count:
+          q_counts[user.id] = prev_count
+        else:
+          q_counts.pop(user.id, None)
+      if isinstance(q_last, dict):
+        if prev_last is None:
+          q_last.pop(user.id, None)
+        else:
+          q_last[user.id] = prev_last
+
     if check_user and user is not None:
         kwargs = {}
         if dry_run:
-            kwargs["dry_run"] = True
-        allowed, deny_reason = bot.quota.check_user_allowed(user, **kwargs)
+          kwargs["dry_run"] = True
+        allowed, deny_reason = quota.check_user_allowed(user, **kwargs)
         if not allowed:
-            return False, deny_reason, False
+          return False, deny_reason, False
 
-    exempt = is_mistress(user) if exempt_from_guild_quota is None else bool(exempt_from_guild_quota)
     if not consume_guild or guild is None or exempt:
         return True, None, False
 
@@ -122,8 +142,10 @@ async def admit_ai_request(
             return True, None, False
         allowed_g, used_g = await result
     except Exception:
+        _restore_member_call()
         return False, "تعذّر التحقق من حصة السيرفر الآن.", False
     if not allowed_g:
+        _restore_member_call()
         refusal = (
             f"وصل السيرفر إلى حد استهلاك الذكاء الاصطناعي اليومي (`{used_g}`)."
             if used_g else "تعذّر التحقق من حصة السيرفر الآن."

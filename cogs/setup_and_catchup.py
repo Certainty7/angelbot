@@ -14,6 +14,7 @@ from angel.cache import sanitize_untrusted_line
 from angel.config import is_mistress, logger
 from angel.output_filter import redact_secrets
 from angel.quota import admit_ai_request, refund_guild_quota
+from angel.text import ltr
 
 
 def build_safe_catchup_payload(lines) -> str:
@@ -88,7 +89,8 @@ class SetupWizardView(discord.ui.View):
         not isinstance(interaction.user, discord.Member)
         or not interaction.user.guild_permissions.manage_guild
     ):
-      await interaction.response.send_message("تحتاج صلاحية Manage Server لحفظ الإعدادات.", ephemeral=True)
+      await interaction.response.send_message(
+          f"تحتاج صلاحية {ltr('`Manage Server`')} لحفظ الإعدادات.", ephemeral=True)
       return False
     return True
 
@@ -102,7 +104,7 @@ class SetupWizardView(discord.ui.View):
   async def save_btn(self, interaction: discord.Interaction, _button: discord.ui.Button) -> None:
     await self.save_callback(self.guild_id, self.selected_dialect, self.selected_guard, self.social_fixer)
     await interaction.response.send_message(
-        f"تم حفظ الإعدادات (اللهجة: `{self.selected_dialect}`، الحماية: `{self.selected_guard}`).",
+        f"تم حفظ الإعدادات (اللهجة: {ltr(f'`{self.selected_dialect}`')}، الحماية: {ltr(f'`{self.selected_guard}`')}).",
         ephemeral=True,
         allowed_mentions=discord.AllowedMentions.none(),
     )
@@ -154,7 +156,7 @@ class SetupAndCatchup(commands.Cog):
         social_fixer=bool(existing.get("social_fixer_enabled", 1)),
     )
     embed = discord.Embed(
-        title="معالج إعداد AngelBot",
+        title=f"معالج إعداد {ltr('AngelBot')}",
         description="اختر الإعدادات ثم اضغط **حفظ الإعدادات**.",
         color=discord.Color.blurple(),
     )
@@ -203,7 +205,9 @@ class SetupAndCatchup(commands.Cog):
 
     lines = []
     total_chars = 0
-    for msg in reversed(raw_msgs):
+    # History arrives newest-first: fill the cap from the newest messages so they always
+    # survive, then reverse into chronological order for the model.
+    for msg in raw_msgs:
       if msg.author.id in opted_out:
         continue
       entry = f"- {msg.author.display_name}: {' '.join(msg.content.split())[:300]}"
@@ -211,6 +215,7 @@ class SetupAndCatchup(commands.Cog):
         break
       lines.append(entry)
       total_chars += len(entry)
+    lines.reverse()
 
     if not lines:
       await interaction.followup.send(
@@ -224,7 +229,6 @@ class SetupAndCatchup(commands.Cog):
         self.bot,
         interaction.user,
         guild=interaction.guild,
-        check_user=False,
         exempt_from_guild_quota=is_mistress(interaction.user),
     )
     if not allowed:

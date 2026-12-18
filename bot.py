@@ -9,7 +9,7 @@ from angel import config as _angel_config
 from angel.brain import AngelBrainService
 from angel.client import AngelDiscordBot
 from angel.config import DB_PATH, DISCORD_TOKEN, GEMINI_API_KEY, TEXT_VISION_MODELS
-from angel.db import BotDatabase
+from angel.db import BotDatabase, cleanup_legacy_tables
 from angel.events import install_events
 from angel.media import perform_storage_cleanup
 from angel.net import close_shared_http_session
@@ -86,6 +86,14 @@ if __name__ == "__main__":
     sys.exit(_run_sqlite_cli_utility("checkpoint"))
   if "--verify-db" in sys.argv:
     sys.exit(_run_sqlite_cli_utility("verify"))
+  if "--cleanup-legacy-tables" in sys.argv:
+    _force_utf8_console()
+    dropped = asyncio.run(cleanup_legacy_tables(DB_PATH))
+    if dropped:
+      print(f"✅ Dropped legacy tables ({len(dropped)}): {', '.join(dropped)}")
+    else:
+      print("ℹ️ No legacy tables to drop.")
+    sys.exit(0)
   if "--cleanup" in sys.argv:
     async def _cli_cleanup():
       try:

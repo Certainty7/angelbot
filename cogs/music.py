@@ -14,12 +14,13 @@ from discord.ext import commands
 
 from angel.audio_source import ResolveError, clean_reason
 from angel.config import is_mistress, logger
+from angel.text import ltr
 from angel.voice_engine import MusicEngine, VoiceBusyError
 
 MUSIC_ENABLED = os.environ.get("MUSIC_ENABLED", "1").strip().lower() not in {"0", "false", "no", "off"}
 MAX_QUEUE = 50
 # The kill switch and "you are not in a voice channel" are different answers.
-DISABLED_REPLY = "ميزة الموسيقى معطّلة مؤقتاً (`MUSIC_ENABLED=0`)."
+DISABLED_REPLY = f"ميزة الموسيقى معطّلة مؤقتاً ({ltr('`MUSIC_ENABLED=0`')})."
 NO_VOICE_REPLY = "ادخل القناة الصوتية أولاً للتشغيل."
 
 
@@ -80,7 +81,7 @@ class Music(commands.Cog):
     state = self.engine.state(guild.id)
     if len(state.tracks) >= MAX_QUEUE:
       await interaction.followup.send(
-          f"قائمة التشغيل ممتلئة (`{MAX_QUEUE}`). استخدم `/skip` أو انتظر.", ephemeral=True
+          f"قائمة التشغيل ممتلئة ({ltr(f'`{MAX_QUEUE}`')}). استخدم {ltr('`/skip`')} أو انتظر.", ephemeral=True
       )
       return
 
@@ -93,12 +94,12 @@ class Music(commands.Cog):
       )
       return
     except ResolveError as exc:
-      await interaction.followup.send(f"تعذر إيجاد الصوت: `{clean_reason(str(exc))}`", ephemeral=True)
+      await interaction.followup.send(f"تعذر إيجاد الصوت: {ltr(f'`{clean_reason(str(exc))}`')}", ephemeral=True)
       return
     except Exception as exc:  # noqa: BLE001 - voice join failures must be answered, not raised
       logger.warning(f"music-join failed: {type(exc).__name__}: {exc}")
       await interaction.followup.send(
-          f"تعذر الدخول للقناة الصوتية: `{type(exc).__name__}`", ephemeral=True
+          f"تعذر الدخول للقناة الصوتية: {ltr(f'`{type(exc).__name__}`')}", ephemeral=True
       )
       return
     # Set only after admission: a rejected request must not retarget the active
@@ -109,13 +110,13 @@ class Music(commands.Cog):
     if len(state.tracks) > MAX_QUEUE:
       state.remove_at(len(state.tracks) - 1)
       await interaction.followup.send(
-          f"قائمة التشغيل ممتلئة (`{MAX_QUEUE}`). استخدم `/skip` أو انتظر.", ephemeral=True
+          f"قائمة التشغيل ممتلئة ({ltr(f'`{MAX_QUEUE}`')}). استخدم {ltr('`/skip`')} أو انتظر.", ephemeral=True
       )
       return
 
     playing = await self.engine.start(guild)
     if playing is track:
-      msg = f"أشغّل الآن: **{track.title[:180]}** (`{track.duration_text}`) من `{track.source}`"
+      msg = f"أشغّل الآن: **{track.title[:180]}** (المدة: {ltr(track.duration_text)}) من {ltr(f'`{track.source}`')}"
       dave = self.engine.last_dave.get(guild.id) or {}
       if dave.get("ver") and not dave.get("can_encrypt"):
         msg += "\nلم يكتمل التشفير الصوتي بعد — إذا لم تسمع شيئاً، أعد المحاولة بعد ثانية."
@@ -124,7 +125,7 @@ class Music(commands.Cog):
     else:
       position = len(state.tracks)
       await interaction.followup.send(
-          f"تمت الإضافة إلى قائمة التشغيل (#{position}): **{track.title[:180]}** (`{track.duration_text}`)",
+          f"تمت الإضافة إلى قائمة التشغيل (#{position}): **{track.title[:180]}** (المدة: {ltr(track.duration_text)})",
           allowed_mentions=discord.AllowedMentions.none(),
       )
 
@@ -170,21 +171,21 @@ class Music(commands.Cog):
     current = state.current
     embed.add_field(
         name="الآن",
-        value=f"**{current.title}** (`{current.duration_text}`)" if current else "—",
+        value=f"**{current.title}** (المدة: {ltr(current.duration_text)})" if current else "—",
         inline=False,
     )
     upcoming = state.snapshot(10)
     if upcoming:
       lines = [
-          f"`{i}.` **{t.title}** (`{t.duration_text}`) — {t.requester_name}"
+          f"{ltr(f'`{i}.`')} **{t.title}** (المدة: {ltr(t.duration_text)}) — {t.requester_name}"
           for i, t in enumerate(upcoming, 1)
       ]
       embed.add_field(name=f"التالي ({len(state.tracks)})", value="\n".join(lines)[:1000], inline=False)
     else:
       embed.add_field(name="التالي", value="القائمة فارغة.", inline=False)
     embed.set_footer(
-        text=f"loop={'on' if state.loop else 'off'} · volume={int(state.volume * 100)}%"
-        f" · المدة الكلية {_fmt(state.total_duration)}"
+        text=f"التكرار: {'مفعّل' if state.loop else 'موقوف'} · الصوت: {ltr(f'{int(state.volume * 100)}%')}"
+        f" · المدة الكلية: {ltr(_fmt(state.total_duration))}"
     )
     await interaction.followup.send(embed=embed, ephemeral=True)
 
@@ -217,7 +218,7 @@ class Music(commands.Cog):
       by_name: dict[str, List[str]] = {}
       for row in rows:
         by_name.setdefault(row["name"], []).append(row["query"])
-      lines = [f"**{n}** — `{len(q)}` عنصراً" for n, q in sorted(by_name.items())]
+      lines = [f"• قائمة **{n}**: {ltr(f'`{len(q)}`')} عنصراً" for n, q in sorted(by_name.items())]
       await interaction.followup.send(
           embed=discord.Embed(title="القوائم المحفوظة", description="\n".join(lines)[:2000], color=0x2B2D31),
           ephemeral=True,
@@ -230,15 +231,15 @@ class Music(commands.Cog):
 
     if action.value == "save":
       if not query:
-        await interaction.followup.send("أضف `query` (رابط أو بحث) للحفظ.", ephemeral=True)
+        await interaction.followup.send(f"أضف {ltr('`query`')} (رابط أو بحث) للحفظ.", ephemeral=True)
         return
       saved = await self.bot.db.save_playlist_track(guild_id, name.strip(), query.strip(), interaction.user.id)
       if saved is False:
         await interaction.followup.send(
-            f"القائمة **{name.strip()}** وصلت للحد الأقصى (`{MAX_QUEUE}` عنصراً).", ephemeral=True
+            f"القائمة **{name.strip()}** وصلت للحد الأقصى ({ltr(f'`{MAX_QUEUE}`')} عنصراً).", ephemeral=True
         )
         return
-      await interaction.followup.send(f"تم حفظ `{query.strip()[:80]}` في **{name}**.", ephemeral=True)
+      await interaction.followup.send(f"تم حفظ {ltr(f'`{query.strip()[:80]}`')} في **{name}**.", ephemeral=True)
       return
 
     if action.value == "delete":
@@ -268,7 +269,7 @@ class Music(commands.Cog):
     room = MAX_QUEUE - len(state.tracks)
     if room <= 0:
       await interaction.followup.send(
-          f"قائمة التشغيل ممتلئة (`{MAX_QUEUE}`).", ephemeral=True
+          f"قائمة التشغيل ممتلئة ({ltr(f'`{MAX_QUEUE}`')}).", ephemeral=True
       )
       return
     tracks = tracks[:room]
@@ -302,9 +303,9 @@ class Music(commands.Cog):
       except ResolveError:
         failed += 1
     await self.engine.start(interaction.guild)
-    msg = f"تم تشغيل **{name}**: `{added}` عنصراً"
+    msg = f"تم تشغيل **{name}**: {ltr(f'`{added}`')} عنصراً"
     if failed:
-      msg += f" (`{failed}` فشل)"
+      msg += f" ({ltr(f'`{failed}`')} فشل)"
     await interaction.followup.send(msg)
 
 

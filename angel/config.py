@@ -11,6 +11,8 @@ from typing import Any, Dict, List, Optional, Set, Tuple
 
 from dotenv import load_dotenv
 
+from .text import ltr
+
 _bot: Optional[Any] = None
 
 
@@ -433,7 +435,7 @@ def can_moderate_member(
     return False, "لا يمكن تطبيق أي إجراء عقابي على مالك البوت."
   if is_mistress(actor):
     if target.id == guild.owner_id:
-      return False, "لا يمكن لنظام Discord معاقبة مالك السيرفر."
+      return False, f"لا يمكن لنظام {ltr('Discord')} معاقبة مالك السيرفر."
     if guild.me and target.top_role >= guild.me.top_role:
       return False, "رتبة هذا العضو أعلى من رتبة البوت في السيرفر أو تساويها."
     return True, ""
