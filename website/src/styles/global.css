@@ -42,7 +42,7 @@
 
 @theme {
   --font-sans: "Readex Pro", "Readex Fallback", system-ui, sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", "Readex Pro", monospace;
 }
 
 /* ------------------------------------------------------------------ tokens */
@@ -589,6 +589,8 @@
   /* ---------------------------------------------------------------- hero */
   .hero {
     position: relative;
+    background-image: radial-gradient(circle, color-mix(in srgb, var(--fg) 4%, transparent) 1px, transparent 1.2px);
+    background-size: 24px 24px;
     padding-block: clamp(36px, 6vw, 80px) clamp(48px, 7vw, 96px);
   }
   .hero__layout {
@@ -619,6 +621,7 @@
   }
   :lang(ar) .hero__title {
     max-width: 15ch;
+    line-height: 1.37;
   }
   .hero__title .accent {
     position: relative;
@@ -665,6 +668,9 @@
   :lang(ar) .hero__title .accent {
     padding: 0.02em 0.24em 0.08em;
     line-height: 1.38;
+  }
+  :lang(ar) .hero__title .accent::after {
+    display: none;
   }
   .hero__actions {
     display: flex;
@@ -999,13 +1005,13 @@
     .bento {
       grid-template-columns: repeat(6, minmax(0, 1fr));
     }
-    /* Rows of 4+2, 4+2 and 3+3 columns. Each card carries its position as a class: Astro can put
+    /* Rows of 2+4, 4+2 and 3+3 columns. Each card carries its position as a class: Astro can put
        a loader <script> inside the grid before the first island, so :nth-child would count it. */
-    .bento__cell--1,
+    .bento__cell--2,
     .bento__cell--3 {
       grid-column: span 4;
     }
-    .bento__cell--2,
+    .bento__cell--1,
     .bento__cell--4 {
       grid-column: span 2;
     }
@@ -1299,6 +1305,8 @@
     border-radius: 2px;
     border: 2px solid var(--border);
     background: var(--surface);
+    background-image: radial-gradient(circle, color-mix(in srgb, var(--fg) 4%, transparent) 1px, transparent 1.2px);
+    background-size: 24px 24px;
     box-shadow: 6px 6px 0 var(--shadow-color);
     overflow: clip;
   }
@@ -2162,19 +2170,8 @@
   }
   @media (min-width: 720px) {
     .site-footer__grid {
-      grid-template-columns: minmax(0, 1.4fr) repeat(3, minmax(0, 1fr));
+      grid-template-columns: repeat(3, minmax(0, 1fr));
     }
-  }
-  .site-footer__brand {
-    display: grid;
-    gap: 12px;
-    justify-items: start;
-    align-content: start;
-  }
-  .site-footer__brand p {
-    margin: 0;
-    color: var(--fg-muted);
-    max-width: 34ch;
   }
   .site-footer__heading {
     margin: 0 0 12px;
@@ -2382,8 +2379,15 @@ html[data-theme-switching] *::after {
   }
 
   /* Native cross-document view transitions. */
-  .site-header {
-    view-transition-name: site-header;
+  :lang(en) .site-header {
+    view-transition-name: site-header-en;
+  }
+  :lang(ar) .site-header {
+    view-transition-name: site-header-ar;
+  }
+  ::view-transition-old(site-header-en):only-child,
+  ::view-transition-old(site-header-ar):only-child {
+    display: none;
   }
   ::view-transition-old(root) {
     animation: vt-out 170ms var(--ease-snap) both;
@@ -2571,6 +2575,9 @@ html[data-theme-switching] *::after {
     animation-name: none !important;
     animation-duration: 0.001ms !important;
   }
+  .ring-bezel-marker {
+    animation: none;
+  }
 }
 
 /* ------------------------------------------------------------------ unlayered overrides */
@@ -2619,6 +2626,114 @@ hr.divider.shell {
   margin-inline: auto;
   width: calc(100% - 2 * clamp(20px, 4vw, 40px));
   max-width: calc(1200px - 2 * clamp(20px, 4vw, 40px));
+}
+
+/* Arabic monospace resets: Latin monospace faces have no Arabic glyphs and tracking breaks joins. */
+:lang(ar) .demo__tag,
+code:lang(ar),
+.words code:lang(ar) {
+  font-family: "Readex Pro", "Readex Fallback", sans-serif;
+  letter-spacing: 0;
+  text-transform: none;
+  font-style: normal;
+}
+code[dir="ltr"],
+bdi[dir="ltr"] {
+  unicode-bidi: isolate;
+}
+:lang(ar) code[dir="ltr"],
+:lang(ar) bdi[dir="ltr"] {
+  margin-inline: 0.12em;
+}
+
+/* Shared CSS contract for the confirm ring, confirmation stamp and commands search. */
+.ring-bezel-marker {
+  fill: currentColor;
+  transform-box: view-box;
+  transform-origin: 60px 60px;
+  animation: ring-orbit 60s steps(60, end) infinite;
+}
+@keyframes ring-orbit {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+.confirm-ring.is-offscreen .ring-bezel-marker {
+  animation-play-state: paused;
+}
+.confirm-stamp {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  border: 1.5px solid var(--border-muted);
+  border-radius: 2px;
+  background: var(--surface-2);
+  color: var(--fg-muted);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1;
+  opacity: 0;
+  transform: scale(0.9);
+  pointer-events: none;
+  transition: opacity 140ms var(--ease-detent), transform 140ms var(--ease-detent);
+}
+.confirm-stamp.is-visible,
+[data-confirm-state="confirm"] .confirm-stamp,
+[data-confirm-state="cancel"] .confirm-stamp,
+.confirm-stamp[data-confirm-state="confirm"],
+.confirm-stamp[data-confirm-state="cancel"] {
+  opacity: 1;
+  transform: scale(1);
+}
+[data-confirm-state="confirm"] .confirm-stamp,
+.confirm-stamp[data-confirm-state="confirm"] {
+  border-color: var(--ok);
+  color: var(--ok);
+}
+[data-confirm-state="cancel"] .confirm-stamp,
+.confirm-stamp[data-confirm-state="cancel"] {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+.search-kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: 1.5rem;
+  min-block-size: 1.5rem;
+  padding: 0 0.35rem;
+  border: 1.5px solid var(--border-muted);
+  border-radius: 2px;
+  background: var(--surface-2);
+  color: var(--fg-subtle);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1;
+  user-select: none;
+}
+@media (max-width: 639px) {
+  .search-kbd {
+    display: none;
+  }
+}
+.has-value .search-kbd,
+.field__box:focus-within .search-kbd,
+.field:focus-within .search-kbd {
+  display: none;
+}
+.copy-fallback {
+  position: fixed;
+  top: 0;
+  left: 0;
+  opacity: 0;
+  pointer-events: none;
 }
 
 /* ---------------------------------------------------------------- pipeline diagram

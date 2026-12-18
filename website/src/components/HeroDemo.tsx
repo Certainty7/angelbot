@@ -11,10 +11,24 @@ import { MARK } from '../lib/mark';
 type Props = { copy: DemoCopy; dir: 'ltr' | 'rtl' };
 type Outcome = Choice | null;
 
+const BIDI_SPLIT = /(@[A-Za-z0-9_][A-Za-z0-9_.-]*|\/[A-Za-z][A-Za-z0-9_-]*)/g;
+const BIDI_TOKEN = /^(@[A-Za-z0-9_][A-Za-z0-9_.-]*|\/[A-Za-z][A-Za-z0-9_-]*)$/;
+
+/** Latin handles and slash commands stay LTR inside RTL Arabic sentences. */
+function bidi(text: string): ReactNode[] {
+  return text.split(BIDI_SPLIT).map((part, index) =>
+    BIDI_TOKEN.test(part) ? <bdi key={index} dir="ltr">{part}</bdi> : <Fragment key={index}>{part}</Fragment>,
+  );
+}
+
 /** `**bold**` is the only formatting the bot's replies use. */
 function rich(text: string): ReactNode[] {
   return text.split(/(\*\*[^*]+\*\*)/g).map((part, index) =>
-    part.startsWith('**') && part.endsWith('**') ? <strong key={index}>{part.slice(2, -2)}</strong> : <Fragment key={index}>{part}</Fragment>,
+    part.startsWith('**') && part.endsWith('**') ? (
+      <strong key={index}>{bidi(part.slice(2, -2))}</strong>
+    ) : (
+      <Fragment key={index}>{bidi(part)}</Fragment>
+    ),
   );
 }
 
@@ -102,13 +116,15 @@ function Conversation({ copy, scenario, outcome, onChoose, fresh }: {
         {scenario.slash ? (
           <p className="msg__slash">
             {copy.used}
-            <code dir="ltr">
-              /{scenario.slash.name}
-              {scenario.slash.args ? `  ${scenario.slash.args}` : ''}
+            <code>
+              <bdi dir="ltr">
+                /{scenario.slash.name}
+                {scenario.slash.args ? `  ${scenario.slash.args}` : ''}
+              </bdi>
             </code>
           </p>
         ) : (
-          <p className="msg__text">{scenario.said}</p>
+          <p className="msg__text">{rich(scenario.said ?? '')}</p>
         )}
       </MemberLine>
       <BotLine copy={copy} reply={scenario.reply} fresh={fresh} />
@@ -124,7 +140,7 @@ function Conversation({ copy, scenario, outcome, onChoose, fresh }: {
       {outcome && (
         <>
           <MemberLine copy={copy} fresh>
-            <p className="msg__text">{outcome.said}</p>
+            <p className="msg__text">{rich(outcome.said)}</p>
           </MemberLine>
           <BotLine copy={copy} reply={{ kind: 'text', text: outcome.reply }} fresh />
           <div className="demo__choices">
@@ -205,7 +221,7 @@ export default function HeroDemo({ copy, dir }: Props) {
             onClick={() => select(index)}
             onKeyDown={onKey}
           >
-            {item.tab}
+            {item.mono ? <bdi dir="ltr">{item.tab}</bdi> : item.tab}
           </button>
         ))}
       </div>

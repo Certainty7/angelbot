@@ -1,6 +1,6 @@
 ---
 import Mark from './Mark.astro';
-import { nav, ui, href, site, type Lang } from '../i18n/ui';
+import { nav, ui, href, type Lang } from '../i18n/ui';
 import { inline } from '../lib/inline';
 import invite from '../data/invite.json';
 import facts from '../data/site.json';
@@ -20,22 +20,14 @@ const trust = nav.slice(4);
 <footer class="site-footer">
   <div class="shell">
     <div class="site-footer__banner">
-      <p class="site-footer__wordmark">
+      <a class="site-footer__wordmark" href={href(lang)}>
         <Mark size={72} />
         <span>{lang === 'ar' ? 'أنجل' : 'ANGEL'}</span>
-      </p>
-      <p class="site-footer__colophon">{site.tagline[lang]}</p>
+      </a>
+      <p class="site-footer__colophon">{ui.footerTagline[lang]}</p>
     </div>
 
     <div class="site-footer__grid">
-      <div class="site-footer__brand">
-        <a class="brand" href={href(lang)}>
-          <Mark />
-          <span>{site.name[lang]}</span>
-        </a>
-        <p>{ui.footerTagline[lang]}</p>
-      </div>
-
       <nav class="site-footer__col" aria-label={ui.footerProduct[lang]}>
         <h2 class="site-footer__heading">{ui.footerProduct[lang]}</h2>
         <ul role="list">
@@ -52,6 +44,7 @@ const trust = nav.slice(4);
             <li><a href={href(lang, item.slug)}>{item.label[lang]}</a></li>
           ))}
           <li><a href={href(lang, 'privacy')}>{ui.footerPrivacy[lang]}</a></li>
+          <li><a href={href(lang, 'terms')}>{lang === 'ar' ? 'شروط الاستخدام' : 'Terms'}</a></li>
           <li><a href={href(lang, 'changelog')}>{ui.footerChangelog[lang]}</a></li>
         </ul>
       </nav>
@@ -59,10 +52,10 @@ const trust = nav.slice(4);
       <div class="site-footer__col">
         <h2 class="site-footer__heading">{ui.footerRepo[lang]}</h2>
         <ul role="list">
-          <li><a href={facts.repository} rel="noopener"><bdi>Certainty7/angelbot</bdi></a></li>
+          <li><a href={facts.repository} target="_blank" rel="noopener noreferrer"><bdi>Certainty7/angelbot</bdi></a></li>
           <li><a href={href(lang, 'changelog')}><bdi>v{facts.version}</bdi></a></li>
-          <li><a href={facts.license_url} rel="noopener">MIT</a></li>
-          <li><a href={invite.invite_url}>{ui.inviteShort[lang]}</a></li>
+          <li><a href={facts.license_url} target="_blank" rel="noopener noreferrer">MIT</a></li>
+          <li><a href={invite.invite_url} target="_blank" rel="noopener noreferrer">{ui.inviteShort[lang]}</a></li>
           <li><a href={switchHref} lang={other} hreflang={other}>{ui.language[lang]}</a></li>
         </ul>
       </div>
