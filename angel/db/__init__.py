@@ -1,17 +1,15 @@
-"""Modular SQLite database layer (aiosqlite, WAL mode)."""
+"""SQLite database facade for Angel."""
 
 from .archive import ArchiveMixin
-from .community import CommunityMixin
+from .guild import GuildMixin
 from .helpers import _fts_query, _fuzzy_best, _like_escape, _norm_ar
 from .memory import MemoryMixin
-from .schema import SchemaMixin
+from .playlists import PlaylistsMixin
+from .schema import SchemaMixin, cleanup_legacy_tables
 
 
-class BotDatabase(SchemaMixin, ArchiveMixin, MemoryMixin, CommunityMixin):
-  """
-  Persistent single-connection SQLite manager optimized for a small single-core host.
-  Avoids spawning a new OS thread per query and keeps WAL + synchronous=NORMAL + temp_store=MEMORY active permanently.
-  """
+class BotDatabase(SchemaMixin, ArchiveMixin, MemoryMixin, GuildMixin, PlaylistsMixin):
+  """Shared SQLite connection and domain mixins."""
 
 
 __all__ = [
@@ -20,4 +18,5 @@ __all__ = [
     "_like_escape",
     "_norm_ar",
     "_fuzzy_best",
+    "cleanup_legacy_tables",
 ]

@@ -1,7 +1,7 @@
-"""Channel archive FTS5 indexing/search, DM mirror logs, and ambient history."""
+"""Channel archive FTS5 indexing, recall search, and message logging."""
 
 from datetime import datetime, timezone
-from typing import Any, Dict, List, Optional
+from typing import Optional
 
 import aiosqlite
 
@@ -10,7 +10,7 @@ from .helpers import _fts_query, _like_escape
 
 
 class ArchiveMixin:
-  """Server message archive, DM mirror, and ambient reply history."""
+  """Server message archive and FTS5 recall."""
 
   async def ensure_archive_index(self) -> None:
     """FTS5 over the human archive. Built once, then kept in sync by triggers.
@@ -30,6 +30,13 @@ class ArchiveMixin:
           rebuild = bool(row and row[0] == "1")
         except Exception:
           rebuild = False
+      async with db.execute(
+          "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'server_messages_fts'"
+      ) as cur:
+        fts_existed = await cur.fetchone() is not None
+      if not fts_existed:
+        async with db.execute("SELECT COUNT(*) FROM server_messages") as cur:
+          rebuild = rebuild or int((await cur.fetchone())[0]) > 0
       await db.executescript(
           "CREATE VIRTUAL TABLE IF NOT EXISTS server_messages_fts USING fts5("
           " content, display_name, channel_id UNINDEXED, created_at UNINDEXED,"
@@ -55,7 +62,7 @@ class ArchiveMixin:
       )
       await db.commit()
       if rebuild:
-        # The tokenizer migration dropped the old index; repopulate it from the archive.
+        # Repopulate the index from the archive after an interrupted rebuild.
         await db.execute("INSERT INTO server_messages_fts(server_messages_fts) VALUES('rebuild')")
         await db.execute("DELETE FROM state WHERE key = 'fts_rebuild_pending'")
         await db.commit()
@@ -143,13 +150,10 @@ class ArchiveMixin:
             " content TEXT NOT NULL, created_at TEXT NOT NULL, message_id TEXT);"
             "CREATE INDEX IF NOT EXISTS idx_srv_msg_guild ON server_messages (guild_id, created_at);"
             "CREATE INDEX IF NOT EXISTS idx_srv_msg_user ON server_messages (user_id, created_at);"
-      "CREATE INDEX IF NOT EXISTS idx_srv_msg_created ON server_messages (created_at);"
+            "CREATE INDEX IF NOT EXISTS idx_srv_msg_created ON server_messages (created_at);"
             "CREATE UNIQUE INDEX IF NOT EXISTS idx_srv_msg_mid ON server_messages (message_id);"
-            # The insert below carries the opt-out predicate, so the preferences table must
-            # exist even when this tool is the first thing to touch the file.
-            "CREATE TABLE IF NOT EXISTS user_preferences ("
-            " user_id INTEGER PRIMARY KEY, pinned_facts TEXT DEFAULT '',"
-            " style_mode TEXT DEFAULT 'realistic', opt_out INTEGER DEFAULT 0,"
+            "CREATE TABLE IF NOT EXISTS state ("
+            " key TEXT PRIMARY KEY, value TEXT NOT NULL,"
             " updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP);"
         )
         self._server_log_ready = True
@@ -159,49 +163,9 @@ class ArchiveMixin:
           "INSERT OR IGNORE INTO server_messages "
           "(guild_id, channel_id, user_id, display_name, content, created_at, message_id) "
           "SELECT ?, ?, ?, ?, ?, ?, ? WHERE NOT EXISTS ("
-          "SELECT 1 FROM user_preferences WHERE user_id = ? AND opt_out = 1)",
+          "SELECT 1 FROM state WHERE key = 'opt_out:' || ? AND value = '1')",
           (guild_id, channel_id, user_id, display_name[:80], text[:1500],
            datetime.now(timezone.utc).isoformat(timespec="seconds"),
            str(message_id) if message_id else None, user_id),
       )
       await db.commit()
-
-  async def log_dm(self, sender_id: int, sender_name: str, content: str, attachments: str, angel_reply: str):
-    async with self._connect() as db:
-      # A member who deleted their data (`opt_out = 1`) must not be logged again.
-      await db.execute(
-          "INSERT INTO dm_logs (sender_id, sender_name, content, attachments, angel_reply) "
-          "SELECT ?, ?, ?, ?, ? WHERE NOT EXISTS ("
-          "SELECT 1 FROM user_preferences WHERE user_id = ? AND opt_out = 1)",
-          (sender_id, sender_name, content, attachments, angel_reply, sender_id),
-      )
-      await db.commit()
-
-  async def get_recent_dm_logs(self, limit: int = 15) -> List[Dict[str, Any]]:
-    async with self._connect() as db:
-      db.row_factory = aiosqlite.Row
-      async with db.execute("SELECT * FROM dm_logs ORDER BY id DESC LIMIT ?", (limit,)) as cursor:
-        rows = await cursor.fetchall()
-        return [dict(r) for r in rows]
-
-  async def log_ambient(self, guild_id: int, channel_id: int, user_id: int, angel_text: str):
-    async with self._connect() as db:
-      await db.execute(
-          "INSERT INTO ambient_log (guild_id, channel_id, user_id, angel_text) "
-          "SELECT ?, ?, ?, ? WHERE NOT EXISTS ("
-          "SELECT 1 FROM user_preferences WHERE user_id = ? AND opt_out = 1)",
-          (guild_id, channel_id, user_id, (angel_text or "")[:600], user_id),
-      )
-      await db.execute(
-          "DELETE FROM ambient_log WHERE id NOT IN (SELECT id FROM ambient_log ORDER BY id DESC LIMIT 400)"
-      )
-      await db.commit()
-
-  async def get_recent_ambient(self, guild_id: int, channel_id: int, limit: int = 12) -> List[str]:
-    async with self._connect() as db:
-      async with db.execute(
-          "SELECT angel_text FROM ambient_log WHERE guild_id = ? AND channel_id = ? "
-          "ORDER BY id DESC LIMIT ?",
-          (guild_id, channel_id, limit),
-      ) as cur:
-        return [r["angel_text"] for r in [x async for x in cur]]

@@ -109,7 +109,7 @@ def test_forget_erases_every_conversation():
     assert summary in (None, "")
 
 
-def test_migration_v4_discards_legacy_mixed_rows():
+def test_legacy_mixed_rows_are_preserved_not_discarded():
     path = _fresh_path()
     conn = sqlite3.connect(path)
     conn.executescript(
@@ -145,16 +145,24 @@ def test_migration_v4_discards_legacy_mixed_rows():
                     rows = (await cur.fetchone())[0]
                 async with c.execute("SELECT COUNT(*) FROM user_summaries") as cur:
                     summaries = (await cur.fetchone())[0]
+                async with c.execute(
+                    "SELECT value FROM user_memory WHERE kind='summary' AND user_id=42 AND channel_id=0"
+                ) as cur:
+                    migrated = [r[0] for r in await cur.fetchall()]
+            summary, messages = await db.get_context_data(0, 42)
             await db.add_exchange(GUILD_A, 42, "fresh line", "reply")
             _, fresh = await db.get_context_data(GUILD_A, 42)
-            return int(version), int(rows), int(summaries), _contents(fresh)
+            return int(version), int(rows), int(summaries), migrated, summary, messages, _contents(fresh)
         finally:
             await db.close()
 
-    version, rows, summaries, fresh = asyncio.run(_run())
-    assert version >= 4, "the channel migration must bump user_version"
-    assert rows == 0, "rows that cannot be attributed to one channel must be discarded"
-    assert summaries == 0
+    version, rows, summaries, migrated, summary, messages, fresh = asyncio.run(_run())
+    assert version >= 8, "the v2 migration must bump user_version"
+    assert rows == 1, "legacy chat rows must be preserved"
+    assert summaries == 1, "legacy summary table must stay intact for rollback"
+    assert migrated == ["legacy summary"]
+    assert summary == "legacy summary"
+    assert "legacy line" in _contents(messages)
     assert "fresh line" in fresh
 
 
