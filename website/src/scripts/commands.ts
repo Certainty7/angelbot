@@ -20,6 +20,7 @@ export function initCommands(): void {
   if (!root) return;
 
   const search = root.querySelector<HTMLInputElement>('[data-command-search]');
+  const searchBox = search?.closest<HTMLElement>('.field__box');
   const chips = [...root.querySelectorAll<HTMLButtonElement>('[data-cat]')];
   const rows = [...root.querySelectorAll<HTMLElement>('[data-command]')];
   const ownerGroup = root.querySelector<HTMLDetailsElement>('[data-owner-group]');
@@ -62,16 +63,28 @@ export function initCommands(): void {
     }
   };
 
+  const syncSearch = (): void => {
+    if (search && searchBox) searchBox.classList.toggle('has-value', search.value.length > 0);
+  };
   search?.addEventListener('input', () => {
+    syncSearch();
     terms = normalize(search.value).split(' ').filter(Boolean);
     apply();
   });
   search?.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && search.value) {
       search.value = '';
+      syncSearch();
       terms = [];
       apply();
     }
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (!search || event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (document.activeElement instanceof Element && document.activeElement.closest('input, textarea, select, [contenteditable]')) return;
+    event.preventDefault();
+    search.focus();
   });
 
   for (const chip of chips) {
@@ -99,7 +112,7 @@ export function initCommands(): void {
     } catch {
       const area = document.createElement('textarea');
       area.value = value;
-      area.className = 'visually-hidden';
+      area.className = 'copy-fallback';
       area.setAttribute('readonly', '');
       document.body.appendChild(area);
       area.select();
@@ -131,4 +144,5 @@ export function initCommands(): void {
   });
 
   apply();
+  syncSearch();
 }

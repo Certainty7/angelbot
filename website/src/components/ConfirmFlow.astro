@@ -30,7 +30,7 @@ const ticks = Array.from({ length: 60 }, (_, i) => {
 ---
 <section class="section" aria-labelledby="flow-title">
   <div class="shell flow" data-vault-root>
-    <div class="flow__ring" data-vault="idle" data-active-step="0" aria-hidden="true">
+    <div class="flow__ring confirm-ring" data-vault="idle" data-active-step="0" aria-hidden="true">
       <svg viewBox="0 0 120 120">
         {ticks.map((tick) => (
           <line
@@ -44,10 +44,12 @@ const ticks = Array.from({ length: 60 }, (_, i) => {
         <circle class="ring-track" cx="60" cy="60" r="46" />
         <circle class="ring-arc" cx="60" cy="60" r="46" pathLength="1" transform="rotate(-90 60 60)" />
         <circle class="ring-pulse" cx="60" cy="60" r="46" />
+        <rect class="ring-bezel-marker" x="58.75" y="2" width="2.5" height="7.5" rx="0.5" />
       </svg>
       <div class="flow__count">
         <strong dir="ltr">{seconds}</strong>
         <span>{flow.seconds[lang]}</span>
+        <b class="confirm-stamp" data-confirm-state="idle">✓</b>
       </div>
     </div>
     <div>
