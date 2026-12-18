@@ -45,7 +45,7 @@ docker compose logs -f angelbot
 git clone https://github.com/Certainty7/angelbot.git && cd angelbot
 python3.12 -m venv venv && source venv/bin/activate && pip install -r requirements.txt
 cp .env.example .env      # اضبط القيم الثلاث المطلوبة أدناه
-python tools/selftest.py && python bot.py
+python -m pytest -q && python bot.py
 ```
 
 | المتغير | مطلوب | الوصف |
@@ -99,7 +99,7 @@ flowchart LR
   end
   subgraph guards["Guards"]
     direction TB
-    authz["angel/authz.py<br/>permission + hierarchy"]
+    authz["angel/config.py<br/>permission + hierarchy"]
     confirm["angel/confirmations.py<br/>60 s confirmation gate"]
     filter["angel/output_filter.py<br/>outgoing filter"]
   end
@@ -136,13 +136,13 @@ flowchart LR
 ## الاختبار
 
 ```bash
-python tools/selftest.py
-python tools/security_probe.py
+ruff check .
+python scripts/scan_secrets.py
 python tools/website-data-generator/generate.py --check
 pytest -q
 ```
 
-ينتهي `tools/selftest.py` بعبارة `49/49 checks passed`؛ شغّل المجموعة كاملة قبل فتح طلب دمج.
+تشمل `pytest -q` بوابات الجودة الفعلية وفحوصات الأمان؛ شغّل المجموعة كاملة قبل فتح طلب دمج.
 
 ## الترخيص
 

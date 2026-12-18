@@ -11,26 +11,23 @@ make check
 Or run the individual steps directly:
 
 ```bash
-ruff check bot.py angel cogs tools tests
+ruff check .
 python -m compileall -q bot.py angel cogs tools tests
 python scripts/scan_secrets.py
-python tools/selftest.py
-python tools/security_probe.py
 python tools/website-data-generator/generate.py --check
 pytest -q
 ```
 
-Confirm `tools/selftest.py` ends with `N/N checks passed`, `ruff check` reports zero errors, `scripts/scan_secrets.py` prints `no secrets found`, and `pytest -q` passes. Include the verification output in your pull request.
+Confirm `ruff check .` reports zero errors, `scripts/scan_secrets.py` prints `no secrets found`, and `pytest -q` passes. The architectural, security-probe and regression checks now live in the pytest suite (`tests/test_quality_gates.py`, `tests/test_security_probes.py`). Include the verification output in your pull request.
 
 ## Style and boundaries
 
 - Keep one topic per pull request.
 - Follow `.editorconfig` (4-space indentation in new modules; preserve surrounding indentation when making targeted fixes in older files) and write concise docstrings.
 - Use shared terminology from [`GLOSSARY.md`](GLOSSARY.md) and record significant architectural choices as ADRs under [`docs/adr/`](docs/adr/).
-- New runtime behavior or invariants should add a check in `tools/selftest.py` / `tools/gate_checks.py`
-  or a regression test under `tests/`.
+- New runtime behavior or invariants should add a regression test under `tests/` (quality gates and security probes live in `tests/test_quality_gates.py` and `tests/test_security_probes.py`).
 - Commands are registered via `install(bot)` from `cogs/`. When adding or renaming a command, update
-  the census counts in `tools/gate_checks.py` and `docs/COMMANDS.md`, and run
+  the census counts in `tests/test_quality_gates.py` and `docs/COMMANDS.md`, and run
   `python3 tools/website-data-generator/generate.py`.
 - Avoid adding new runtime dependencies or external network calls unless needed.
 - Never commit `.env`, `cookies.txt`, SQLite database files, tokens, real Discord IDs, or host

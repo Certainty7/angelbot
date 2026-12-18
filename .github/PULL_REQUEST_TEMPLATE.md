@@ -4,6 +4,6 @@
 ## قائمة التحقق قبل الدمج (Checklist)
 - [ ] نجح `python -m compileall -q bot.py angel cogs tools tests`
 - [ ] نجح `pytest -v`
-- [ ] نجح `python tools/selftest.py` و`python tools/security_probe.py`
+- [ ] نجح `pytest -q` و`ruff check .`
 - [ ] لم يتم تضمين أي مفاتيح أو أسرار أو مسارات خادم شخصية
 - [ ] خطوة التراجع مذكورة أدناه (Rollback)

@@ -20,7 +20,6 @@ Environment=ANGEL_DB_PATH=/opt/angelbot/data/angel.db
 UMask=0077
 
 ExecStartPre=/opt/angelbot/venv/bin/python /opt/angelbot/bot.py --checkpoint-db
-ExecStartPre=/opt/angelbot/venv/bin/python /opt/angelbot/tools/selftest.py
 
 ExecStart=/opt/angelbot/venv/bin/python /opt/angelbot/bot.py
 # on-failure, not always: a clean SIGTERM during a deploy must not look like a crash.

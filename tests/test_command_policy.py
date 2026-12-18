@@ -1,6 +1,6 @@
 """Every registered action must declare an authorization policy.
 
-The inventory in `angel/authz.py` is only useful if it cannot drift: this test fails when a
+The inventory in `tests/authz_policy.py` is only useful if it cannot drift: this test fails when a
 command exists without an entry, when an entry is stale, or when the declared `guild_only` /
 permission disagrees with the live command tree.
 """
@@ -17,7 +17,8 @@ os.environ.setdefault("ANGEL_AUTO_INSTALL", "0")
 os.environ.setdefault("ANGEL_DB_PATH", str(Path(os.environ.get("TEMP", ".")) / "angel-policy.db"))
 sys.path.insert(0, str(REPO))
 
-from angel import authz  # noqa: E402
+sys.path.insert(0, str(REPO / "tests"))
+import authz_policy as authz  # noqa: E402
 
 
 def _lazy_music_commands():

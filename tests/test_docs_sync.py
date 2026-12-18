@@ -13,7 +13,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO))
 
-from angel.database import BotDatabase  # noqa: E402
+from angel.db import BotDatabase  # noqa: E402
 
 FTS_SHADOW = re.compile(r"_(config|data|docsize|idx)$")
 

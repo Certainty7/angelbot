@@ -11,7 +11,19 @@ from typing import Any, Dict, List, Optional, Set, Tuple
 
 from dotenv import load_dotenv
 
-from .registry import get_bot
+_bot: Optional[Any] = None
+
+
+def install(bot) -> None:
+  """Bind the client once; package modules call get_bot() instead of reading globals()."""
+  global _bot
+  _bot = bot
+
+
+def get_bot():
+  """The client, or None before bot.py installs it."""
+  return _bot
+
 
 # Load .env before the first os.getenv: FFMPEG_PATH, ANGEL_TIMEZONE and
 # ANGEL_AUTO_INSTALL used to be read before this call, so a .env-only host
@@ -448,7 +460,6 @@ def can_moderate_member(
   """
   if not guild:
     return False, "⚠️ هذا الإجراء يعمل داخل السيرفر فقط."
-  from angel.registry import get_bot  # local import: config loads before the client exists
   client = get_bot()
   if client and client.user and target.id == client.user.id:
     return False, "⚠️ لا يمكن تطبيق هذا الإجراء على البوت."

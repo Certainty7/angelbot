@@ -45,7 +45,7 @@ docker compose logs -f angelbot
 git clone https://github.com/Certainty7/angelbot.git && cd angelbot
 python3.12 -m venv venv && source venv/bin/activate && pip install -r requirements.txt
 cp .env.example .env      # set the three required values below
-python tools/selftest.py && python bot.py
+python -m pytest -q && python bot.py
 ```
 
 | Variable | Required | Description |
@@ -99,7 +99,7 @@ flowchart LR
   end
   subgraph guards["Guards"]
     direction TB
-    authz["angel/authz.py<br/>permission + hierarchy"]
+    authz["angel/config.py<br/>permission + hierarchy"]
     confirm["angel/confirmations.py<br/>60 s confirmation gate"]
     filter["angel/output_filter.py<br/>outgoing filter"]
   end
@@ -136,13 +136,13 @@ flowchart LR
 ## Tests
 
 ```bash
-python tools/selftest.py
-python tools/security_probe.py
+ruff check .
+python scripts/scan_secrets.py
 python tools/website-data-generator/generate.py --check
 pytest -q
 ```
 
-`tools/selftest.py` exits with `49/49 checks passed`; run the full set before opening a PR.
+`pytest -q` includes the offline quality gates and security probes; run the full set before opening a PR.
 
 ## License
 

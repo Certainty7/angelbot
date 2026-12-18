@@ -33,7 +33,7 @@ from angel.config import (
     logger,
     safe_reply,
 )
-from angel.database import BotDatabase
+from angel.db import BotDatabase
 from angel.images import parse_ai_special_tags
 from angel.media import perform_storage_cleanup
 from angel.net import close_shared_http_session

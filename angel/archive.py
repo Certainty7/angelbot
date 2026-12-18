@@ -13,7 +13,7 @@ from typing import Optional, Set
 
 import discord
 
-from .registry import get_bot
+from .config import get_bot
 
 # only these phrasings cost a lookup; ordinary chat must not touch the archive
 _RECALL = re.compile(

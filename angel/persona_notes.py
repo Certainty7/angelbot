@@ -9,7 +9,7 @@ import json
 import time
 from typing import Optional
 
-from .registry import get_bot
+from .config import get_bot
 
 _TTL = 1800.0
 _CACHE: dict = {}

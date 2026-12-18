@@ -4,7 +4,7 @@ import os
 import tempfile
 import unittest
 
-from angel.database import BotDatabase
+from angel.db import BotDatabase
 
 
 def _fresh():

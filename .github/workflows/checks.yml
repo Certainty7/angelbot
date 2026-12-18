@@ -17,7 +17,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
-      # Fixture owner id: the self-test must never read a real one.
+      # Fixture owner id: tests must never read a real one.
       ANGEL_OWNER_ID: "42"
       PYTHONPATH: "."
     steps:
@@ -45,24 +45,11 @@ jobs:
       - name: Compile
         run: python -m compileall -q bot.py angel cogs tools tests
 
-      - name: Lint changed files (advisory)
-        continue-on-error: true
-        run: |
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
-            files=$(git diff --name-only "origin/${{ github.base_ref }}...HEAD" -- '*.py')
-          else
-            files=$(git diff --name-only HEAD~1 -- '*.py' || true)
-          fi
-          if [ -n "$files" ]; then printf '%s\n' "$files" | xargs -r -d '\n' ruff check; else echo "no changed Python files"; fi
+      - name: Lint
+        run: ruff check .
 
       - name: Pytest
         run: python -m pytest -q
-
-      - name: Deploy gate (offline)
-        run: python tools/selftest.py
-
-      - name: Adversarial security probe
-        run: python tools/security_probe.py
 
   dependency-audit:
     # Weekly gate: a known high/critical CVE must fail the job. It never runs on a PR, so it

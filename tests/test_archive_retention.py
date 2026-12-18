@@ -18,8 +18,7 @@ REPO = Path(__file__).resolve().parent.parent
 if str(REPO) not in sys.path:
     sys.path.insert(0, str(REPO))
 
-from angel.database import BotDatabase  # noqa: E402
-from tools import backfill_history  # noqa: E402
+from angel.db import BotDatabase  # noqa: E402
 
 OLD = (datetime.now(timezone.utc) - timedelta(days=366)).isoformat(timespec="seconds")
 FRESH = (datetime.now(timezone.utc) - timedelta(days=2)).isoformat(timespec="seconds")
@@ -71,12 +70,6 @@ class ArchiveRetentionTest(unittest.TestCase):
                 await db.close()
 
         self.assertIn("idx_srv_msg_created", asyncio.run(_run()))
-
-    def test_the_backfill_refuses_a_row_outside_the_window(self):
-        db = sqlite3.connect(":memory:")
-        backfill_history.ensure_schema(db)
-        self.assertEqual(backfill_history.insert_message(db, message_id="1", created_at=OLD, **ROW), 0)
-        self.assertEqual(backfill_history.insert_message(db, message_id="2", created_at=FRESH, **ROW), 1)
 
     def test_cleanup_and_vacuum_runs_daily_server_messages_retention(self):
         from datetime import datetime, timezone

@@ -6,8 +6,7 @@ import random
 import re
 from typing import Optional
 
-from .config import is_mistress, logger
-from .registry import get_bot
+from .config import get_bot, is_mistress, logger
 
 
 _REFUSALS = (

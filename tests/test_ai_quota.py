@@ -73,7 +73,7 @@ class TranslateQuotaTest(unittest.TestCase):
 
 class GuildQuotaTest(unittest.TestCase):
     def test_the_daily_cap_is_enforced_per_guild(self):
-        from angel.database import BotDatabase
+        from angel.db import BotDatabase
         import os
         import tempfile
 

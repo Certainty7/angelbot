@@ -9,11 +9,11 @@ Architectural choices behind AngelBot and the tradeoffs accepted for a single-ho
 - [ADR 0005](adr/0005-public-api-music-stack.md) — Lazy public-API music stack with DAVE E2EE gate.
 - [ADR 0006](adr/0006-hostname-checks-not-substrings.md) — URL decisions use parsed hostnames, never substrings.
 
-## Modular SQLite package behind a single facade
+## Modular SQLite package behind a single package entry point
 
 All durable state stays in one WAL-mode SQLite file (`chat_history.db`) with FTS5 full-text
 search. The data layer is organized into focused mixins under `angel/db/` (`helpers`,
-`schema`, `archive`, `memory`, `community`) and re-exported through the `angel/database.py` facade.
+`schema`, `archive`, `memory`, `community`) and re-exported through `angel.db`.
 
 ## Public-API music stack
 

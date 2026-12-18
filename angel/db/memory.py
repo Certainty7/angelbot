@@ -2,12 +2,33 @@
 
 from datetime import datetime, timedelta, timezone
 import re
+import time
 from typing import Any, Dict, List, Optional, Tuple
 
 import aiosqlite
 
-from ..config import logger
+from ..cache import BoundedDict
+from ..config import get_bot, logger
 from .helpers import _like_escape
+
+# Member index upkeep: records who spoke in a guild and when, never inferred profile topics.
+_last_touch: Dict[tuple, float] = BoundedDict(10000)
+TOUCH_COOLDOWN_SECONDS = 30.0
+
+
+async def touch(guild_id: int, user_id: int, display_name: str, text: str = "") -> None:
+  """Update the member index when the client is installed, throttled per member."""
+  if get_bot() is None:
+    return
+  now = time.monotonic()
+  last_touch = _last_touch.get((guild_id, user_id))
+  if last_touch is not None and now - last_touch < TOUCH_COOLDOWN_SECONDS:
+    return
+  _last_touch[(guild_id, user_id)] = now
+  try:
+    await get_bot().db.touch_user_index(guild_id, user_id, display_name, "")
+  except Exception:
+    pass
 
 # Hard cap on rolling prompt rows: if background summarisation is down, the window must
 # not grow without bound (every reply would re-send an ever-longer history).

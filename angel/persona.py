@@ -8,8 +8,7 @@ from dataclasses import dataclass
 from typing import Optional
 from collections import deque
 from .cache import sanitize_untrusted_line
-from .config import ANGEL_TZ, is_mistress
-from .registry import get_bot
+from .config import ANGEL_TZ, get_bot, is_mistress
 
 
 # 1. Angel's Realistic Persona, Tunable Styles & Security Filter
