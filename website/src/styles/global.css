@@ -1564,8 +1564,8 @@
   .field__icon {
     position: absolute;
     inset-inline-start: 14px;
-    top: 50%;
-    translate: 0 -50%;
+    inset-block-start: 50%;
+    transform: translateY(-50%);
     inline-size: 18px;
     block-size: 18px;
     color: var(--fg-subtle);
@@ -1576,6 +1576,7 @@
     min-height: 48px;
     padding: 10px 16px;
     padding-inline-start: 42px;
+    padding-inline-end: 2.75rem;
     border-radius: 2px;
     border: 2px solid var(--border);
     background: var(--surface);
@@ -2706,6 +2707,11 @@ bdi[dir="ltr"] {
   color: var(--danger);
 }
 .search-kbd {
+  position: absolute;
+  inset-inline-end: 0.75rem;
+  inset-block-start: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;

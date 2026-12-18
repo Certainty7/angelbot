@@ -43,6 +43,7 @@ export function trackErrors(page: Page): string[] {
 
 export async function open(page: Page, path: string) {
   const response = await page.goto(path, { waitUntil: 'load' });
+  await page.waitForSelector('html[data-booted="1"]');
   await page.evaluate(() => document.fonts.ready.then(() => true));
   return response;
 }
