@@ -127,7 +127,7 @@ class ArchiveRetentionTest(unittest.TestCase):
         self.assertEqual(av, 2)
         self.assertGreaterEqual(version, 7)
 
-    def test_existing_database_migrates_to_incremental_auto_vacuum(self):
+    def test_existing_database_skips_startup_vacuum(self):
         path = Path(tempfile.mkdtemp(prefix="angel_av_")) / "db.sqlite"
         legacy = sqlite3.connect(path)
         legacy.executescript(
@@ -158,7 +158,8 @@ class ArchiveRetentionTest(unittest.TestCase):
                 await db.close()
 
         av, version, labels = asyncio.run(_run())
-        self.assertEqual(av, 2)
+        # Startup no longer runs blocking VACUUM; mode conversion waits for explicit maintenance.
+        self.assertEqual(av, 0)
         self.assertGreaterEqual(version, 7)
         self.assertEqual(labels, ["keep-me"])
 

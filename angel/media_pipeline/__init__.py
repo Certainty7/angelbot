@@ -24,7 +24,6 @@ from .common import (
     resolve_social_redirect_and_clean,
 )
 from .maintenance import (
-    _get_active_audio_stage_files,
     perform_full_system_and_bot_update,
     perform_storage_cleanup,
 )
@@ -40,7 +39,6 @@ __all__ = [
     "_ensure_discord_playable_mp4",
     "_fit_byte_budget",
     "_fit_file_budget",
-    "_get_active_audio_stage_files",
     "_get_ffmpeg_semaphore",
     "_is_valid_mp4_video_bytes",
     "_mp4_transcode_argv",

@@ -42,6 +42,18 @@ async def _is_opted_out_fail_closed(bot, user_id: int) -> bool:
 # --- Event listeners: voice state guard, modlog routing, ghost pings ---
 async def on_message_delete(message: discord.Message):
   bot = get_bot()
+  recent = getattr(bot, "recent_channel_msgs", None)
+  if recent is not None:
+    entries = recent.get(getattr(getattr(message, "channel", None), "id", None))
+    if entries:
+      target = (
+          message.author.id,
+          f"{message.author.display_name}: {(message.content or '').strip()[:120]}",
+      )
+      for idx in range(len(entries) - 1, -1, -1):
+        if entries[idx] == target:
+          del entries[idx]
+          break
   if not message.guild or message.author.bot:
     return
   if await _is_opted_out_fail_closed(bot, message.author.id):

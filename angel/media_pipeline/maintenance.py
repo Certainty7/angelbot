@@ -6,33 +6,10 @@ import shutil
 import sys
 import tempfile
 import time
-from typing import Any, Dict, Optional, Set
+from typing import Any, Dict
 
 from ..cache import cooldown_map
 from ..config import BASE_DIR, _safe_gc_collect, get_bot
-from ..downloader import _AUDIO_STREAM_CACHE, _KNOWN_PREVIEW_URLS
-
-
-def _get_active_audio_stage_files() -> Set[str]:
-  """Return paths of local staged audio files currently in any guild VoiceClient."""
-  active: Set[str] = set()
-  try:
-    b = get_bot()
-    if b and hasattr(b, "music_states"):
-      for ms in b.music_states.values():
-        ct = getattr(ms, "current_track", None)
-        if isinstance(ct, dict):
-          su = str(ct.get("stream_url") or "")
-          if su.startswith("/"):
-            active.add(os.path.abspath(su))
-        for q_item in getattr(ms, "queue", []):
-          if isinstance(q_item, dict):
-            su = str(q_item.get("stream_url") or "")
-            if su.startswith("/"):
-              active.add(os.path.abspath(su))
-  except Exception:
-    pass
-  return active
 
 
 async def perform_full_system_and_bot_update() -> Dict[str, Any]:
@@ -56,9 +33,8 @@ async def perform_storage_cleanup(deep: bool = True) -> Dict[str, Any]:
   """Clean staged media/audio temp trees, prune SQLite, and trim C heap."""
   freed_bytes = 0
   deleted_files = 0
-  active_audio_paths = _get_active_audio_stage_files()
 
-  def _clean_dir_tree(dir_path: str, keep_paths: Optional[Set[str]] = None, min_age_sec: float = 0.0):
+  def _clean_dir_tree(dir_path: str, min_age_sec: float = 0.0):
     nonlocal freed_bytes, deleted_files
     if not os.path.isdir(dir_path):
       return
@@ -66,8 +42,6 @@ async def perform_storage_cleanup(deep: bool = True) -> Dict[str, Any]:
     for root, dirs, files in os.walk(dir_path, topdown=False):
       for fn in files:
         fp = os.path.abspath(os.path.join(root, fn))
-        if keep_paths and fp in keep_paths:
-          continue
         try:
           st = os.stat(fp)
           if min_age_sec > 0 and (now_ts - st.st_mtime) < min_age_sec:
@@ -90,8 +64,6 @@ async def perform_storage_cleanup(deep: bool = True) -> Dict[str, Any]:
   tmp_root = tempfile.gettempdir()
 
   def _sync_disk_sweep():
-    _clean_dir_tree(os.path.join(tmp_root, "angelbot_audio"),
-                    keep_paths=active_audio_paths, min_age_sec=0.0 if deep else 600.0)
     for entry in os.listdir(tmp_root):
       if entry.startswith(("angelbot_social_", "angelbot_transcode_")):
         _clean_dir_tree(os.path.join(tmp_root, entry), min_age_sec=3600.0)
@@ -124,8 +96,6 @@ async def perform_storage_cleanup(deep: bool = True) -> Dict[str, Any]:
     except Exception:
       pass
 
-  _AUDIO_STREAM_CACHE.clear()
-  _KNOWN_PREVIEW_URLS.clear()
   if b:
     now_m = time.monotonic()
     fresh = cooldown_map()

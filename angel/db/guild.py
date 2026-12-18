@@ -269,9 +269,3 @@ class GuildMixin:
           (key, json.dumps(value)),
       )
       await db.commit()
-
-  async def get_state_value(self, key: str, default: Any = None) -> Any:
-    async with self._connect() as db:
-      async with db.execute("SELECT value FROM state WHERE key = ?", (key,)) as cur:
-        row = await cur.fetchone()
-        return json.loads(row["value"]) if row else default

@@ -10,7 +10,6 @@ import urllib.parse
 from typing import List, Optional, Tuple
 from .config import ARABIC_GIF_KEYWORDS, Image, is_romantic_gif
 from .net import (
-    _lower_worker_cpu_priority,
     get_image_proc_semaphore,
     get_media_download_semaphore,
     get_shared_http_session,
@@ -136,7 +135,6 @@ def remove_bottom_watermark_if_needed(img_bytes: bytes) -> bytes:
   if not Image:
     return img_bytes
   try:
-    _lower_worker_cpu_priority()
     with Image.open(io.BytesIO(img_bytes)) as im:
       w, h = im.size
       if h > 400:

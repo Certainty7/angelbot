@@ -13,7 +13,7 @@ from discord.ext import commands
 from angel.cache import sanitize_untrusted_line
 from angel.config import is_mistress, logger
 from angel.output_filter import redact_secrets
-from angel.quota import admit_ai_request, refund_guild_quota
+from angel.quota import admit_ai_request, refund_guild_quota, refund_member_quota
 from angel.text import ltr
 
 
@@ -238,12 +238,22 @@ class SetupAndCatchup(commands.Cog):
       )
       return
 
+    member_quota_charged = True
+
+    async def _refund_catchup() -> None:
+      nonlocal guild_quota_charged, member_quota_charged
+      if guild_quota_charged:
+        guild_quota_charged = False
+        await refund_guild_quota(self.bot.db, interaction.guild.id, log=logger)
+      if member_quota_charged:
+        member_quota_charged = False
+        await refund_member_quota(self.bot.quota, interaction.user, log=logger)
+
     try:
       summary = await self.bot.ai.summarize_catchup(build_safe_catchup_payload(lines), user=interaction.user)
     except Exception as exc:
       logger.warning("catchup summary failed: %s: %s", type(exc).__name__, exc)
-      if guild_quota_charged:
-        await refund_guild_quota(self.bot.db, interaction.guild.id, log=logger)
+      await _refund_catchup()
       await interaction.followup.send(
           "تعذّر تلخيص الرسائل. حاول مرة أخرى بعد قليل.",
           allowed_mentions=discord.AllowedMentions.none(),
@@ -254,7 +264,11 @@ class SetupAndCatchup(commands.Cog):
         description=redact_secrets(summary or "")[:4000],
         color=discord.Color.teal(),
     )
-    await interaction.followup.send(embed=embed, allowed_mentions=discord.AllowedMentions.none())
+    try:
+      await interaction.followup.send(embed=embed, allowed_mentions=discord.AllowedMentions.none())
+    except Exception:
+      await _refund_catchup()
+      raise
 
 
 def install(bot) -> None:

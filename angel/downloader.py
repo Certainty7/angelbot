@@ -22,10 +22,6 @@ from urllib.parse import urlparse
 from .config import yt_dlp
 from .net import get_ytdlp_semaphore, is_allowed_hostname, is_valid_http_url_syntax
 
-# Kept for API compatibility with the cleanup routine.
-_AUDIO_STREAM_CACHE: Dict[str, Any] = {}
-_KNOWN_PREVIEW_URLS: set = set()
-
 MAX_YTDLP_STDOUT_BYTES = 2 * 1024 * 1024
 MAX_YTDLP_STDERR_BYTES = 64 * 1024
 _COOKIE_ALLOWED_DOMAINS = frozenset({"youtube.com", "youtu.be", "music.youtube.com"})
@@ -239,8 +235,6 @@ async def run_ytdlp_json(
 
 
 __all__ = [
-    "_AUDIO_STREAM_CACHE",
-    "_KNOWN_PREVIEW_URLS",
     "_find_youtube_cookies_file",
     "_is_safe_cookie_target",
     "build_ytdlp_json_argv",

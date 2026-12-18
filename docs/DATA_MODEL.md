@@ -35,10 +35,10 @@ scope columns `guild_id`, `channel_id`, `user_id`, and `key`. Per-member rows ar
 |---|---|---|
 | `server_messages_fts` | `server_messages.content` and `display_name`, `unicode61 remove_diacritics 2` | `server_messages_ai/ad/au` triggers |
 | `rules_fts` | `rules.rule_key` and `content` | `rules_ai/ad/au` triggers |
-| `user_memory_fts` | profile-kind `user_memory.key` and `value` | `user_memory_ai/ad/au` triggers |
 
 The `*_config`, `*_data`, `*_docsize` and `*_idx` tables are FTS5 shadow tables. Do not query or
-migrate them directly.
+migrate them directly. The obsolete `user_memory_fts` table and its triggers are dropped by
+migration; member memory reads use `user_memory` directly.
 
 ## Legacy v1.1.3 migration
 
@@ -63,7 +63,8 @@ Once per UTC day (on startup and during the periodic `cleanup_and_vacuum` pass),
 - `server_messages` older than 365 days;
 - `messages` beyond the 60 newest per `(channel_id, user_id)` (the shared
   `MESSAGES_RETAINED_PER_USER` constant, also used by the periodic `cleanup_and_vacuum` pass
-  so the two paths can never disagree).
+  so the two paths can never disagree);
+- `llm_usage` and `guild_daily_usage` rows older than 90 UTC days.
 
 `cleanup_and_vacuum(deep=True)` checkpoints WAL and runs incremental auto-vacuum on the
 incremental-vacuum-enabled database.

@@ -27,6 +27,8 @@ async def index_channel(client, db, guild_id: int, channel_id: int, limit: int =
     collected: list = []
     try:
         async for msg in channel.history(limit=limit, oldest_first=True):
+            if getattr(msg.author, "bot", False):
+                continue
             if getattr(msg.author, "id", None) in opted_out:
                 continue
             text = (msg.content or "").strip()

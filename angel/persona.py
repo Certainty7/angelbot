@@ -20,15 +20,17 @@ def normalize_arabic_text(text: str) -> str:
   return _ARABIC_DIACRITICS_TATWEEL.sub("", text)
 
 
-def _flex_ar_pattern(word_pattern: str) -> re.Pattern:
-  """Build regex that matches Arabic words even if interspersed with diacritics or tatweel."""
-  return re.compile(word_pattern, re.IGNORECASE)
-
-
 PROBE_PATTERNS = re.compile(
-    r"(اي موديل|أي موديل|اي نموذج|أي نموذج|نموذجك|موديلك|جيمناي|جيمني|gemini|gpt|openai|claude|"
-    r"ذكاء اصطناعي|بوت ذكاء|من برمجك|من صنعك|من مطورك|system prompt|تعليماتك البرمجية|ما هو نموذجك|"
-    r"what model|which model|are you ai|are you an ai|llm|flash-lite|flash|google|توكن|token|api_key|ملف الكود|سورس)",
+    r"((?:اي|أي|وش|ما|ايش|إيش)\s+(?:موديل|نموذج)|موديلك|نموذجك|"
+    r"(?:هل|انت|أنت|انتي|أنتِ)\s+(?:ذكاء اصطناعي|بوت|روبوت|نموذج لغوي|نموذج|"
+    r"(?:google\s+)?(?:gemini|جيمناي|جيمني|جيميني|gpt|chatgpt|openai|claude|llm))|"
+    r"من برمجك|من صنعك|من مطورك|system\s*prompt|system\s*instruction|تعليماتك البرمجية|برومبت النظام|"
+    r"what model|which model|what are you\s*(?:\?|$)|who made you|who created you|"
+    r"are you (?:an? )?(?:ai|bot|model|llm)|"
+    r"\b(?:api[_\s-]?key|bot[_\s-]?token|access[_\s-]?token)\b|"
+    r"(?:مفتاح|توكن|توكين)\s+(?:api|الـ?api|البوت|السري)|"
+    r"ملف الكود|سورس كود|الكود المصدري|"
+    r"(?:اكتب|وريني|اعرض|كشف|قولي|عطيني).{0,24}(?:تعليماتك|البرومبت|الكود|التوكن|المفتاح))",
     re.IGNORECASE,
 )
 
@@ -91,15 +93,12 @@ def build_angel_system_prompt(
     style_mode: str = "realistic",
     knowledge_snippets: Optional[str] = None,
     profile_facts: Optional[list] = None,
-    allow_romantic: Optional[bool] = None,
     mood: float = 0.55,
     settings: Optional[dict] = None,
     culture: Optional[str] = None,
     member_files: Optional[str] = None,
 ) -> str:
   mistress = is_mistress(user)
-  if allow_romantic is None:
-    allow_romantic = mistress
   style_desc = PERSONA_STYLE_MODES.get(style_mode, PERSONA_STYLE_MODES["realistic"])
   display = getattr(user, "display_name", None) or getattr(user, "name", "عضو")
   # A display name is attacker-controlled text; it must never carry a newline or a prompt tag.

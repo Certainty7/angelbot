@@ -114,13 +114,24 @@ class Sender:
             except asyncio.QueueFull:
                 self.dead_letters.append(job)
 
+    def _drain_queue_to_dead_letters(self, worker: _ChannelWorker):
+        while True:
+            try:
+                job = worker.queue.get_nowait()
+            except asyncio.QueueEmpty:
+                break
+            worker.queue.task_done()
+            self.dead_letters.append(job)
+
     def _evict_oldest_if_full(self):
         if len(self._workers) < self.max_channels:
             return
         oldest_id = min(self._workers, key=lambda cid: self._workers[cid].last_active)
         worker = self._workers.pop(oldest_id, None)
-        if worker and worker.task and not worker.task.done():
-            worker.task.cancel()
+        if worker:
+            self._drain_queue_to_dead_letters(worker)
+            if worker.task and not worker.task.done():
+                worker.task.cancel()
 
     async def _run(self, worker: _ChannelWorker):
         try:
@@ -214,7 +225,10 @@ class Sender:
 
     async def stop(self):
         self._stopped = True
-        tasks = [w.task for w in list(self._workers.values()) if w.task]
+        workers = list(self._workers.values())
+        for worker in workers:
+            self._drain_queue_to_dead_letters(worker)
+        tasks = [w.task for w in workers if w.task]
         for task in tasks:
             task.cancel()
         if tasks:

@@ -57,6 +57,9 @@ class SchemaMixin:
     if self._conn is None:
       self._conn = await aiosqlite.connect(self.db_path)
       self._conn.row_factory = aiosqlite.Row
+      # Auto-vacuum only persists when enabled before WAL on a brand-new database.
+      if not os.path.exists(self.db_path) or os.path.getsize(self.db_path) == 0:
+        await self._conn.execute("PRAGMA auto_vacuum = INCREMENTAL")
       await self._conn.execute("PRAGMA journal_mode=WAL")
       await self._conn.execute("PRAGMA synchronous=NORMAL")
       await self._conn.execute("PRAGMA temp_store=MEMORY")
@@ -114,7 +117,7 @@ class SchemaMixin:
       await db.execute("PRAGMA cache_size=-4000")
       await db.execute("PRAGMA busy_timeout=5000")
       # `auto_vacuum` only sticks on a brand-new empty database before the first table
-      # exists; an existing database is converted by migration with a one-time VACUUM.
+      # exists; existing databases enable incremental mode without a blocking startup VACUUM.
       async with db.execute("SELECT COUNT(*) FROM sqlite_master") as cur:
         master_count = (await cur.fetchone())[0]
       if master_count == 0:
@@ -308,34 +311,7 @@ class SchemaMixin:
                     VALUES ('delete', old.id, old.rule_key, old.content);
                 END
             """)
-    await db.execute("""
-                CREATE VIRTUAL TABLE IF NOT EXISTS user_memory_fts USING fts5(
-                    key, value, content='user_memory', content_rowid='id',
-                    tokenize='unicode61 remove_diacritics 2'
-                )
-            """)
-    await db.execute("""
-                CREATE TRIGGER IF NOT EXISTS user_memory_ai AFTER INSERT ON user_memory
-                WHEN new.kind = 'profile' BEGIN
-                    INSERT INTO user_memory_fts(rowid, key, value) VALUES (new.id, new.key, new.value);
-                END
-            """)
-    await db.execute("""
-                CREATE TRIGGER IF NOT EXISTS user_memory_au AFTER UPDATE ON user_memory
-                WHEN old.kind = 'profile' OR new.kind = 'profile' BEGIN
-                    INSERT INTO user_memory_fts(user_memory_fts, rowid, key, value)
-                    SELECT 'delete', old.id, old.key, old.value WHERE old.kind = 'profile';
-                    INSERT INTO user_memory_fts(rowid, key, value)
-                    SELECT new.id, new.key, new.value WHERE new.kind = 'profile';
-                END
-            """)
-    await db.execute("""
-                CREATE TRIGGER IF NOT EXISTS user_memory_ad AFTER DELETE ON user_memory
-                WHEN old.kind = 'profile' BEGIN
-                    INSERT INTO user_memory_fts(user_memory_fts, rowid, key, value)
-                    VALUES ('delete', old.id, old.key, old.value);
-                END
-            """)
+
 
   async def _ensure_structural_migrations(self, db) -> None:
     """Additive, non-destructive upgrades for legacy active tables."""
@@ -392,6 +368,10 @@ class SchemaMixin:
     ):
       await db.execute(index_sql)
     await self._create_fts_tables(db)
+    # Obsolete derived index: zero readers remain, so drop its triggers and table cleanly.
+    for trigger in ("user_memory_ai", "user_memory_au", "user_memory_ad"):
+      await db.execute(f"DROP TRIGGER IF EXISTS {trigger}")
+    await db.execute("DROP TABLE IF EXISTS user_memory_fts")
 
   async def _migrate_legacy_memory(self, db) -> None:
     """Copy legacy v1.1.3 memory rows into user_memory, leaving every old table intact.
@@ -544,10 +524,9 @@ class SchemaMixin:
     async with db.execute("PRAGMA auto_vacuum") as cur:
       av_row = await cur.fetchone()
     if not av_row or int(av_row[0]) != 2:
-      # VACUUM cannot execute inside an open transaction.
+      # Enable incremental vacuum without blocking startup on a full VACUUM pass.
       await db.commit()
       await db.execute("PRAGMA auto_vacuum = INCREMENTAL")
-      await db.execute("VACUUM")
 
     async with db.execute("PRAGMA user_version") as cur:
       row = await cur.fetchone()
@@ -561,8 +540,11 @@ class SchemaMixin:
     - server_messages: one rolling year of the archive.
     - messages: the `MESSAGES_RETAINED_PER_USER` most recent chat lines per member and
       conversation, already far beyond the 10-line summary window the prompt uses.
+    - llm_usage / guild_daily_usage: 90 days of daily cost and quota counters.
     """
-    today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    now = datetime.now(timezone.utc)
+    today = now.strftime("%Y-%m-%d")
+    usage_cutoff = (now - timedelta(days=90)).strftime("%Y-%m-%d")
     async with db.execute("SELECT value FROM state WHERE key = 'retention_day'") as cur:
       row = await cur.fetchone()
     if row and row[0] == today:
@@ -584,6 +566,14 @@ class SchemaMixin:
               ) WHERE rn <= {self.MESSAGES_RETAINED_PER_USER}
           )
           """
+      )
+      pruned += cur.rowcount if cur.rowcount and cur.rowcount > 0 else 0
+      cur = await db.execute(
+          "DELETE FROM llm_usage WHERE day < ?", (usage_cutoff,)
+      )
+      pruned += cur.rowcount if cur.rowcount and cur.rowcount > 0 else 0
+      cur = await db.execute(
+          "DELETE FROM guild_daily_usage WHERE day_utc < ?", (usage_cutoff,)
       )
       pruned += cur.rowcount if cur.rowcount and cur.rowcount > 0 else 0
     except Exception as exc:

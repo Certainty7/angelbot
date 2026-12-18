@@ -10,7 +10,7 @@ from angel.brain import AI_ERRORS
 from angel.config import is_mistress, logger
 from angel.guard import is_silent
 from angel.persona import sanitize_untrusted_context
-from angel.quota import admit_ai_request, refund_guild_quota
+from angel.quota import admit_ai_request, refund_guild_quota, refund_member_quota
 
 
 async def _is_author_opted_out(bot, message: discord.Message) -> bool:
@@ -63,29 +63,39 @@ async def _run_context_menu(
     await interaction.response.send_message(deny_reason, ephemeral=True)
     return
 
-  async def _refund_guild_quota() -> None:
-    nonlocal guild_quota_consumed
-    if not (guild_quota_consumed and interaction.guild):
-      return
-    guild_quota_consumed = False
-    await refund_guild_quota(interaction.client.db, interaction.guild.id, log=logger)
+  member_quota_refunded = False
 
-  prompt = build_prompt(text, message)
-  await interaction.response.defer(ephemeral=True, thinking=True)
+  async def _refund_quota() -> None:
+    nonlocal guild_quota_consumed, member_quota_refunded
+    if guild_quota_consumed and interaction.guild:
+      guild_quota_consumed = False
+      await refund_guild_quota(interaction.client.db, interaction.guild.id, log=logger)
+    if not member_quota_refunded:
+      member_quota_refunded = True
+      await refund_member_quota(interaction.client.quota, interaction.user, log=logger)
+
   try:
+    prompt = build_prompt(text, message)
+    await interaction.response.defer(ephemeral=True, thinking=True)
     res = await interaction.client.ai.custom_prompt(interaction.user, prompt)
     embed = discord.Embed(title=embed_title, description=res[:4000], color=0x2B2D31)
     await interaction.followup.send(
         embed=embed, ephemeral=True, allowed_mentions=discord.AllowedMentions.none()
     )
   except AI_ERRORS as err:
-    await _refund_guild_quota()
+    await _refund_quota()
     logger.warning("context-menu %s failed: %s: %s", log_name, type(err).__name__, err)
-    await interaction.followup.send(error_msg, ephemeral=True)
+    try:
+      await interaction.followup.send(error_msg, ephemeral=True)
+    except Exception:
+      pass
   except Exception as err:
-    await _refund_guild_quota()
+    await _refund_quota()
     logger.warning("context-menu %s crashed: %s: %s", log_name, type(err).__name__, err)
-    await interaction.followup.send(error_msg, ephemeral=True)
+    try:
+      await interaction.followup.send(error_msg, ephemeral=True)
+    except Exception:
+      pass
 
 
 @app_commands.context_menu(name="تلخيص الرسالة")

@@ -401,17 +401,6 @@ def check_staff_action_permission(
       "UNTIMEOUT": p.moderate_members,
       "WARN": p.moderate_members,
       "CLEAR_WARNINGS": p.moderate_members,
-      "VOLUME": True,
-      "STOP_MUSIC": True,
-      "SKIP_MUSIC": True,
-      "PAUSE_MUSIC": True,
-      "RESUME_MUSIC": True,
-      "LOOP_MUSIC": True,
-      "LEAVE_VOICE": True,
-      "JOIN_VOICE": True,
-      "STAY_VOICE": True,
-      "PLAY_MUSIC": True,
-      "FILTER_AUDIO": True,
       "FORGET_KEYWORD": True,
   }
   return bool(perm_map.get(act, False))
