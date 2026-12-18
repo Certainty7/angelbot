@@ -16,6 +16,11 @@ SOCIAL_TRACKING_EXACT = {
 SOCIAL_TRACKING_PREFIXES = ("utm_", "ref_", "ga_")
 
 
+def ltr(text: str) -> str:
+  """Isolate an inline Latin run so Discord's Bi-Di pass cannot reorder the Arabic around it."""
+  return f"\u2066{text}\u2069"
+
+
 def split_message(text: str, max_len: int = 1950) -> List[str]:
   if max_len <= 0:
     raise ValueError("max_len must be positive")

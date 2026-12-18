@@ -5,7 +5,7 @@ client, while `_play_from_message` stays a module helper rather than an event.
 """
 from angel.config import MISTRESS_INT_ID, get_bot, is_mistress, is_server_staff, logger, safe_reply
 from angel.interactions import _safe_interaction_reply
-from angel.text import clean_social_url
+from angel.text import clean_social_url, ltr
 from angel.net import get_media_download_semaphore
 from angel.persona import normalize_arabic_text
 from angel.media import SOCIAL_URL_REGEX, chunk_slides, process_social_media_url_multi
@@ -107,7 +107,7 @@ async def on_app_command_error(
     msg = "لا تملك الصلاحية لاستخدام هذا الأمر."
   elif isinstance(error, app_commands.BotMissingPermissions):
     perms = ", ".join(error.missing_permissions)
-    msg = f"أحتاج إلى صلاحية (`{perms}`) في السيرفر لتنفيذ هذا."
+    msg = f"أحتاج إلى صلاحية {ltr(f'`{perms}`')} في السيرفر لتنفيذ هذا."
   elif isinstance(error, app_commands.CommandOnCooldown):
     msg = f"انتظر **{int(error.retry_after) + 1} ثانية** قبل المحاولة مرة أخرى."
   elif isinstance(error, app_commands.CheckFailure):
@@ -117,7 +117,7 @@ async def on_app_command_error(
     # correlation id, so a screenshot of the reply can be matched to the traceback.
     corr = uuid.uuid4().hex[:12]
     logger.error(f"Command error corr_id={corr}: {error}", exc_info=orig)
-    msg = f"تعذر تنفيذ الأمر الآن. (المرجع: `{corr}`)"
+    msg = f"تعذر تنفيذ الأمر الآن. (المرجع: {ltr(f'`{corr}`')})"
 
   await _safe_interaction_reply(interaction, msg, ephemeral=True)
 
@@ -182,7 +182,7 @@ async def _run_angel_guard(bot, message: discord.Message, is_edit: bool = False)
     is_sus_link = bool(SUSPICIOUS_LINK_REGEX.search(content)) or guard.is_suspicious_arabic_scam(content)
     if not (is_flood or is_sus_link):
         return
-    reason_ar = "إغراق رسائل سريع (Spam Flood)" if is_flood else "رابط دعوة/رابط مشبوه"
+    reason_ar = f"إغراق رسائل سريع ({ltr('Spam Flood')})" if is_flood else "رابط دعوة/رابط مشبوه"
     if gmode == "dry_run":
         await bot.send_modlog(
             message.guild,
@@ -231,7 +231,7 @@ async def _play_from_message(message: discord.Message, query: str) -> None:
     await safe_reply(message, f"أنجل مشغّلة في {exc.channel.mention} الآن. انضم إلى القناة نفسها أولاً.")
     return
   except ResolveError as exc:
-    await safe_reply(message, f"تعذر العثور على الصوت: `{str(exc)[:160]}`")
+    await safe_reply(message, f"تعذر العثور على الصوت: {ltr(f'`{str(exc)[:160]}`')}")
     return
   except Exception as exc:  # noqa: BLE001 - voice join failures must be answered
     logger.warning(f"music-trigger join failed: {type(exc).__name__}: {exc}")
@@ -244,13 +244,13 @@ async def _play_from_message(message: discord.Message, query: str) -> None:
   if playing is track:
     await safe_reply(
         message,
-        f"أشغّل الآن: **{track.title[:180]}** (`{track.duration_text}`) من `{track.source}`",
+        f"أشغّل الآن: **{track.title[:180]}** (المدة: {ltr(track.duration_text)}) من {ltr(f'`{track.source}`')}",
         untrusted=True,
     )
   else:
     await safe_reply(
         message,
-        f"تمت الإضافة إلى قائمة التشغيل: **{track.title[:180]}** (`{track.duration_text}`)",
+        f"تمت الإضافة إلى قائمة التشغيل: **{track.title[:180]}** (المدة: {ltr(track.duration_text)})",
         untrusted=True,
     )
 

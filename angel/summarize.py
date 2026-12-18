@@ -10,6 +10,7 @@ import discord
 
 from .config import can_read_history
 from .persona import sanitize_untrusted_context
+from .text import ltr
 
 
 async def analyze_channel_history_deep(
@@ -22,7 +23,7 @@ async def analyze_channel_history_deep(
   # The bot can read every channel it sees; the person asking usually cannot. Checking the
   # bot's permission here was the natural-language bypass of `Read Message History`.
   if not can_read_history(channel, requester):
-    return "تحتاج إلى صلاحية `Read Message History` في هذه القناة لتلخيصها."
+    return f"تحتاج إلى صلاحية {ltr('`Read Message History`')} في هذه القناة لتلخيصها."
 
   opted_out = set()
   try:
@@ -47,9 +48,9 @@ async def analyze_channel_history_deep(
       if content:
         collected.append((author_id, f"[{time_str}] {msg.author.display_name}: {content}"))
   except discord.Forbidden:
-    return "لا أملك صلاحية قراءة سجل الرسائل (`Read Message History`) في هذه القناة."
+    return f"لا أملك صلاحية قراءة سجل الرسائل ({ltr('`Read Message History`')}) في هذه القناة."
   except Exception as exc:
-    return f"تعذر قراءة سجل القناة: {exc}"
+    return f"تعذر قراءة سجل القناة: {ltr(str(exc))}"
 
   if not collected:
     return "لا توجد رسائل كافية في هذه القناة لتحليلها."

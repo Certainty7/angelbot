@@ -12,6 +12,7 @@ from discord.ext import commands
 from angel import guard
 from angel.config import is_mistress, is_server_staff
 from angel.interactions import _safe_interaction_reply
+from angel.text import ltr
 
 
 class Control(commands.Cog):
@@ -69,11 +70,11 @@ class Control(commands.Cog):
     embed.add_field(
         name="ابدأ من هنا",
         value=(
-            "• `انجل شغلي <اسم أغنية أو رابط>` — تشغيل موسيقى\n"
-            "• `انجل متى تكلمنا عن …؟` — تبحث في أرشيف السيرفر\n"
-            "• `انجل ماذا تعرف عني؟` — تعرض ما تعرفه عنك باقتباس وتاريخ\n"
-            "• `/memory` — إدارة الذاكرة (عرض/تثبيت/نسيان)\n"
-            "• `/play` • `/skip` • `/queue` • `/playlist` — أدوات الموسيقى"
+            f"• لتشغيل الموسيقى استخدم {ltr('`/play`')} أو نادِ أنجل: `انجل شغلي` ثم اسم الأغنية أو الرابط.\n"
+            "• لسؤالها عما قيل في السيرفر: `انجل متى تكلمنا عن …؟`\n"
+            "• لمعرفة ما تحفظه عنك: `انجل ماذا تعرف عني؟` — تجيبك باقتباس وتاريخ\n"
+            f"• لإدارة الذاكرة استخدم {ltr('`/memory`')} (عرض، تثبيت، نسيان).\n"
+            f"• أدوات الموسيقى: {ltr('`/play` · `/skip` · `/queue` · `/playlist`')}"
         ),
         inline=False,
     )
@@ -82,9 +83,9 @@ class Control(commands.Cog):
       embed.add_field(
           name="أوامرك الخاصة (تظهر لك فقط)",
           value=(
-              "• `/diagnostics` — تشخيص النظام والاتصال والنماذج\n"
-              "• `/budget` — ميزانية استهلاك النماذج\n"
-              "• `/silence` — كتم أنجل في قناة أو السيرفر كله\n"
+              f"• تشخيص النظام والاتصال والنماذج: {ltr('`/diagnostics`')}\n"
+              f"• ميزانية استهلاك النماذج: {ltr('`/budget`')}\n"
+              f"• كتم أنجل في قناة أو السيرفر كله: {ltr('`/silence`')}\n"
               "• **أوامر الشات المباشرة (بمناداة `انجل` فقط):**\n"
               "  `انجل انقل @شخص إلى قناتي` | `انجل اجعل السجلات في #السجلات` | `انجل شغّل ...` | `انجل أوقف الصوت`"
           ),
@@ -94,17 +95,17 @@ class Control(commands.Cog):
     embed.add_field(
         name="الذاكرة، الصوتيات، والفيديو",
         value=(
-            "• `/memory` — إدارة الذاكرة (عرض، تثبيت تفضيل دائم، نسيان معلومة)\n"
-            "• `/clear_history` • `/data` • `/rules` • `/mood` • `/admin_note`\n"
-            "• `/fix` • `/chat` • `/imagine` • `/translate` • `/summarize_channel` • `/cleanup`\n"
-            "• **أوامر النقر بالزر الأيمن على أي رسالة (Apps):** `تلخيص الرسالة` • `ترجمة وتحليل` • `اقتراح رد ومهام`"
+            f"• إدارة الذاكرة: {ltr('`/memory`')} (عرض، تثبيت تفضيل دائم، نسيان معلومة)\n"
+            f"• أوامر أخرى: {ltr('`/clear_history` · `/data` · `/rules` · `/mood` · `/admin_note`')}\n"
+            f"• الصوتيات والفيديو: {ltr('`/fix` · `/chat` · `/imagine` · `/translate` · `/summarize_channel` · `/cleanup`')}\n"
+            "• **أوامر النقر بالزر الأيمن على أي رسالة (قائمة التطبيقات):** `تلخيص الرسالة` • `ترجمة وتحليل` • `اقتراح رد ومهام`"
         ),
         inline=False,
     )
     embed.add_field(
         name="أدوات عامة",
         value=(
-            "• `/userinfo` • `/avatar` • `/serverinfo` • `/ping`\n"
+            f"• معلومات الأعضاء والسيرفر: {ltr('`/userinfo` · `/avatar` · `/serverinfo` · `/ping`')}\n"
             "• اسأل أنجل مباشرة: `انجل ماذا تعرف عني` — تجيبك من ملفها عنك بمقتطف وتاريخه"
         ),
         inline=False,
@@ -114,10 +115,10 @@ class Control(commands.Cog):
       embed.add_field(
           name="إدارة السيرفر والمعرفة (للمشرفين فقط)",
           value=(
-              "• `/guard` • `/knowledge`\n"
-              "• `/kick` • `/ban` • `/unban` • `/timeout` • `/untimeout` • `/purge`\n"
-              "• `/warn` • `/warnings` • `/clear_warnings` • `/lock` • `/unlock` • `/slowmode`\n"
-              "• `/add_role` • `/remove_role` • `/announce` • `/set_modlog` • `/sync`"
+              f"• الحماية وقاعدة المعرفة: {ltr('`/guard` · `/knowledge`')}\n"
+              f"• إدارة الأعضاء: {ltr('`/kick` · `/ban` · `/unban` · `/timeout` · `/untimeout` · `/purge`')}\n"
+              f"• الإنذارات والقنوات: {ltr('`/warn` · `/warnings` · `/clear_warnings` · `/lock` · `/unlock` · `/slowmode`')}\n"
+              f"• الرتب والإعلانات والمزامنة: {ltr('`/add_role` · `/remove_role` · `/announce` · `/set_modlog` · `/sync`')}"
           ),
           inline=False,
       )

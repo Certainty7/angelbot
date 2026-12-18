@@ -29,6 +29,7 @@ import discord
 from .audio_source import invalidate_cache, resolve_best
 from .config import FFMPEG_EXE, logger
 from .net import validate_extracted_stream_url
+from .text import ltr
 
 # Reconnect options matter: SoundCloud hands out HLS/m3u8 URLs that expire and drop.
 # The protocol whitelist keeps a hostile playlist/redirect from naming a local file or
@@ -345,8 +346,8 @@ class MusicEngine:
             invalidate_cache(track.query)
           await self._notify(
               guild,
-              "تعذّر فك الصوت من المصدر (لم يُنتج FFmpeg أي صوت). "
-              "تم مسح رابط الصوت — استخدم `/play` مرة أخرى للحصول على رابط جديد.",
+              f"تعذّر فك الصوت من المصدر (لم يُنتج {ltr('FFmpeg')} أي صوت). "
+              f"تم مسح رابط الصوت — استخدم {ltr('`/play`')} مرة أخرى للحصول على رابط جديد.",
           )
           try:
             if voice.is_playing():
@@ -361,7 +362,7 @@ class MusicEngine:
           )
           await self._notify(
               guild,
-              "القناة مشفّرة (E2EE) وتُحذف الإطارات قبل الاستماع، لذلك تم إيقاف التشغيل لتجنّب الصوت الصامت.",
+              f"القناة مشفّرة ({ltr('E2EE')}) وتُحذف الإطارات قبل الاستماع، لذلك تم إيقاف التشغيل لتجنّب الصوت الصامت.",
           )
           try:
             if voice.is_playing():
@@ -524,7 +525,7 @@ class MusicEngine:
       state.tracks.appendleft(track)
       await self._notify(
           guild,
-          "القناة الصوتية مشفّرة (E2EE) وجلسة التشفير لم تجهز بعد، "
+          f"القناة الصوتية مشفّرة ({ltr('E2EE')}) وجلسة التشفير لم تجهز بعد، "
           "لذلك لن يتم تشغيل شيء بدون صوت. حاول مرة أخرى بعد ثانية، أو أخرج البوت من القناة ثم أعد إدخاله.",
       )
       # The retry is bound to this blocked attempt: if another /play starts a track

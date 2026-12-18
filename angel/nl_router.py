@@ -22,7 +22,7 @@ from angel.slash_confirm import (
     take_confirmation,
 )
 from angel.summarize import analyze_channel_history_deep
-from angel.text import split_message
+from angel.text import ltr, split_message
 from angel.ui import ArtStudioView
 
 _WAKE_PREFIX = re.compile(r"^(?:يا\s*)?(?:انجل|أنجل|إنجل|نجل|angel)[\s،,.!؟:]*", re.IGNORECASE)
@@ -170,7 +170,7 @@ async def _handle_image_generation(bot, message, author, mistress, cmd_body, cmd
   try:
     async with message.channel.typing():
       img_bytes, _ = await bot.ai.generate_image_bytes(art_prompt, user=author)
-      caption = f"تم توليد الصورة: **{art_prompt}**"
+      caption = f"تم توليد الصورة: **{ltr(art_prompt)}**"
       image_file = discord.File(io.BytesIO(img_bytes), filename="angel_art.png")
       await safe_reply(
           message, content=caption, file=image_file,
@@ -180,14 +180,14 @@ async def _handle_image_generation(bot, message, author, mistress, cmd_body, cmd
     logger.warning("image generation failed: %s: %s", type(exc).__name__, exc)
     if charged and guild is not None and getattr(guild, "id", None) is not None:
       await refund_guild_quota(bot.db, guild.id)
-    await safe_reply(message, f"تعذر توليد الصورة: {exc}")
+    await safe_reply(message, f"تعذر توليد الصورة: {ltr(str(exc))}")
   return True
 
 
 async def _handle_channel_summary_and_avatar(bot, message, author, guild, mistress, cmd_body, cmd_lower):
   if any(w in cmd_lower for w in _SUMMARY_WORDS):
     if not can_read_history(message.channel, author):
-      await safe_reply(message, "تحتاج صلاحية `Read Message History` في هذه القناة لتلخيصها.")
+      await safe_reply(message, f"تحتاج صلاحية {ltr('`Read Message History`')} في هذه القناة لتلخيصها.")
       return True
     now_m = time.monotonic()
     if not mistress:
@@ -203,7 +203,7 @@ async def _handle_channel_summary_and_avatar(bot, message, author, guild, mistre
     if not allowed:
       if not mistress and bot.summarize_cooldowns.get(author.id) == now_m:
         bot.summarize_cooldowns.pop(author.id, None)
-      await safe_reply(message, f"{deny_q}")
+      await safe_reply(message, deny_q)
       return True
     nums = [int(n) for n in re.findall(r"\b(\d+)\b", cmd_lower)]
     limit_msgs = nums[0] if nums else 100

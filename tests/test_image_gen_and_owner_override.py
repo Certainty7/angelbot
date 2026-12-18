@@ -118,6 +118,7 @@ class CatchupUserPassthroughTest(unittest.TestCase):
         bot = MagicMock()
         bot.db.get_user_prefs = AsyncMock(return_value={})
         bot.db.consume_guild_ai_quota = AsyncMock(return_value=(True, 1))
+        bot.quota.check_user_allowed = MagicMock(return_value=(True, None))
         bot.ai.summarize_catchup = AsyncMock(return_value="ملخص")
         cog = SetupAndCatchup(bot)
 
