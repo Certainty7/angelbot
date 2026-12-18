@@ -49,7 +49,7 @@ async def _run_context_menu(
 
   if await _is_author_opted_out(interaction.client, message):
     await interaction.response.send_message(
-        "ما أقدر أعالج هذه الرسالة لأن صاحبها عطّل معالجة بياناته.", ephemeral=True
+        "لا يمكنني معالجة هذه الرسالة لأن صاحبها عطّل معالجة بياناته.", ephemeral=True
     )
     return
 
@@ -99,8 +99,8 @@ async def _summarize(interaction: discord.Interaction, message: discord.Message)
       build_prompt=lambda text, _m: _untrusted(
           "لخّصي هذه الرسالة بوضوح واختصار في نقاط مركزة:", text
       ),
-      empty_msg="هذه الرسالة ما فيها نص لتلخيصه.",
-      error_msg="تعذر تلخيص الرسالة الحين.",
+      empty_msg="هذه الرسالة لا تحتوي على نص لتلخيصه.",
+      error_msg="تعذر تلخيص الرسالة الآن.",
       log_name="summarize",
   )
 
@@ -116,8 +116,8 @@ async def _translate(interaction: discord.Interaction, message: discord.Message)
       build_prompt=lambda text, _m: _untrusted(
           "ترجمي هذه الرسالة إلى العربية الفصحى الواضحة واشرحي المقصود منها باختصار:", text
       ),
-      empty_msg="هذه الرسالة ما فيها نص.",
-      error_msg="تعذر تحليل الرسالة الحين.",
+      empty_msg="هذه الرسالة لا تحتوي على نص.",
+      error_msg="تعذر تحليل الرسالة الآن.",
       log_name="translate",
   )
 
@@ -140,8 +140,8 @@ async def _suggest(interaction: discord.Interaction, message: discord.Message):
       message,
       embed_title="اقتراح رد واستخراج مهام",
       build_prompt=_build,
-      empty_msg="هذه الرسالة ما فيها نص.",
-      error_msg="تعذر اقتراح رد الحين.",
+      empty_msg="هذه الرسالة لا تحتوي على نص.",
+      error_msg="تعذر اقتراح رد الآن.",
       log_name="suggest",
   )
 

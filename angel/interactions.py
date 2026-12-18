@@ -106,7 +106,7 @@ async def run_moderation_action(
     return False
   except discord.HTTPException as exc:
     logger.warning("moderation action failed: %s: %s", type(exc).__name__, exc)
-    await _safe_interaction_reply(interaction, "⚠️ فشل الإجراء وما انفذ شيء.", ephemeral=False)
+    await _safe_interaction_reply(interaction, "⚠️ فشل الإجراء ولم يُنفَّذ شيء.", ephemeral=False)
     return False
   text = content(result) if callable(content) else content
   await _safe_interaction_reply(interaction, text, ephemeral=False, embed=embed)

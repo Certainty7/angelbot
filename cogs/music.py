@@ -20,7 +20,7 @@ MUSIC_ENABLED = os.environ.get("MUSIC_ENABLED", "1").strip().lower() not in {"0"
 MAX_QUEUE = 50
 # The kill switch and "you are not in a voice channel" are different answers.
 DISABLED_REPLY = "ميزة الموسيقى معطّلة مؤقتاً (`MUSIC_ENABLED=0`)."
-NO_VOICE_REPLY = "ادخل القناة الصوتية أولاً عشان أقدر أشغّل."
+NO_VOICE_REPLY = "ادخل القناة الصوتية أولاً للتشغيل."
 
 
 def _fmt(seconds: float) -> str:
@@ -73,7 +73,7 @@ class Music(commands.Cog):
     voice = guild.voice_client
     if voice is not None and voice.is_connected() and voice.channel and voice.channel.id != channel.id:
       await interaction.followup.send(
-          f"أنجل مشغّلة في {voice.channel.mention} الحين. انضم لنفس القناة أو أوقفها أولاً.",
+          f"أنجل مشغّلة في {voice.channel.mention} الآن. انضم إلى القناة نفسها أو أوقفها أولاً.",
           ephemeral=True,
       )
       return
@@ -89,7 +89,7 @@ class Music(commands.Cog):
       track = await self.engine.enqueue(channel, query, interaction.user)
     except VoiceBusyError as exc:
       await interaction.followup.send(
-          f"أنجل مشغّلة في {exc.channel.mention} الحين. انضم لنفس القناة أولاً.", ephemeral=True
+          f"أنجل مشغّلة في {exc.channel.mention} الآن. انضم إلى القناة نفسها أولاً.", ephemeral=True
       )
       return
     except ResolveError as exc:
@@ -115,16 +115,16 @@ class Music(commands.Cog):
 
     playing = await self.engine.start(guild)
     if playing is track:
-      msg = f"أشغّل الحين: **{track.title[:180]}** (`{track.duration_text}`) من `{track.source}`"
+      msg = f"أشغّل الآن: **{track.title[:180]}** (`{track.duration_text}`) من `{track.source}`"
       dave = self.engine.last_dave.get(guild.id) or {}
       if dave.get("ver") and not dave.get("can_encrypt"):
-        msg += "\nالتشفير الصوتي ما اكتمل بعد — إذا ما تسمع شي، جرب مرة ثانية بعد ثانية."
+        msg += "\nلم يكتمل التشفير الصوتي بعد — إذا لم تسمع شيئاً، أعد المحاولة بعد ثانية."
       # The title comes from YouTube/SoundCloud: never let it ping a member.
       await interaction.followup.send(msg, allowed_mentions=discord.AllowedMentions.none())
     else:
       position = len(state.tracks)
       await interaction.followup.send(
-          f"أضفتها لقائمة التشغيل (#{position}): **{track.title[:180]}** (`{track.duration_text}`)",
+          f"تمت الإضافة إلى قائمة التشغيل (#{position}): **{track.title[:180]}** (`{track.duration_text}`)",
           allowed_mentions=discord.AllowedMentions.none(),
       )
 
@@ -139,11 +139,11 @@ class Music(commands.Cog):
       return
     voice = interaction.guild.voice_client if interaction.guild else None
     if voice is None:
-      await interaction.followup.send("ما فيه شي شغال الحين.", ephemeral=True)
+      await interaction.followup.send("لا يوجد شيء قيد التشغيل الآن.", ephemeral=True)
       return
     if voice.channel and voice.channel.id != channel.id:
       await interaction.followup.send(
-          f"انضم إلى {voice.channel.mention} عشان تقدر تتخطى.", ephemeral=True
+          f"انضم إلى {voice.channel.mention} لتتمكن من التخطي.", ephemeral=True
       )
       return
     skipped = await self.engine.skip(interaction.guild)
@@ -152,12 +152,12 @@ class Music(commands.Cog):
       await interaction.followup.send("قائمة التشغيل فارغة.", ephemeral=True)
     elif nxt is None:
       await interaction.followup.send(
-          f"تخطيت **{skipped.title}** — ما فيه شي بعدها.",
+          f"تم تخطي **{skipped.title}** — لا يوجد شيء بعده.",
           allowed_mentions=discord.AllowedMentions.none(),
       )
     else:
       await interaction.followup.send(
-          f"تخطيت **{skipped.title}** → **{nxt.title}**",
+          f"تم تخطي **{skipped.title}** → **{nxt.title}**",
           allowed_mentions=discord.AllowedMentions.none(),
       )
 
@@ -212,7 +212,7 @@ class Music(commands.Cog):
     if action.value == "list":
       rows = await self.bot.db.get_saved_playlists(guild_id)
       if not rows:
-        await interaction.followup.send("ما فيه قوائم محفوظة بعد.", ephemeral=True)
+        await interaction.followup.send("لا توجد قوائم محفوظة بعد.", ephemeral=True)
         return
       by_name: dict[str, List[str]] = {}
       for row in rows:
@@ -230,7 +230,7 @@ class Music(commands.Cog):
 
     if action.value == "save":
       if not query:
-        await interaction.followup.send("أضف `query` (رابط أو بحث) عشان تحفظ.", ephemeral=True)
+        await interaction.followup.send("أضف `query` (رابط أو بحث) للحفظ.", ephemeral=True)
         return
       saved = await self.bot.db.save_playlist_track(guild_id, name.strip(), query.strip(), interaction.user.id)
       if saved is False:
@@ -238,7 +238,7 @@ class Music(commands.Cog):
             f"القائمة **{name.strip()}** وصلت للحد الأقصى (`{MAX_QUEUE}` عنصراً).", ephemeral=True
         )
         return
-      await interaction.followup.send(f"حفظت `{query.strip()[:80]}` في **{name}**.", ephemeral=True)
+      await interaction.followup.send(f"تم حفظ `{query.strip()[:80]}` في **{name}**.", ephemeral=True)
       return
 
     if action.value == "delete":
@@ -249,7 +249,7 @@ class Music(commands.Cog):
         return
       removed = await self.bot.db.delete_playlist_track(guild_id, name.strip())
       await interaction.followup.send(
-          f"حُذفت **{name}**." if removed else f"ما فيه قائمة باسم **{name}**.", ephemeral=True
+          f"حُذفت **{name}**." if removed else f"لا توجد قائمة باسم **{name}**.", ephemeral=True
       )
       return
 
@@ -257,7 +257,7 @@ class Music(commands.Cog):
     rows = await self.bot.db.get_saved_playlists(guild_id)
     tracks = [r["query"] for r in rows if r["name"] == name.strip().lower()]
     if not tracks:
-      await interaction.followup.send(f"ما فيه قائمة باسم **{name}**.", ephemeral=True)
+      await interaction.followup.send(f"لا توجد قائمة باسم **{name}**.", ephemeral=True)
       return
     try:
       channel = await self._require_voice(interaction)
@@ -275,7 +275,7 @@ class Music(commands.Cog):
     voice = interaction.guild.voice_client
     if voice is not None and voice.is_connected() and voice.channel and voice.channel.id != channel.id:
       await interaction.followup.send(
-          f"أنجل مشغّلة في {voice.channel.mention} الحين. انضم لنفس القناة أولاً.",
+          f"أنجل مشغّلة في {voice.channel.mention} الآن. انضم إلى القناة نفسها أولاً.",
           ephemeral=True,
       )
       return
@@ -283,7 +283,7 @@ class Music(commands.Cog):
       await self.engine.ensure_connected(channel)
     except VoiceBusyError as exc:
       await interaction.followup.send(
-          f"أنجل مشغّلة في {exc.channel.mention} الحين. انضم لنفس القناة أولاً.",
+          f"أنجل مشغّلة في {exc.channel.mention} الآن. انضم إلى القناة نفسها أولاً.",
           ephemeral=True,
       )
       return
@@ -302,7 +302,7 @@ class Music(commands.Cog):
       except ResolveError:
         failed += 1
     await self.engine.start(interaction.guild)
-    msg = f"شغّلت **{name}**: `{added}` عنصراً"
+    msg = f"تم تشغيل **{name}**: `{added}` عنصراً"
     if failed:
       msg += f" (`{failed}` فشل)"
     await interaction.followup.send(msg)

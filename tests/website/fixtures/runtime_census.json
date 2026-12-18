@@ -81,7 +81,7 @@
     },
     {
       "name": "catchup",
-      "description": "وش فاتني؟ ملخص سريع لآخر رسائل هذه القناة",
+      "description": "ملخص سريع لآخر رسائل هذه القناة",
       "module": "cogs.setup_and_catchup",
       "type": "Command",
       "default_permissions": [],

@@ -36,7 +36,7 @@ class ArtStudioView(discord.ui.View):
           self.prompt, style_Preset=style_preset, user=interaction.user
       )
       if not img_bytes:
-        await interaction.followup.send("تعذر توليد الصورة الحين.", ephemeral=True)
+        await interaction.followup.send("تعذر توليد الصورة الآن.", ephemeral=True)
         return
       file = discord.File(io.BytesIO(img_bytes), filename="angel_studio.png")
       embed = discord.Embed(
@@ -53,7 +53,7 @@ class ArtStudioView(discord.ui.View):
       )
     except Exception as exc:
       logger.warning("art studio regeneration failed: %s: %s", type(exc).__name__, exc)
-      await interaction.followup.send("تعذر توليد الصورة الحين.", ephemeral=True)
+      await interaction.followup.send("تعذر توليد الصورة الآن.", ephemeral=True)
 
   @discord.ui.button(label="نسخة أخرى", style=discord.ButtonStyle.primary)
   async def reroll_btn(self, interaction: discord.Interaction, button: discord.ui.Button):

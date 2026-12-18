@@ -103,7 +103,7 @@ const ar: DemoCopy = {
       said: 'أنجل، احظر @spam_bot',
       reply: {
         kind: 'text',
-        text: 'الإجراء جاهز لكنه **لم يُنفَّذ** بعد. اكتب **تأكيد** خلال 60 ثانية لتنفيذه.',
+        text: 'إجراء **BAN** جاهز لكنه **لم يُنفَّذ** بعد. اكتب **تأكيد** خلال 60 ثانية لتنفيذه.',
       },
       choices: [
         { tone: 'confirm', said: 'تأكيد', reply: 'تم تنفيذ الإجراء المؤكد.' },
@@ -159,7 +159,7 @@ const en: DemoCopy = {
       said: 'Angel, ban @spam_bot',
       reply: {
         kind: 'text',
-        text: 'The action is ready but **not run yet**. Type **confirm** within 60 seconds to run it.',
+        text: '**BAN** is ready but **not run yet**. Type **confirm** within 60 seconds to run it.',
       },
       choices: [
         { tone: 'confirm', said: 'confirm', reply: 'The confirmed action ran.' },

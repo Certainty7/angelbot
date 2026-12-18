@@ -345,8 +345,8 @@ class MusicEngine:
             invalidate_cache(track.query)
           await self._notify(
               guild,
-              "تعذّر فك الصوت من المصدر (FFmpeg ما طلع صوت). "
-              "صفّرت رابط الصوت — أعيدي `/play` وأجيب لك رابط جديد.",
+              "تعذّر فك الصوت من المصدر (لم يُنتج FFmpeg أي صوت). "
+              "تم مسح رابط الصوت — استخدم `/play` مرة أخرى للحصول على رابط جديد.",
           )
           try:
             if voice.is_playing():
@@ -361,7 +361,7 @@ class MusicEngine:
           )
           await self._notify(
               guild,
-              "القناة مشفّرة (E2EE) والإطارات تنحذف قبل السماع، فوقفت التشغيل عشان ما يكون صامت.",
+              "القناة مشفّرة (E2EE) وتُحذف الإطارات قبل الاستماع، لذلك تم إيقاف التشغيل لتجنّب الصوت الصامت.",
           )
           try:
             if voice.is_playing():
@@ -524,8 +524,8 @@ class MusicEngine:
       state.tracks.appendleft(track)
       await self._notify(
           guild,
-          "القناة الصوتية مشفّرة (E2EE) وجلسة التشفير ما جهزت، "
-          "فما بشغّل شي بلا صوت. جرّبي بعد ثانية أو طلّعي البوت من القناة وردّيه.",
+          "القناة الصوتية مشفّرة (E2EE) وجلسة التشفير لم تجهز بعد، "
+          "لذلك لن يتم تشغيل شيء بدون صوت. حاول مرة أخرى بعد ثانية، أو أخرج البوت من القناة ثم أعد إدخاله.",
       )
       # The retry is bound to this blocked attempt: if another /play starts a track
       # inside the delay, the stale retry must return without dequeuing anything.

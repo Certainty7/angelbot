@@ -96,10 +96,10 @@ async def _handle_confirmation_reply(bot, message, author, guild, cmd_lower):
       channel_id=message.channel.id, text=cmd_lower,
   )
   if verdict == WRONG_CHANNEL:
-    await safe_reply(message, "التأكيد لازم يكون في نفس القناة اللي طُلب فيها الإجراء. ألغيته.")
+    await safe_reply(message, "يجب تأكيد الإجراء في القناة نفسها التي طُلب فيها. تم إلغاؤه.")
     return True
   if verdict == EXPIRED:
-    await safe_reply(message, "انتهت مهلة التأكيد، وما نفذت شيء. أعد طلب الإجراء من جديد.")
+    await safe_reply(message, "انتهت مهلة التأكيد، ولم يتم تنفيذ أي إجراء. أعد طلب الإجراء.")
     return True
   if verdict == CANCELLED:
     await safe_reply(message, "ألغيت الإجراء المعلّق.")
@@ -127,17 +127,17 @@ async def _handle_memory_and_style(bot, message, author, cmd_body, cmd_lower):
         w in fact_str for w in ("رسالة", "الرسالة", "الشات", "روم", "قوانين السيرفر", "معرفة السيرفر")
     ):
       await bot.db.pin_user_fact(author.id, fact_str)
-      await safe_reply(message, f"حفظتها في بالي: **{fact_str}**")
+      await safe_reply(message, f"حفظتها في ذاكرتي: **{fact_str}**")
       return True
   forget_match = _FORGET_RE.match(cmd_body)
   if forget_match:
     kw_forget = forget_match.group(1).strip()
     if kw_forget in ("كل شي", "كل شيء", "المحادثة", "السجل", "ذاكرتي"):
       await bot.db.clear_user_memory(message.channel.id, author.id)
-      await safe_reply(message, "مسحت سجل محادثتنا المؤقت ونبدأ من جديد.")
+      await safe_reply(message, "تم مسح سجل محادثتنا المؤقت، وسنبدأ من جديد.")
     elif kw_forget:
       await bot.db.forget_user_keyword(author.id, kw_forget)
-      await safe_reply(message, f"مسحت أي ذكر لـ **({kw_forget})** من ذاكرتي.")
+      await safe_reply(message, f"تم مسح أي ذكر لـ **({kw_forget})** من ذاكرتي.")
     return True
   if any(p in cmd_lower for p in _CLEAR_PHRASES):
     await bot.db.clear_user_memory(message.channel.id, author.id)
@@ -147,7 +147,7 @@ async def _handle_memory_and_style(bot, message, author, cmd_body, cmd_lower):
   if style_match:
     chosen_st, st_word = _STYLE_MAP[style_match.group(1)]
     await bot.db.set_user_style(author.id, chosen_st)
-    await safe_reply(message, f"غيّرت أسلوبي معك إلى **{chosen_st}** ({st_word}).")
+    await safe_reply(message, f"تم تغيير أسلوب حديثي معك إلى **{st_word}**.")
     return True
   return False
 
@@ -170,7 +170,7 @@ async def _handle_image_generation(bot, message, author, mistress, cmd_body, cmd
   try:
     async with message.channel.typing():
       img_bytes, _ = await bot.ai.generate_image_bytes(art_prompt, user=author)
-      caption = f"رسمت لك الصورة: **{art_prompt}**"
+      caption = f"تم توليد الصورة: **{art_prompt}**"
       image_file = discord.File(io.BytesIO(img_bytes), filename="angel_art.png")
       await safe_reply(
           message, content=caption, file=image_file,

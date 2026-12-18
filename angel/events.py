@@ -107,9 +107,9 @@ async def on_app_command_error(
     msg = "لا تملك الصلاحية لاستخدام هذا الأمر."
   elif isinstance(error, app_commands.BotMissingPermissions):
     perms = ", ".join(error.missing_permissions)
-    msg = f"أحتاج صلاحية (`{perms}`) في السيرفر عشان أنفذ هذا."
+    msg = f"أحتاج إلى صلاحية (`{perms}`) في السيرفر لتنفيذ هذا."
   elif isinstance(error, app_commands.CommandOnCooldown):
-    msg = f"انتظر **{int(error.retry_after) + 1} ثانية** قبل تحاول مرة ثانية."
+    msg = f"انتظر **{int(error.retry_after) + 1} ثانية** قبل المحاولة مرة أخرى."
   elif isinstance(error, app_commands.CheckFailure):
     msg = "لا تملك الصلاحية لاستخدام هذا الأمر."
   else:
@@ -117,7 +117,7 @@ async def on_app_command_error(
     # correlation id, so a screenshot of the reply can be matched to the traceback.
     corr = uuid.uuid4().hex[:12]
     logger.error(f"Command error corr_id={corr}: {error}", exc_info=orig)
-    msg = f"تعذر تنفيذ الأمر الحين. (المرجع: `{corr}`)"
+    msg = f"تعذر تنفيذ الأمر الآن. (المرجع: `{corr}`)"
 
   await _safe_interaction_reply(interaction, msg, ephemeral=True)
 
@@ -211,16 +211,16 @@ async def _play_from_message(message: discord.Message, query: str) -> None:
   bot = get_bot()
   cog = bot.get_cog("Music")
   if cog is None:
-    await safe_reply(message, "الموسيقى غير مفعّلة الحين.")
+    await safe_reply(message, "الموسيقى غير مفعّلة الآن.")
     return
   voice_state = getattr(message.author, "voice", None)
   channel = getattr(voice_state, "channel", None)
   if not isinstance(channel, discord.VoiceChannel):
-    await safe_reply(message, "ادخل القناة الصوتية أولاً وأشغّلها لك.")
+    await safe_reply(message, "ادخل القناة الصوتية أولاً وسأشغّلها لك.")
     return
   voice = message.guild.voice_client if message.guild else None
   if voice is not None and voice.is_connected() and voice.channel and voice.channel.id != channel.id:
-    await safe_reply(message, f"أنجل مشغّلة في {voice.channel.mention} الحين. انضم لنفس القناة أولاً.")
+    await safe_reply(message, f"أنجل مشغّلة في {voice.channel.mention} الآن. انضم إلى القناة نفسها أولاً.")
     return
   state = cog.engine.state(message.guild.id)
   try:
@@ -228,14 +228,14 @@ async def _play_from_message(message: discord.Message, query: str) -> None:
       await cog.engine.ensure_connected(channel)
       track = await cog.engine.enqueue(channel, query, message.author)
   except VoiceBusyError as exc:
-    await safe_reply(message, f"أنجل مشغّلة في {exc.channel.mention} الحين. انضم لنفس القناة أولاً.")
+    await safe_reply(message, f"أنجل مشغّلة في {exc.channel.mention} الآن. انضم إلى القناة نفسها أولاً.")
     return
   except ResolveError as exc:
-    await safe_reply(message, f"ما لقيت الصوت: `{str(exc)[:160]}`")
+    await safe_reply(message, f"تعذر العثور على الصوت: `{str(exc)[:160]}`")
     return
   except Exception as exc:  # noqa: BLE001 - voice join failures must be answered
     logger.warning(f"music-trigger join failed: {type(exc).__name__}: {exc}")
-    await safe_reply(message, "تعذر الدخول للقناة الصوتية الحين.")
+    await safe_reply(message, "تعذر الدخول إلى القناة الصوتية الآن.")
     return
   # Set only after admission: a rejected request must not retarget the session's
   # notification channel (the busy-channel rejection used to claim it first).
@@ -244,13 +244,13 @@ async def _play_from_message(message: discord.Message, query: str) -> None:
   if playing is track:
     await safe_reply(
         message,
-        f"أشغّل الحين: **{track.title[:180]}** (`{track.duration_text}`) من `{track.source}`",
+        f"أشغّل الآن: **{track.title[:180]}** (`{track.duration_text}`) من `{track.source}`",
         untrusted=True,
     )
   else:
     await safe_reply(
         message,
-        f"أضفتها لقائمة التشغيل: **{track.title[:180]}** (`{track.duration_text}`)",
+        f"تمت الإضافة إلى قائمة التشغيل: **{track.title[:180]}** (`{track.duration_text}`)",
         untrusted=True,
     )
 
@@ -528,7 +528,7 @@ async def on_message(message: discord.Message):
         await safe_reply(message, f"{err}")
       except Exception as exc:
         logger.exception(f"Unexpected error in on_message: {exc}")
-        await safe_reply(message, "صار خطأ غير متوقع.")
+        await safe_reply(message, "حدث خطأ غير متوقع.")
     return
 
 

@@ -846,8 +846,8 @@
           "description": "on = صامتة، off = تتكلم",
           "required": true,
           "choices": [
-            "on — اسكتي",
-            "off — تكلمي"
+            "on — صامتة",
+            "off — تتحدث"
           ]
         },
         {
@@ -1302,8 +1302,8 @@
       "category": "setup_and_catchup",
       "category_en": "Setup & Catch-up",
       "category_ar": "الإعداد والملخص",
-      "description_ar": "وش فاتني؟ ملخص سريع لآخر رسائل هذه القناة",
-      "description_discord": "وش فاتني؟ ملخص سريع لآخر رسائل هذه القناة",
+      "description_ar": "ملخص سريع لآخر رسائل هذه القناة",
+      "description_discord": "ملخص سريع لآخر رسائل هذه القناة",
       "config_scope": "guild",
       "caller_gate": [],
       "owner_only": false,

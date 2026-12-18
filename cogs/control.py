@@ -24,8 +24,8 @@ class Control(commands.Cog):
   @app_commands.guild_only()
   @app_commands.describe(mode="on = صامتة، off = تتكلم", channel="اتركها فارغة لكتم السيرفر كله")
   @app_commands.choices(mode=[
-      app_commands.Choice(name="on — اسكتي", value="on"),
-      app_commands.Choice(name="off — تكلمي", value="off"),
+      app_commands.Choice(name="on — صامتة", value="on"),
+      app_commands.Choice(name="off — تتحدث", value="off"),
   ])
   async def silence_cmd(
       self,
@@ -34,16 +34,16 @@ class Control(commands.Cog):
       channel: Optional[discord.TextChannel] = None,
   ):
     if not is_mistress(interaction.user):
-      await _safe_interaction_reply(interaction, "هذا الأمر لصاحبتي فقط.", ephemeral=True)
+      await _safe_interaction_reply(interaction, "هذا الأمر للمالك فقط.", ephemeral=True)
       return
     target_id = channel.id if channel else 0
     silent = (mode.value == "on")
     await guard.set_silent(interaction.guild.id, target_id, silent, interaction.user.id)
     scope = channel.mention if channel else "كل السيرفر"
     if silent:
-      await _safe_interaction_reply(interaction, f"تم. أنجل صامتة الحين في {scope}، ما ترد ولا تبدأ أي حديث.", ephemeral=True)
+      await _safe_interaction_reply(interaction, f"تم. أنجل صامتة الآن في {scope}، لا ترد ولا تبدأ أي حديث.", ephemeral=True)
     else:
-      await _safe_interaction_reply(interaction, f"رجعت أنجل تتكلم في {scope}.", ephemeral=True)
+      await _safe_interaction_reply(interaction, f"عادت أنجل تتحدث في {scope}.", ephemeral=True)
 
 
   @app_commands.command(name="help", description="عرض قائمة الأوامر المتاحة")
@@ -71,7 +71,7 @@ class Control(commands.Cog):
         value=(
             "• `انجل شغلي <اسم أغنية أو رابط>` — تشغيل موسيقى\n"
             "• `انجل متى تكلمنا عن …؟` — تبحث في أرشيف السيرفر\n"
-            "• `انجل وش تعرفين عني؟` — تعرض ما تعرفه عنك باقتباس وتاريخ\n"
+            "• `انجل ماذا تعرف عني؟` — تعرض ما تعرفه عنك باقتباس وتاريخ\n"
             "• `/memory` — إدارة الذاكرة (عرض/تثبيت/نسيان)\n"
             "• `/play` • `/skip` • `/queue` • `/playlist` — أدوات الموسيقى"
         ),
@@ -80,13 +80,13 @@ class Control(commands.Cog):
 
     if mistress:
       embed.add_field(
-          name="أوامرك الخاصة (تظهر لكِ فقط)",
+          name="أوامرك الخاصة (تظهر لك فقط)",
           value=(
               "• `/diagnostics` — تشخيص النظام والاتصال والنماذج\n"
               "• `/budget` — ميزانية استهلاك النماذج\n"
               "• `/silence` — كتم أنجل في قناة أو السيرفر كله\n"
               "• **أوامر الشات المباشرة (بمناداة `انجل` فقط):**\n"
-              "  `انجل اسحبي @شخص لعندي` | `انجل خلي السجلات في #السجلات` | `انجل شغلي ...` | `انجل صفي الصوت`"
+              "  `انجل انقل @شخص إلى قناتي` | `انجل اجعل السجلات في #السجلات` | `انجل شغّل ...` | `انجل أوقف الصوت`"
           ),
           inline=False,
       )
@@ -105,7 +105,7 @@ class Control(commands.Cog):
         name="أدوات عامة",
         value=(
             "• `/userinfo` • `/avatar` • `/serverinfo` • `/ping`\n"
-            "• اسأليها مباشرة: `انجل وش تعرفين عني` — تجيبك من ملفها عنك بمقتطف وتاريخه"
+            "• اسأل أنجل مباشرة: `انجل ماذا تعرف عني` — تجيبك من ملفها عنك بمقتطف وتاريخه"
         ),
         inline=False,
     )

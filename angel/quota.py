@@ -46,7 +46,7 @@ class QuotaGuard:
 
     if elapsed is not None and elapsed < MORTAL_COOLDOWN_SECONDS:
       wait_s = math.ceil(MORTAL_COOLDOWN_SECONDS - elapsed)
-      return False, f"انتظر **{wait_s} ثانية** قبل ترسل رسالة ثانية."
+      return False, f"انتظر **{wait_s} ثانية** قبل أن ترسل رسالة أخرى."
 
     used_today = self.user_daily_counts.get(user.id, 0)
     if used_today >= MORTAL_DAILY_LIMIT:
@@ -125,7 +125,7 @@ async def admit_ai_request(
         return False, "تعذّر التحقق من حصة السيرفر الآن.", False
     if not allowed_g:
         refusal = (
-            f"وصل السيرفر لحد استهلاك الذكاء الاصطناعي اليومي (`{used_g}`)."
+            f"وصل السيرفر إلى حد استهلاك الذكاء الاصطناعي اليومي (`{used_g}`)."
             if used_g else "تعذّر التحقق من حصة السيرفر الآن."
         )
         return False, refusal, False

@@ -430,7 +430,7 @@ def can_moderate_member(
   if client and client.user and target.id == client.user.id:
     return False, "لا يمكن تطبيق هذا الإجراء على البوت."
   if is_mistress(target):
-    return False, "لا يمكن تطبيق أي إجراء عقابي على مالكة البوت."
+    return False, "لا يمكن تطبيق أي إجراء عقابي على مالك البوت."
   if is_mistress(actor):
     if target.id == guild.owner_id:
       return False, "لا يمكن لنظام Discord معاقبة مالك السيرفر."
@@ -502,22 +502,22 @@ def can_manage_channel(actor, channel, guild) -> Tuple[bool, str]:
   if is_mistress(actor):
     return True, ""
   if channel is None or guild is None:
-    return False, "ما لقيت القناة المطلوبة."
+    return False, "لم يتم العثور على القناة المطلوبة."
   try:
     actor_perms = channel.permissions_for(actor)
   except Exception:
-    return False, "ما أقدر أقرأ صلاحيات هذه القناة."
+    return False, "لا أستطيع قراءة صلاحيات هذه القناة."
   if not getattr(actor_perms, "manage_channels", False):
-    return False, "ما تملك صلاحية إدارة هذه القناة."
+    return False, "لا تملك صلاحية إدارة هذه القناة."
   me = getattr(guild, "me", None)
   if me is None:
-    return False, "ما أقدر أتحقق من صلاحياتي في هذه القناة."
+    return False, "لا أستطيع التحقق من صلاحياتي في هذه القناة."
   try:
     bot_perms = channel.permissions_for(me)
   except Exception:
-    return False, "ما أقدر أتحقق من صلاحياتي في هذه القناة."
+    return False, "لا أستطيع التحقق من صلاحياتي في هذه القناة."
   if not getattr(bot_perms, "manage_channels", False):
-    return False, "ما أملك صلاحية إدارة هذه القناة."
+    return False, "لا أملك صلاحية إدارة هذه القناة."
   return True, ""
 
 

@@ -147,8 +147,8 @@ class MemoryRules(commands.Cog):
       embed = discord.Embed(
           title="بياناتك عند أنجل",
           description=(
-              "أنجل ما تبني ملفاً تعريفياً عنك. هذا كل اللي يُخزَّن عنك شخصياً، وتقدر تحذفه "
-              "بأمر واحد. سجلات الإشراف (الإنذارات) تبقى لأنها تخص السيرفر، لا أنت."
+              "أنجل لا تبني ملفاً تعريفياً عنك. هذا كل ما يُخزَّن عنك شخصياً، ويمكنك حذفه "
+              "بأمر واحد. سجلات الإشراف (الإنذارات) تبقى لأنها تخص السيرفر لا شخصك."
           ),
           color=0x2B2D31,
       )
@@ -180,7 +180,7 @@ class MemoryRules(commands.Cog):
 
     if not confirm:
       await interaction.response.send_message(
-          "هذا يحذف رسائلك المؤرشفة وملاحظاتك ورسائلك الخاصة المسجلة، وما يمكن التراجع عنه. "
+          "هذا يحذف رسائلك المؤرشفة وملاحظاتك ورسائلك الخاصة المسجلة، ولا يمكن التراجع عنه. "
           "أعد الأمر مع `confirm` على «نعم» إذا كنت متأكداً.",
           ephemeral=True,
       )
@@ -232,7 +232,7 @@ class MemoryRules(commands.Cog):
     if failed:
       receipt += (
           "\nتعذّر حذف بعض الجداول الآن: " + ", ".join(failed) +
-          ". راسلي المالكة قبل اعتبار الحذف مكتملاً."
+          ". تواصل مع المالك قبل اعتبار الحذف مكتملاً."
       )
     await interaction.followup.send(receipt, ephemeral=True)
 
@@ -265,7 +265,7 @@ class MemoryRules(commands.Cog):
         if rules_channel is None:
           if not has_corpus:
             await interaction.followup.send(
-                "ما فيه فهرس قوانين بعد. اضبط قناة القوانين في السيرفر ثم أعد المحاولة، "
+                "لا يوجد فهرس للقوانين بعد. اضبط قناة القوانين في السيرفر ثم أعد المحاولة، "
                 "أو شغّل `/rules refresh: نعم` من قناة القوانين (للإدارة فقط).",
                 ephemeral=True,
             )
@@ -299,7 +299,7 @@ class MemoryRules(commands.Cog):
         raise
     except Exception as exc:
       logger.warning(f"rules command failed: {exc}")
-      text = "ما أقدر أطلع القوانين الحين."
+      text = "تعذر جلب القوانين الآن."
     await interaction.followup.send(text[:1900], allowed_mentions=discord.AllowedMentions.none())
 
 
@@ -351,10 +351,10 @@ class MemoryRules(commands.Cog):
     try:
       ctx = context_acl.require_admin_context(interaction.user, interaction.channel)
     except context_acl.AclError:
-      await interaction.response.send_message("ما ينفع هنا. هذا محتوى إداري وقناتك أو رتبتك غير مصرّح لها.", ephemeral=True)
+      await interaction.response.send_message("هذا المحتوى إداري، وقناتك أو رتبتك غير مصرح لها بذلك.", ephemeral=True)
       return
     await self.bot.db.add_admin_memory(interaction.guild.id, ctx.channel_id, topic, content, interaction.user.id)
-    await interaction.response.send_message("انحفظت في ذاكرة الإدارة (ما تُقرأ خارج القنوات الإدارية).", ephemeral=True)
+    await interaction.response.send_message("تم حفظها في ذاكرة الإدارة (لا تُقرأ خارج القنوات الإدارية).", ephemeral=True)
 
 
 

@@ -63,20 +63,20 @@ class Admin(commands.Cog):
     async def _run(confirm_message):
       actor = confirm_message.author
       if not (is_mistress(actor) or getattr(actor.guild_permissions, "ban_members", False)):
-        return "ما نفذت الحظر: صلاحيتك تغيّرت."
+        return "لم يتم تنفيذ الحظر: تغيّرت صلاحياتك."
       target = interaction.guild.get_member(member.id)
       if target is None:
         try:
           target = await interaction.guild.fetch_member(member.id)
         except discord.HTTPException:
-          return "العضو ما عاد موجود."
+          return "لم يعد العضو موجوداً."
       ok, deny = can_moderate_member(actor, target, interaction.guild)
       if not ok:
         return deny
       try:
         await target.ban(reason=f"By {actor}: {reason}", delete_message_days=delete_days)
       except discord.HTTPException:
-        return "فشل الحظر وما انفذ شيء."
+        return "فشل الحظر ولم يُنفَّذ شيء."
       await self.bot.send_modlog(interaction.guild, "حظر عضو", desc, color=discord.Color.red().value)
       return f"تم حظر {member.mention}."
 
@@ -150,7 +150,7 @@ class Admin(commands.Cog):
     async def _run(confirm_message):
       actor = confirm_message.author
       if not has_effective_perm(confirm_message.channel, actor, manage_messages=True):
-        return "ما نفذت المسح: صلاحيتك تغيّرت."
+        return "لم يتم المسح: تغيّرت صلاحياتك."
       deleted = await confirm_message.channel.purge(limit=amount, check=check_fn)
       await self.bot.send_modlog(confirm_message.guild, "مسح رسائل", f"تم مسح `{len(deleted)}` رسالة في {confirm_message.channel.mention}.")
       return f"تم مسح **{len(deleted)}** رسالة."
@@ -194,7 +194,7 @@ class Admin(commands.Cog):
       field_value = f"السبب: {str(rec['reason'])[:400]} | المشرف: <@{rec['moderator_id']}>"[:1024]
       cost = len(field_name) + len(field_value)
       if shown and budget - cost < 400:
-        embed.set_footer(text=f"اكتفيت بأول {shown} إنذار لحد حجم الرسالة.")
+        embed.set_footer(text=f"اكتفيت بأول {shown} إنذاراً مراعاةً لحجم الرسالة.")
         break
       embed.add_field(name=field_name, value=field_value, inline=False)
       budget -= cost
@@ -213,13 +213,13 @@ class Admin(commands.Cog):
     async def _run(confirm_message):
       actor = confirm_message.author
       if not (is_mistress(actor) or getattr(actor.guild_permissions, "moderate_members", False)):
-        return "ما نفذت المسح: صلاحيتك تغيّرت."
+        return "لم يتم المسح: تغيّرت صلاحياتك."
       target = interaction.guild.get_member(member.id)
       if target is None:
         try:
           target = await interaction.guild.fetch_member(member.id)
         except discord.HTTPException:
-          return "العضو ما عاد موجود."
+          return "لم يعد العضو موجوداً."
       ok, deny = can_moderate_member(actor, target, interaction.guild)
       if not ok:
         return deny
@@ -371,7 +371,7 @@ class Admin(commands.Cog):
         return
     if ping_everyone and not bot_perms.mention_everyone:
         await interaction.response.send_message(
-            "أحتاج صلاحية `Mention Everyone` في تلك القناة عشان ينفع منشن الجميع.", ephemeral=True
+            "أحتاج صلاحية `Mention Everyone` في تلك القناة لمنشن الجميع.", ephemeral=True
         )
         return
     mentions_cfg = discord.AllowedMentions(everyone=True) if ping_everyone else discord.AllowedMentions.none()

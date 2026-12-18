@@ -82,9 +82,9 @@ def clean_reason(text: str) -> str:
   """
   raw = (text or "").strip()
   if not raw:
-    return "ما لقيت نتيجة لهذا البحث"
+    return "لا توجد نتيجة لهذا البحث"
   if any(noise in raw for noise in _INTERNAL_NOISE):
-    return "ما لقيت نتيجة لهذا البحث"
+    return "لا توجد نتيجة لهذا البحث"
   return raw[:180]
 
 

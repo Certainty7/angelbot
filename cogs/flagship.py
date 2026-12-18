@@ -81,7 +81,7 @@ class Flagship(commands.Cog):
         await interaction.response.send_message("حدد رقم القاعدة في `entry_id`.", ephemeral=True)
         return
       ok = await self.bot.db.delete_knowledge(interaction.guild.id, entry_id)
-      await interaction.response.send_message("تم الحذف." if ok else "ما لقيت قاعدة بهذا الرقم.", ephemeral=True)
+      await interaction.response.send_message("تم الحذف." if ok else "لا توجد قاعدة بهذا الرقم.", ephemeral=True)
 
 
   @require_perm_or_owner("manage_guild")

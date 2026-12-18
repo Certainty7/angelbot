@@ -134,7 +134,7 @@ class SetupAndCatchup(commands.Cog):
     except Exception as exc:
       logger.warning("setup settings read failed: %s: %s", type(exc).__name__, exc)
       await interaction.response.send_message(
-          "تعذّر قراءة إعدادات السيرفر الحين. حاول بعد شوي.", ephemeral=True)
+          "تعذّر قراءة إعدادات السيرفر. حاول مرة أخرى بعد قليل.", ephemeral=True)
       return
 
     async def _save(gid: int, dialect: str, guard: str, social: bool) -> None:
@@ -160,7 +160,7 @@ class SetupAndCatchup(commands.Cog):
     )
     await interaction.response.send_message(embed=embed, view=view, ephemeral=True)
 
-  @app_commands.command(name="catchup", description="وش فاتني؟ ملخص سريع لآخر رسائل هذه القناة")
+  @app_commands.command(name="catchup", description="ملخص سريع لآخر رسائل هذه القناة")
   @app_commands.guild_only()
   @app_commands.describe(count="عدد الرسائل المطلوب تلخيصها (بين 20 و 150)")
   @app_commands.checks.cooldown(1, 120.0, key=lambda i: i.guild_id)
@@ -173,7 +173,7 @@ class SetupAndCatchup(commands.Cog):
       await interaction.response.send_message("يعمل داخل السيرفرات فقط.", ephemeral=True)
       return
     if not isinstance(interaction.channel, (discord.TextChannel, discord.Thread)):
-      await interaction.response.send_message("هذا الأمر يشتغل في القنوات النصية فقط.", ephemeral=True)
+      await interaction.response.send_message("هذا الأمر يعمل في القنوات النصية فقط.", ephemeral=True)
       return
     perms = interaction.channel.permissions_for(interaction.user)
     if not (perms.read_messages and perms.read_message_history):
@@ -214,7 +214,7 @@ class SetupAndCatchup(commands.Cog):
 
     if not lines:
       await interaction.followup.send(
-          "ما فيه رسائل متاحة للتلخيص في هذا النطاق.",
+          "لا توجد رسائل متاحة للتلخيص في هذا النطاق.",
           allowed_mentions=discord.AllowedMentions.none(),
       )
       return
@@ -241,12 +241,12 @@ class SetupAndCatchup(commands.Cog):
       if guild_quota_charged:
         await refund_guild_quota(self.bot.db, interaction.guild.id, log=logger)
       await interaction.followup.send(
-          "تعذّر تلخيص الرسائل الحين. حاول بعد شوي.",
+          "تعذّر تلخيص الرسائل. حاول مرة أخرى بعد قليل.",
           allowed_mentions=discord.AllowedMentions.none(),
       )
       return
     embed = discord.Embed(
-        title="ملخص «وش فاتني؟»",
+        title="ملخص ما فاتك",
         description=redact_secrets(summary or "")[:4000],
         color=discord.Color.teal(),
     )
