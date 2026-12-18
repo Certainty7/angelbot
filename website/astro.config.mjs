@@ -47,8 +47,9 @@ function deferModuleScripts() {
   return {
     name: 'defer-module-scripts',
     hooks: {
-      'astro:build:done': ({ dir }) => {
+      'astro:build:done': (/** @type {{ dir: URL }} */ { dir }) => {
         const dist = fileURLToPath(dir);
+        /** @param {string} folder @returns {Generator<string>} */
         function* htmlFiles(folder) {
           for (const entry of readdirSync(folder, { withFileTypes: true })) {
             const path = join(folder, entry.name);
