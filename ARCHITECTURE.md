@@ -74,9 +74,9 @@ entries, plus 4 lazy music commands, across 8 categories.
 ## Known constraints
 
 - `BASE_DIR` resolves to the repository root and drives `DB_PATH`, cookies, and staging paths.
-- Romantic GIF gating (`config.ROMANTIC_GIF_ACTIONS` + mistress-only checks) guards model tags
+- Romantic GIF gating (`config.ROMANTIC_GIF_ACTIONS` + Bot Owner checks) guards model tags
   and `fetch_anime_gif_data`.
 - GIF sourcing chains `nekos.best -> purrbot -> otakugifs` with HTTP fetches in `angel/brain.py`
-  and `config.GIF_USER_AGENT`, filtering romantic actions against `config.YURI_ANIME_WHITELIST` for the mistress.
+  and `config.GIF_USER_AGENT`, filtering romantic actions against `config.YURI_ANIME_WHITELIST` for the Bot Owner.
 - Music uses `/play`, `/skip`, `/queue`, `/playlist` over public APIs with `MUSIC_ENABLED=0` kill
   switch.

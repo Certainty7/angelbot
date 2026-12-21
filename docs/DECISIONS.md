@@ -9,6 +9,7 @@ Individual Architecture Decision Records live in [`docs/adr/`](adr/):
 - [ADR 0005](adr/0005-public-api-music-stack.md) — Lazy public-API music stack with DAVE E2EE gate.
 - [ADR 0006](adr/0006-hostname-checks-not-substrings.md) — URL decisions use parsed hostnames, never substrings.
 - [ADR 0007](adr/0007-audio-host-allowlist.md) — Direct audio URLs are limited to trusted media hosts.
+- [ADR 0008](adr/0008-public-bot-repo-boundaries.md) — Public bot repo boundaries, clean v2.1.0 baseline, and evergreen docs.
 
 ## Modular SQLite package behind a single package entry point
 
@@ -54,3 +55,11 @@ galleries without OAuth credentials or brittle scrapers.
 
 GitHub Actions workflows declare minimal `permissions: contents: read` and pin third-party actions
 to immutable 40-character commit SHAs rather than floating major tags.
+
+## Public repo boundaries and evergreen documentation
+
+The public repository contains only the pure-Python MIT bot, its tests, operational units, and
+documentation; the static showcase site is maintained separately. The public changelog starts at
+the `v2.1.0` baseline because earlier tags do not exist in the fresh repository and referenced
+removed features. README release badges point at GitHub's live latest-release endpoint, while
+per-version notes live in `CHANGELOG.md` and `CHANGELOG.ar.md`.

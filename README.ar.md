@@ -12,7 +12,7 @@
 
 [الموقع](https://angel.aetherisnode.cloud/ar/) · [English](README.md) · [الوثائق](docs/README.md) · [الأوامر](docs/COMMANDS.md) · [الأمان](SECURITY.md)
 
-[![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)](https://www.python.org/) [![discord.py](https://img.shields.io/badge/discord.py-2.7.1-5865F2?logo=discord&logoColor=white)](https://discordpy.readthedocs.io/) [![الإصدار](https://img.shields.io/badge/release-v2.1.0-E58EA6)](https://github.com/Certainty7/angelbot/releases/tag/v2.1.0) [![MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE) [![CI](https://github.com/Certainty7/angelbot/actions/workflows/checks.yml/badge.svg?branch=master)](https://github.com/Certainty7/angelbot/actions/workflows/checks.yml)
+[![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)](https://www.python.org/) [![discord.py](https://img.shields.io/badge/discord.py-2.x-5865F2?logo=discord&logoColor=white)](https://discordpy.readthedocs.io/) [![الإصدار](https://img.shields.io/github/v/release/Certainty7/angelbot?color=E58EA6&label=release)](https://github.com/Certainty7/angelbot/releases/latest) [![MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE) [![CI](https://github.com/Certainty7/angelbot/actions/workflows/checks.yml/badge.svg?branch=master)](https://github.com/Certainty7/angelbot/actions/workflows/checks.yml)
 
 </div>
 
@@ -28,14 +28,16 @@
 
 يعمل أنجل كعملية Python 3.12 واحدة مع قاعدة SQLite محلية، لذلك يمكن تشغيله على سيرفر صغير دون خدمات إضافية. بني البوت حول صلاحيات ديسكورد الصريحة، والإجراءات القابلة للتراجع حين يكون ذلك ممكنًا، وفصل واضح بين ما يطلبه الأعضاء وما يُنفَّذ فعلًا. الموقع التعريفي متاح على [angel.aetherisnode.cloud](https://angel.aetherisnode.cloud/) و[angel.aetherisnode.cloud/ar/](https://angel.aetherisnode.cloud/ar/)، والبوت نفسه لا يعتمد على الموقع.
 
-## الجديد في 2.1
+## أبرز القدرات
 
 - **مسح ذكي حتى 500 رسالة** — الأمر `/purge` يقبل من 1 إلى 500 رسالة، ويحافظ على الرسائل المثبّتة افتراضيًا، ويدعم تحديد عضو معيّن، ويمسح على دفعات ضمن حدود ديسكورد.
 - **إشراف بالعربية والإنجليزية** — الأوامر المفهومة باللغة الطبيعية تمر بنفس فحص الصلاحيات المستخدم في أوامر السلاش. الإجراءات الحساسة تنتظر 60 ثانية خلف زر **تأكيد** أو كلمة `تأكيد`، وإجراءات المهلة والقنوات القابلة للتراجع تعرض زر **تراجع** للمدة نفسها. مخرجات النموذج لا تشغّل أي أمر.
-- **بلا حدود حصص يومية** — أُزيل أمر `/budget` ولم تعد الحصص اليومية توقف طلبات الذكاء الاصطناعي.
-- **Gemini 4 Helium افتراضيًا** — النموذج `gemini-4-helium` مع إمكانية ضبط مستوى التفكير وسلسلة نماذج احتياطية.
+- **محادثات ذكاء اصطناعي بلا قيود يومية** — لا توجد حدود حصص يومية توقف المحادثة أو الملخصات أو توجيه أوامر الإشراف.
+- **سلسلة نموذج Gemini 4 Helium** — `gemini-4-helium` افتراضيًا مع إمكانية ضبط مستوى التفكير وسلسلة نماذج احتياطية.
 - **`/help` يناسب الجوال** — لوحة تفاعلية قابلة للنقر فيها اختيار للفئات وعرض للأوامر حسب صلاحيات العضو وقسم خاص بأوامر المحادثة.
 - **47 أمرًا ضمن 8 فئات** — 40 أمر سلاش أساسيًا و3 قوائم سياق و4 أوامر موسيقى تُحمّل عند الحاجة.
+
+ملاحظات كل إصدار تجدها في [CHANGELOG.ar.md](CHANGELOG.ar.md) و[إصدارات GitHub](https://github.com/Certainty7/angelbot/releases).
 
 ## المزايا
 

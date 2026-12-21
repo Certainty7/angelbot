@@ -12,7 +12,7 @@ Arabic-first, self-hosted Discord bot for moderation, conversation, memory, and 
 
 [Website](https://angel.aetherisnode.cloud/) · [العربية](README.ar.md) · [Docs](docs/README.md) · [Commands](docs/COMMANDS.md) · [Security](SECURITY.md)
 
-[![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)](https://www.python.org/) [![discord.py](https://img.shields.io/badge/discord.py-2.7.1-5865F2?logo=discord&logoColor=white)](https://discordpy.readthedocs.io/) [![Release](https://img.shields.io/badge/release-v2.1.0-E58EA6)](https://github.com/Certainty7/angelbot/releases/tag/v2.1.0) [![MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE) [![CI](https://github.com/Certainty7/angelbot/actions/workflows/checks.yml/badge.svg?branch=master)](https://github.com/Certainty7/angelbot/actions/workflows/checks.yml)
+[![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)](https://www.python.org/) [![discord.py](https://img.shields.io/badge/discord.py-2.x-5865F2?logo=discord&logoColor=white)](https://discordpy.readthedocs.io/) [![Release](https://img.shields.io/github/v/release/Certainty7/angelbot?color=E58EA6&label=release)](https://github.com/Certainty7/angelbot/releases/latest) [![MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE) [![CI](https://github.com/Certainty7/angelbot/actions/workflows/checks.yml/badge.svg?branch=master)](https://github.com/Certainty7/angelbot/actions/workflows/checks.yml)
 
 </div>
 
@@ -28,14 +28,16 @@ Arabic-first, self-hosted Discord bot for moderation, conversation, memory, and 
 
 Angel runs as one Python 3.12 process with a local SQLite database, so a small server can host it without external infrastructure. It is built around explicit permissions, reversible operations where possible, and a clear boundary between what members ask for and what actually runs. The public showcase lives at [angel.aetherisnode.cloud](https://angel.aetherisnode.cloud/) and [angel.aetherisnode.cloud/ar/](https://angel.aetherisnode.cloud/ar/); the bot itself never depends on that site.
 
-## What's new in 2.1
+## Highlights
 
 - **500-message smart purge** — `/purge` accepts 1–500 messages, keeps pinned messages by default, supports a member filter, and batch-deletes within Discord rate limits.
 - **Arabic and English natural-language moderation** — deterministic routes share the same permissions as slash commands. Destructive actions wait behind a 60-second author-only **Confirm** button or typed `تأكيد`; reversible timeout and channel actions offer a 60-second **Undo** (`تراجع`) button. Model output never triggers a command.
-- **No daily quota walls** — `/budget` is gone and AI calls are no longer blocked by daily ceilings.
-- **Gemini 4 Helium by default** — `gemini-4-helium` with configurable thinking level and a fallback model chain.
+- **Unthrottled AI conversations** — no daily quota ceilings block chat, summaries, or moderation routing.
+- **Gemini 4 Helium model chain** — `gemini-4-helium` by default with configurable thinking level and fallback models.
 - **Mobile-first `/help`** — a clickable category dashboard with permission-aware entries and a dedicated chat-commands view.
 - **47 commands in 8 categories** — 40 eager slash commands, 3 context menus, and 4 lazy music commands.
+
+Per-version notes live in [CHANGELOG.md](CHANGELOG.md) and [GitHub Releases](https://github.com/Certainty7/angelbot/releases).
 
 ## Features
 

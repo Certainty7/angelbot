@@ -40,17 +40,14 @@ The `*_config`, `*_data`, `*_docsize` and `*_idx` tables are FTS5 shadow tables.
 migrate them directly. The obsolete `user_memory_fts` table and its triggers are dropped by
 migration; member memory reads use `user_memory` directly.
 
-## Legacy v1.1.3 migration
+## Schema upgrade safety
 
-`initialize()` never drops legacy tables. On the first run against a v1.1.3 database, rows from
-legacy memory tables (`user_summaries`, `user_preferences`, `user_profile`, `user_dossier`,
-`user_index`, `admin_memory`) are copied idempotently into `user_memory`; legacy dead feature
-tables (`harem_members`, `user_xp`, `afk_users`, `giveaways`, `sticky_messages`,
-`auto_triggers`, `custom_action_triggers`, `gif_pool`, `ambient_log`, `persona_culture`,
-`dm_logs`, `bot_flags`) are left untouched. Equality keys make repeated runs a no-op, and the
-completed pass is recorded in `state` as `db_v2_migrated = 1`. Legacy `saved_playlists` tables
-without a surrogate id are copied into the v2 table and the old copy is retained as
-`saved_playlists_legacy` rather than dropped.
+`initialize()` never drops existing tables. On the first run against a pre-v2 database, rows from
+legacy memory tables are copied idempotently into `user_memory`; unused historical feature tables
+are left untouched. Equality keys make repeated runs a no-op, and the completed pass is recorded
+in `state` as `db_v2_migrated = 1`. Legacy `saved_playlists` tables without a surrogate id are
+copied into the v2 table and the old copy is retained as `saved_playlists_legacy` rather than
+dropped.
 
 Post-bake-in cleanup is explicit opt-in only: call `angel.db.cleanup_legacy_tables(db_path)` to
 drop those legacy tables after the rollback window has passed.
