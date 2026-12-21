@@ -21,11 +21,23 @@ def test_version_agrees_across_code_and_changelog():
     assert _top_changelog_version() == __version__
 
 
-def test_readmes_advertise_the_current_release():
+def test_readmes_use_evergreen_release_badge():
     for name in ("README.md", "README.ar.md"):
         text = (ROOT / name).read_text(encoding="utf-8")
-        badges = re.findall(r"badge/release-v(\d+\.\d+\.\d+)", text)
-        assert badges == [__version__], f"{name} badge says {badges}"
+        assert "https://img.shields.io/github/v/release/Certainty7/angelbot" in text, name
+        assert "https://github.com/Certainty7/angelbot/releases/latest" in text, name
+        assert not re.search(r"badge/release-v\d+\.\d+\.\d+", text), (
+            f"{name} uses a static release badge that will go stale"
+        )
+        assert not re.search(r"releases/tag/v\d+\.\d+\.\d+", text), (
+            f"{name} points at a pinned release tag"
+        )
+        assert not re.search(r"What's new in \d+\.\d+", text), (
+            f"{name} pins a release-specific heading"
+        )
+        assert not re.search(r"الجديد في \d+\.\d+", text), (
+            f"{name} pins a release-specific heading"
+        )
 
 
 def test_readmes_do_not_hardcode_suite_counts():
