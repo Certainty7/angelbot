@@ -1,0 +1,21 @@
+.env
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+__pycache__/
+*.db
+*.db-shm
+*.db-wal
+backups/
+*.pyc
+cookies.txt
+stage/
+.env.bak.*
+.env.batch
+
+# crash dumps and local bundles never belong in the repo
+core
+core.*
+*.bundle

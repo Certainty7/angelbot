@@ -1,0 +1,15 @@
+version: 2
+updates:
+  - package-ecosystem: "pip"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    ignore:
+      # discord.py 2.7.1 uses the davey 0.1.x API; 0.2.x needs prepare/execute_transition.
+      - dependency-name: "davey"
+        versions: [">=0.2.0"]
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "monthly"

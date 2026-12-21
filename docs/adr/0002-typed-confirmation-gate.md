@@ -1,0 +1,6 @@
+# 0002: In-Channel Confirmation Gate for Irreversible Actions
+
+Irreversible moderation actions (`PURGE`, `BAN`, `CLEAR_WARNINGS`) queue behind a 60-second in-channel **Confirmation Gate**. The same requester confirms with an author-only Discord **تأكيد** button or by typing `تأكيد` in the same channel, with target IDs frozen at queue time and caller permissions and role hierarchy re-checked at execution.
+
+- **Considered Options:** Instant slash execution, ephemeral Discord button prompts only with no typed fallback, or pure text detection. Instant execution is too risky; pure text detection risks prompt-injection or ambiguous target resolution; a button-only prompt breaks users who expect the typed flow. The gate accepts either an author-only button press or the typed word in the same channel, uniformly across irreversible slash and natural-language requests. Model output never triggers commands.
+- **Consequences:** Single-target reversible actions (`KICK`, `TIMEOUT`, `LOCK`, warnings, role toggles) stay fast after synchronous permission checks. Immediate timeout and channel actions also offer an author-only 60-second **تراجع** undo button that re-validates permissions before rolling back. Destructive actions add one explicit turn in exchange for prompt-injection and mis-target safety.
