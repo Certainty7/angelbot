@@ -70,8 +70,9 @@ def build_ytdlp_json_argv(target: str, extra: Optional[List[str]] = None) -> Lis
     raise ValueError(f"Rejected unsafe yt-dlp target: {target!r}")
   argv = [
       sys.executable, "-m", "yt_dlp", "-J",
-      "--ignore-config", "--no-warnings", "--no-playlist",
+      "--ignore-config", "--no-warnings", "--ignore-no-formats-error",
       "--use-extractors", "default,-generic",
+      "-f", "bv*+ba/b", "--merge-output-format", "mp4",
       "-S", "proto:https",
       "--socket-timeout", "6", "--retries", "1",
   ]
@@ -227,10 +228,6 @@ async def run_ytdlp_json(
     data = json.loads((out or b"").decode("utf-8", "replace"))
   except (json.JSONDecodeError, UnicodeDecodeError):
     return None
-  if isinstance(data, dict) and data.get("_type") == "playlist":
-    entries = data.get("entries") or []
-    first = entries[0] if entries else None
-    return first if isinstance(first, dict) else None
   return data if isinstance(data, dict) else None
 
 
