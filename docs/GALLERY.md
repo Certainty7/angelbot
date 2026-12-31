@@ -1,29 +1,25 @@
 # Gallery extraction: what `angel/media.py` returns per platform
 
 Entry point: `process_social_media_url_multi(url)` -> `(files, fallback_url, caption)`.
-`files` are `(bytes, filename)` pairs; `bot.py` sends them in `chunk_slides()` batches of up to 10
-attachments (`/fix` and the auto-fixer both send every batch). `fallback_url`, when returned, is
-posted as plain text so Discord renders an embed. Offline fixtures live under
-`tests/fixtures/gallery/*.case.json` and are checked by `tests/test_gallery_fixtures.py`.
+`files` are `(bytes, filename)` pairs; `chunk_slides()` batches them in groups of up to 10
+attachments. `fallback_url`, when returned, is posted as plain text so Discord renders an embed.
 
 ## Platform behavior
 
 | Platform | Output | Notes & fallbacks |
 |---|---|---|
-| TikTok video | 1 MP4 file | Resolved via TikWM with `yt-dlp` fallback and Discord MP4 compatibility check. |
-| TikTok photo post | Up to 35 images | Concurrent bounded downloads with one TikWM re-quote retrying missing slides. |
-| Instagram carousel | Up to 20 slides | Parallel SnapSave, embed, GraphQL, and proxy sources; MD5 dedupe plus targeted repair wave for dropped indices and `gallery-shortfall` logging when partial. |
-| Instagram reel | Video slide(s) | Video slides only, validated under download size and timeout limits. |
-| X / Twitter photos | All post images | Resolved via `api.fxtwitter.com` JSON (`media.all`), then `yt-dlp`, with `fxtwitter.com` link fallback. |
-| X / Twitter video | 1 MP4 file | Resolved via FxEmbed / `yt-dlp` with size and stream safety checks. |
-| Reddit gallery / post | `rxddit.com` link | Returns `(, None, None)` files plus `rxddit.com` embed URL so Discord renders galleries without Reddit OAuth. |
+| TikTok video | 1 MP4 file | `yt-dlp` JSON metadata with H.264/AAC format preference and MP4 merging; separate audio streams are muxed with FFmpeg and H.264 video is copied when possible. Short links are resolved through parsed host allowlists. `/video/` links never fall back to an `og:image` cover. |
+| TikTok photo post | Up to 10 images | Ordered `imagePost.images[].imageURL.urlList` entries from the page hydration JSON, downloaded concurrently under a shared byte budget; works for slideshows linked as `/photo/` or `/video/`. |
+| Instagram carousel | Ordered mixed slides | Structured embed data (`contextJSON` / `GraphSidecar`) keeps photo and video order, picks the largest `display_resources` image, downloads up to 4 videos, and batches images under a shared byte budget. Photos from mixed `yt-dlp` carousel entries are retained. |
+| Instagram reel / video | Video slide(s) | Reels, `/reels/`, `/tv/`, and `GraphVideo` posts return video media and never degrade to a cover image; H.264/AAC output is Discord-compatible. |
+| Instagram photo | Up to 10 images | Embed page images (`EmbeddedMediaImage` and validated `og:image` meta) downloaded concurrently under a shared byte budget. |
+| X / Twitter | Media from `yt-dlp` | Photos and videos are extracted through `yt-dlp` with bounded downloads; page `og:image` metadata is used only as a fallback. Mirror links are rewritten to canonical `x.com`. |
+| Reddit | Extracted media or `rxddit.com` embed | Video/gallery media is attempted through `yt-dlp`; when unavailable, returns `([], "https://rxddit.com/...", None)` so Discord renders the post without Reddit OAuth. `redd.it` and `v.redd.it` links are resolved through allowed redirects. |
 | Other URLs | None | Returns `([], None, None)` and leaves the message untouched. |
 
 ## Extraction rules
 
-- Pasted mirror links (`fxtwitter.com`, `vxtwitter.com`, `fixupx.com`, `rxddit.com`, `vxreddit.com`)
-  are normalized back to canonical `x.com` / `www.reddit.com` URLs before resolving so `/fix` never
-  produces double-prefixed mirror domains.
-- Every outbound HTTP request and extracted stream URL runs through `angel/net.py`
-  (`SafeAsyncResolver` + per-hop redirect validation + bounded stream reading).
+- Pasted mirror links (`fxtwitter.com`, `vxtwitter.com`, `fixupx.com`, `rxddit.com`, `vxreddit.com`, `ddinstagram.com`, `vxinstagram.com`, etc.) are normalized to canonical platform hosts before resolving so `/fix` never produces double-prefixed mirror domains.
+- URL routing and short-link redirects compare parsed hostnames against explicit allowlists in `angel/net.py`; redirect targets stay on allowed hosts, and login/challenge pages are never accepted unless a safe redirect target can be recovered.
+- Every outbound HTTP request and extracted stream URL runs through `angel/net.py` (`SafeAsyncResolver` + per-hop redirect validation + bounded stream reading); Instagram media is limited to its CDN hosts and formats are restricted to direct HTTP(S) streams.
 - Temporary download staging files are deleted right after delivery or on periodic cleanup.

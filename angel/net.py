@@ -327,6 +327,9 @@ async def get_shared_http_session() -> aiohttp.ClientSession:
       )
       _SHARED_HTTP_SESSION = aiohttp.ClientSession(
           connector=connector,
+          # No shared jar: third-party cookies must not leak between members' requests
+          # or override the per-format cookies yt-dlp hands back.
+          cookie_jar=aiohttp.DummyCookieJar(),
           timeout=aiohttp.ClientTimeout(total=25),
       )
     return _SHARED_HTTP_SESSION

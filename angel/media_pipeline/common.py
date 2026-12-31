@@ -184,6 +184,52 @@ def chunk_slides(items, size: int = 10):
   return [items[i:i + size] for i in range(0, len(items), size)]
 
 
+_SOCIAL_SHORT_HOSTS = frozenset({
+    "vm.tiktok.com", "vt.tiktok.com", "lite.tiktok.com",
+    "redd.it", "www.redd.it", "v.redd.it", "instagr.am", "www.instagr.am",
+})
+
+
+def _needs_social_redirect_resolution(url: str) -> bool:
+  """Follow short/share URLs using parsed host/path decisions, never substrings."""
+  if not _allowed_social_host(url):
+    return False
+  try:
+    parsed = urllib.parse.urlsplit(url)
+  except ValueError:
+    return False
+  host = (parsed.hostname or "").lower().rstrip(".")
+  path = (parsed.path or "").lower()
+  if host in _SOCIAL_SHORT_HOSTS or host.endswith(".instagr.am"):
+    return True
+  if path.startswith("/share/") and is_allowed_hostname(url, ("instagram.com",)):
+    return True
+  if path.startswith("/t/") and is_allowed_hostname(url, ("tiktok.com",)):
+    return True
+  return False
+
+
+def _is_login_wall_url(url: str) -> bool:
+  """Login/challenge pages must not replace the original share/short URL."""
+  try:
+    path = (urllib.parse.urlsplit(url).path or "").lower()
+  except ValueError:
+    return False
+  segments = [segment for segment in path.split("/") if segment]
+  return any(segment in {"login", "signin", "challenge", "checkpoint"} for segment in segments)
+
+
+def _login_wall_target(url: str) -> Optional[str]:
+  """The post a login wall would return to (`redirect_url` on TikTok, `next` on Instagram)."""
+  query = urllib.parse.parse_qs(urllib.parse.urlsplit(url).query)
+  for key in ("redirect_url", "next"):
+    if query.get(key):
+      target = urllib.parse.urljoin(url, query[key][0])
+      if _allowed_social_host(target) and not _is_login_wall_url(target):
+        return target
+  return None
+
+
 async def resolve_social_redirect_and_clean(url: str) -> str:
   clean_url = rewrite_mirror_host(url.strip().strip("<>"), _SOCIAL_MIRROR_HOSTS)
 
@@ -192,11 +238,7 @@ async def resolve_social_redirect_and_clean(url: str) -> str:
       "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
       "Accept-Language": "en-US,en;q=0.9",
   }
-  lower_u = clean_url.lower()
-  if any(
-      s in lower_u
-      for s in ("/share/", "/t/", "instagr.am/", "vm.tiktok.com", "vt.tiktok.com", "lite.tiktok.com", "redd.it/")
-  ):
+  if _needs_social_redirect_resolution(clean_url):
     if not await asyncio.to_thread(_is_safe_public_http_url, clean_url):
       return clean_url
     try:
@@ -209,16 +251,14 @@ async def resolve_social_redirect_and_clean(url: str) -> str:
           headers=headers,
           session=session,
       )
-      # Accept the final URL even when the last response is not 200 (a short link may
-      # redirect to a login wall), but only after the allowed-host check is repeated.
+      # Accept the final URL when the last response is not 200 (a short link may
+      # redirect to a login wall), but never replace the share URL with a login page.
       if _allowed_social_host(final_u):
-        clean_url = final_u
-        if "redirect_url=" in clean_url:
-          q_params = urllib.parse.parse_qs(urllib.parse.urlsplit(clean_url).query)
-          red_list = q_params.get("redirect_url")
-          if red_list and red_list[0].startswith("http") and _allowed_social_host(red_list[0]):
-            if await asyncio.to_thread(_is_safe_public_http_url, red_list[0]):
-              clean_url = red_list[0]
+        target = _login_wall_target(final_u)
+        if target and await asyncio.to_thread(_is_safe_public_http_url, target):
+          clean_url = target
+        elif not _is_login_wall_url(final_u):
+          clean_url = final_u
     except Exception:
       pass
 
@@ -306,19 +346,91 @@ async def _normalize_image_bytes(
   return out
 
 
-def _mp4_transcode_argv(in_p: str, out_p: str, max_bytes: int) -> list:
-  """FFmpeg argv for the H.264 fallback, capped while writing."""
+def _mp4_transcode_argv(
+    in_p: str, out_p: str, max_bytes: int, audio_p: Optional[str] = None,
+    copy_video: bool = False,
+) -> list:
+  """FFmpeg argv for H.264/AAC output, optionally muxing a separate audio input."""
   ffmpeg_exe = facade_attr("FFMPEG_EXE", FFMPEG_EXE)
-  return [
+  argv = [
       ffmpeg_exe, "-nostdin", "-y", "-loglevel", "error",
       "-protocol_whitelist", "file,pipe",
       "-i", in_p,
-      "-c:v", "libx264", "-preset", "ultrafast", "-crf", "25",
-      "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "128k",
+  ]
+  if audio_p:
+    argv += ["-protocol_whitelist", "file,pipe", "-i", audio_p]
+    argv += ["-map", "0:v:0", "-map", "1:a:0?"]
+  else:
+    argv += ["-map", "0:v:0?", "-map", "0:a:0?"]
+  argv += ["-c:v", "copy"] if copy_video else [
+      "-c:v", "libx264", "-preset", "ultrafast", "-crf", "25", "-pix_fmt", "yuv420p",
+  ]
+  argv += [
+      "-c:a", "aac", "-b:a", "128k",
       "-movflags", "+faststart",
       "-fs", str(int(max_bytes)),
       out_p,
   ]
+  return argv
+
+
+async def _transcode_with_ffmpeg(
+    in_p: str, out_p: str, max_bytes: int, audio_p: Optional[str] = None,
+    copy_video: bool = False,
+) -> Optional[bytes]:
+  """Run the capped ffmpeg fallback and return its output bytes when valid."""
+  if not facade_attr("FFMPEG_EXE", FFMPEG_EXE):
+    return None
+  async with _get_ffmpeg_semaphore():
+    proc = await asyncio.create_subprocess_exec(
+        *_mp4_transcode_argv(in_p, out_p, max_bytes, audio_p, copy_video),
+        stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.DEVNULL,
+    )
+    try:
+      await asyncio.wait_for(proc.wait(), timeout=14.0)
+    except asyncio.TimeoutError:
+      raise
+    finally:
+      if proc.returncode is None:
+        try:
+          proc.kill()
+        except ProcessLookupError:
+          pass
+        try:
+          asyncio.get_running_loop().create_task(proc.wait())
+        except RuntimeError:
+          pass
+  if os.path.isfile(out_p):
+    sz = os.path.getsize(out_p)
+    if 4096 < sz <= max_bytes:
+      return await asyncio.to_thread(_read_file_sync, out_p)
+  return None
+
+
+async def _mux_video_audio(video_bytes: bytes, audio_bytes: bytes, max_bytes: int) -> Optional[bytes]:
+  """Mux a video-only stream with a separate audio stream into an H.264/AAC MP4."""
+  if not video_bytes or not audio_bytes:
+    return None
+  ffmpeg_exe = facade_attr("FFMPEG_EXE", FFMPEG_EXE)
+  if not ffmpeg_exe:
+    return None
+  tmp_dir = _create_private_temp_dir("angelbot_transcode_")
+  try:
+    rnd = f"{os.getpid()}_{random.randint(1000, 9999)}"
+    video_p = os.path.join(tmp_dir, f"video_{rnd}.mp4")
+    audio_p = os.path.join(tmp_dir, f"audio_{rnd}.m4a")
+    out_p = os.path.join(tmp_dir, f"out_{rnd}.mp4")
+    await asyncio.to_thread(_write_file_sync, video_p, video_bytes)
+    await asyncio.to_thread(_write_file_sync, audio_p, audio_bytes)
+    # Re-encoding H.264 overruns the 14 s / size caps and loses the audio; just remux it.
+    is_h264 = b"avc1" in video_bytes[:131072] or b"avc1" in video_bytes[-131072:]
+    return await _transcode_with_ffmpeg(
+        video_p, out_p, max_bytes, audio_p=audio_p, copy_video=is_h264
+    )
+  except Exception:
+    return None
+  finally:
+    await asyncio.to_thread(shutil.rmtree, tmp_dir, True)
 
 
 async def _ensure_discord_playable_mp4(video_bytes: bytes, max_bytes: int = 10 * 1024 * 1024) -> bytes:
@@ -338,30 +450,10 @@ async def _ensure_discord_playable_mp4(video_bytes: bytes, max_bytes: int = 10 *
     rnd = f"{os.getpid()}_{random.randint(1000, 9999)}"
     in_p = os.path.join(tmp_dir, f"in_{rnd}.mp4")
     out_p = os.path.join(tmp_dir, f"out_{rnd}.mp4")
-    async with _get_ffmpeg_semaphore():
-      await asyncio.to_thread(_write_file_sync, in_p, video_bytes)
-      proc = await asyncio.create_subprocess_exec(
-          *_mp4_transcode_argv(in_p, out_p, max_bytes),
-          stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.DEVNULL,
-      )
-      try:
-        await asyncio.wait_for(proc.wait(), timeout=14.0)
-      except asyncio.TimeoutError:
-        raise
-      finally:
-        if proc.returncode is None:
-          try:
-            proc.kill()
-          except ProcessLookupError:
-            pass
-          try:
-            asyncio.get_running_loop().create_task(proc.wait())
-          except RuntimeError:
-            pass
-      if os.path.isfile(out_p):
-        sz = os.path.getsize(out_p)
-        if 4096 < sz <= max_bytes:
-          video_bytes = await asyncio.to_thread(_read_file_sync, out_p)
+    await asyncio.to_thread(_write_file_sync, in_p, video_bytes)
+    clean = await _transcode_with_ffmpeg(in_p, out_p, max_bytes)
+    if clean:
+      video_bytes = clean
   except Exception:
     pass
   finally:
@@ -485,5 +577,42 @@ async def _download_one_video(
       return None
     clean = await _ensure_discord_playable_mp4(body, max_bytes=max_bytes)
     return clean, name
+  except Exception:
+    return None
+
+
+async def _download_one_audio(
+    audio_url: str,
+    headers: Dict[str, str],
+    max_bytes: int,
+    budget: Optional[SharedByteBudget] = None,
+) -> Optional[bytes]:
+  """Download a separate audio stream for muxing with a video-only format."""
+  session_getter = facade_attr("get_shared_http_session", get_shared_http_session)
+  session = await session_getter()
+  try:
+    _final, status, ctype, body = await safe_fetch_response(
+        audio_url,
+        headers=headers,
+        max_bytes=max_bytes,
+        budget=budget,
+        session=session,
+        timeout=aiohttp.ClientTimeout(total=25),
+    )
+    if status != 200 or not body or len(body) < 256:
+      if budget is not None and body:
+        budget.release(len(body))
+      return None
+    ct = (ctype or "").lower()
+    if any(bad in ct for bad in ("text/html", "application/json", "image/")):
+      if budget is not None:
+        budget.release(len(body))
+      return None
+    head = body[:64].lstrip()
+    if head.startswith((b"<", b"{", b"[", b"<!DOCTYPE", b"<!doctype")):
+      if budget is not None:
+        budget.release(len(body))
+      return None
+    return body
   except Exception:
     return None
