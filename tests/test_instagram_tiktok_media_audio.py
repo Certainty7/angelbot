@@ -449,10 +449,9 @@ class SocialRoutingTest(unittest.TestCase):
         fetch.assert_awaited_once()
         self.assertEqual(fetch.await_args.kwargs["allowed_domains"], common_mod._SOCIAL_ALLOWED_HOSTS)
 
-    def test_share_r_shortcode_is_recognized(self):
-        self.assertEqual(
-            media._instagram_shortcode_from_url("https://www.instagram.com/share/r/ABC123/"),
-            "ABC123",
+    def test_share_r_token_is_not_shortcode(self):
+        self.assertIsNone(
+            media._instagram_shortcode_from_url("https://www.instagram.com/share/r/ABC123/")
         )
 
     def test_share_redirect_to_login_preserves_original_url(self):

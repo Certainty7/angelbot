@@ -6,6 +6,7 @@ import json
 import re
 import urllib.parse
 from html.parser import HTMLParser
+from http.cookies import CookieError, SimpleCookie
 from typing import Any, Dict, List, Optional, Tuple
 
 import aiohttp
@@ -101,7 +102,7 @@ _META_IMAGE = re.compile(
 
 _IG_HOSTS = ("instagram.com", "instagr.am")
 _IG_SHORTCODE_PATH = re.compile(
-    r"^/(?:[A-Za-z0-9._]+/)?(?:p|reel|reels|tv|r)/([A-Za-z0-9_-]{5,64})(?:/|$)"
+    r"^/(?:(?!share/)[A-Za-z0-9._]+/)?(?:p|reel|reels|tv)/([A-Za-z0-9_-]{5,64})(?:/|$)"
 )
 _IG_EMBED_PATH = re.compile(r"^/([A-Za-z0-9_-]{5,64})/?$")
 
@@ -121,7 +122,7 @@ def _is_instagram_video_url(url: str) -> bool:
   parts = [part for part in path.split("/") if part]
   if not parts:
     return False
-  if parts[0] in ("reel", "reels", "tv"):
+  if any(part in ("reel", "reels", "tv") for part in parts[:2]):
     return True
   if len(parts) >= 2 and parts[0] == "share" and parts[1] in ("r", "reel", "reels", "tv"):
     return True
@@ -184,6 +185,8 @@ class _InstagramEmbedParser(HTMLParser):
   def handle_starttag(self, tag: str, attrs) -> None:
     tag = tag.lower()
     attr = {str(k).lower(): (v or "") for k, v in attrs}
+    if attr.get("data-media-type") == "GraphVideo":
+      self.has_video = True
     if tag == "img":
       classes = attr.get("class", "").split()
       src = attr.get("src", "").strip()
@@ -750,37 +753,57 @@ def _audio_rank_key(node: Dict[str, Any]) -> Tuple[int, int, int, int, int]:
   )
 
 
+def _media_headers(node: Dict[str, Any], fallback: Dict[str, str]) -> Dict[str, str]:
+  """yt-dlp keeps CDN cookies outside http_headers; TikTok answers 403 without them."""
+  headers = dict(node.get("http_headers") or fallback)
+  try:
+    jar = SimpleCookie(node.get("cookies") or "")
+  except CookieError:
+    return headers
+  pairs = [
+      f"{name}={morsel.value}" for name, morsel in jar.items()
+      if morsel["domain"] and is_allowed_hostname(str(node.get("url") or ""), (morsel["domain"],))
+  ]
+  if pairs:
+    headers["Cookie"] = "; ".join(pairs)
+  return headers
+
+
+def _is_direct_format(node: Any) -> bool:
+  """A single-file http(s) format; HLS/DASH manifests cannot be fetched as one body."""
+  return (
+      isinstance(node, dict) and isinstance(node.get("url"), str)
+      and node["url"].startswith(("http://", "https://"))
+      and node.get("protocol") in (None, "http", "https")
+  )
+
+
 def _append_best_audio(
     formats: List[Any], headers: Dict[str, str], out: List[Tuple[str, str, Dict[str, str]]]
 ) -> None:
   audios = [
       f for f in formats
-      if isinstance(f, dict) and isinstance(f.get("url"), str)
-      and f["url"].startswith(("http://", "https://")) and _node_is_audio(f)
+      if _is_direct_format(f) and _node_is_audio(f)
   ]
   if not audios:
     return
   best = max(audios, key=_audio_rank_key)
-  out.append(("audio", best["url"], best.get("http_headers") or headers))
+  out.append(("audio", best["url"], _media_headers(best, headers)))
 
 
 def _collect_formats(
     formats: List[Any], headers: Dict[str, str], out: List[Tuple[str, str, Dict[str, str]]]
 ) -> None:
-  valid = [
-      f for f in formats
-      if isinstance(f, dict) and isinstance(f.get("url"), str)
-      and f["url"].startswith(("http://", "https://"))
-  ]
+  valid = [f for f in formats if _is_direct_format(f)]
   videos = [f for f in valid if _node_is_video(f)]
   if videos:
     muxed = [f for f in videos if _node_has_audio(f)]
     if muxed:
       best = max(muxed, key=_video_rank_key)
-      out.append(("video", best["url"], best.get("http_headers") or headers))
+      out.append(("video", best["url"], _media_headers(best, headers)))
       return
     best = max(videos, key=_video_rank_key)
-    out.append(("video", best["url"], best.get("http_headers") or headers))
+    out.append(("video", best["url"], _media_headers(best, headers)))
     _append_best_audio(valid, headers, out)
     return
   for fmt in valid:
@@ -792,11 +815,21 @@ def _collect_media_candidates(info: Dict[str, Any], out: List[Tuple[str, str, Di
   """Flatten yt-dlp info into ordered (kind, url, headers) candidates."""
   entries = info.get("entries")
   if isinstance(entries, list):
+    found: List[Tuple[str, str, Dict[str, str]]] = []
     for entry in entries:
-      if isinstance(entry, dict):
-        _collect_media_candidates(entry, out)
+      if not isinstance(entry, dict):
+        continue
+      before = len(found)
+      _collect_media_candidates(entry, found)
+      # yt-dlp returns an Instagram carousel photo as an entry with thumbnails only.
+      thumbs = entry.get("thumbnails") or []
+      if len(found) == before and entry.get("extractor_key") == "Instagram" and thumbs and not entry.get("duration"):
+        found.append(("image", str(thumbs[-1].get("url") or ""), {}))
+    # A photo-only post keeps using the embed page.
+    if any(kind != "image" or headers for kind, _url, headers in found):
+      out.extend(found)
     return
-  headers = info.get("http_headers") if isinstance(info.get("http_headers"), dict) else {}
+  headers = _media_headers(info, {})
   formats = info.get("formats") if isinstance(info.get("formats"), list) else []
   requested = info.get("requested_formats") if isinstance(info.get("requested_formats"), list) else []
   direct = info.get("url")
@@ -859,6 +892,8 @@ async def _download_from_info(
     kind, url, headers = candidates[idx]
     if kind == "image":
       image_batch.append(url)
+      if len(image_batch) >= 10:
+        await flush_images()
       idx += 1
       continue
     await flush_images()
@@ -914,12 +949,10 @@ async def _fallback_photo_slides(source_url: str, max_bytes: int) -> List[Tuple[
   """Fetch page metadata safely; Instagram uses its structured embed page."""
   if _is_instagram_host(source_url):
     return await _instagram_embed_slides(source_url, max_bytes)
-  if _is_known_tiktok_video_url(source_url):
-    return []
   session_getter = facade_attr("get_shared_http_session", get_shared_http_session)
   session = await session_getter()
   try:
-    _final, status, _ctype, raw = await safe_fetch_response(
+    final_url, status, _ctype, raw = await safe_fetch_response(
         source_url,
         headers={"User-Agent": _UA, "Accept": "text/html,application/xhtml+xml"},
         max_bytes=1024 * 1024,
@@ -932,7 +965,7 @@ async def _fallback_photo_slides(source_url: str, max_bytes: int) -> List[Tuple[
     return []
   body = raw.decode("utf-8", "replace")
   cleaned = _tiktok_photo_slide_urls(body)
-  if not cleaned:
+  if not cleaned and not any(map(_is_known_tiktok_video_url, (source_url, final_url))):
     cleaned = _meta_image_urls(body)[:10]
   if not cleaned:
     return []
@@ -952,6 +985,15 @@ async def _extract_social_media(
       info = None
   if isinstance(info, dict):
     files, caption = await _download_from_info(info, source_url, max_bytes)
+    if not files and info.get("url") and info.get("formats"):
+      # Dead CDN mirror or over the upload cap: try the next-best format once.
+      rest = [
+          f for f in info["formats"]
+          if f.get("url") != info["url"] and _int_metric(f, "filesize") <= max_bytes
+      ]
+      files, caption = await _download_from_info(
+          {**info, "url": None, "formats": rest}, source_url, max_bytes
+      )
     if files:
       return files, None, caption
   if is_allowed_hostname(source_url, ("reddit.com", "redd.it")):

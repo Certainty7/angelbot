@@ -186,7 +186,7 @@ def chunk_slides(items, size: int = 10):
 
 _SOCIAL_SHORT_HOSTS = frozenset({
     "vm.tiktok.com", "vt.tiktok.com", "lite.tiktok.com",
-    "redd.it", "www.redd.it", "instagr.am", "www.instagr.am",
+    "redd.it", "www.redd.it", "v.redd.it", "instagr.am", "www.instagr.am",
 })
 
 
@@ -219,6 +219,17 @@ def _is_login_wall_url(url: str) -> bool:
   return any(segment in {"login", "signin", "challenge", "checkpoint"} for segment in segments)
 
 
+def _login_wall_target(url: str) -> Optional[str]:
+  """The post a login wall would return to (`redirect_url` on TikTok, `next` on Instagram)."""
+  query = urllib.parse.parse_qs(urllib.parse.urlsplit(url).query)
+  for key in ("redirect_url", "next"):
+    if query.get(key):
+      target = urllib.parse.urljoin(url, query[key][0])
+      if _allowed_social_host(target) and not _is_login_wall_url(target):
+        return target
+  return None
+
+
 async def resolve_social_redirect_and_clean(url: str) -> str:
   clean_url = rewrite_mirror_host(url.strip().strip("<>"), _SOCIAL_MIRROR_HOSTS)
 
@@ -242,14 +253,12 @@ async def resolve_social_redirect_and_clean(url: str) -> str:
       )
       # Accept the final URL when the last response is not 200 (a short link may
       # redirect to a login wall), but never replace the share URL with a login page.
-      if _allowed_social_host(final_u) and not _is_login_wall_url(final_u):
-        clean_url = final_u
-        if "redirect_url=" in clean_url:
-          q_params = urllib.parse.parse_qs(urllib.parse.urlsplit(clean_url).query)
-          red_list = q_params.get("redirect_url")
-          if red_list and red_list[0].startswith("http") and _allowed_social_host(red_list[0]):
-            if await asyncio.to_thread(_is_safe_public_http_url, red_list[0]):
-              clean_url = red_list[0]
+      if _allowed_social_host(final_u):
+        target = _login_wall_target(final_u)
+        if target and await asyncio.to_thread(_is_safe_public_http_url, target):
+          clean_url = target
+        elif not _is_login_wall_url(final_u):
+          clean_url = final_u
     except Exception:
       pass
 
@@ -338,7 +347,8 @@ async def _normalize_image_bytes(
 
 
 def _mp4_transcode_argv(
-    in_p: str, out_p: str, max_bytes: int, audio_p: Optional[str] = None
+    in_p: str, out_p: str, max_bytes: int, audio_p: Optional[str] = None,
+    copy_video: bool = False,
 ) -> list:
   """FFmpeg argv for H.264/AAC output, optionally muxing a separate audio input."""
   ffmpeg_exe = facade_attr("FFMPEG_EXE", FFMPEG_EXE)
@@ -352,9 +362,11 @@ def _mp4_transcode_argv(
     argv += ["-map", "0:v:0", "-map", "1:a:0?"]
   else:
     argv += ["-map", "0:v:0?", "-map", "0:a:0?"]
+  argv += ["-c:v", "copy"] if copy_video else [
+      "-c:v", "libx264", "-preset", "ultrafast", "-crf", "25", "-pix_fmt", "yuv420p",
+  ]
   argv += [
-      "-c:v", "libx264", "-preset", "ultrafast", "-crf", "25",
-      "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "128k",
+      "-c:a", "aac", "-b:a", "128k",
       "-movflags", "+faststart",
       "-fs", str(int(max_bytes)),
       out_p,
@@ -363,14 +375,15 @@ def _mp4_transcode_argv(
 
 
 async def _transcode_with_ffmpeg(
-    in_p: str, out_p: str, max_bytes: int, audio_p: Optional[str] = None
+    in_p: str, out_p: str, max_bytes: int, audio_p: Optional[str] = None,
+    copy_video: bool = False,
 ) -> Optional[bytes]:
   """Run the capped ffmpeg fallback and return its output bytes when valid."""
   if not facade_attr("FFMPEG_EXE", FFMPEG_EXE):
     return None
   async with _get_ffmpeg_semaphore():
     proc = await asyncio.create_subprocess_exec(
-        *_mp4_transcode_argv(in_p, out_p, max_bytes, audio_p),
+        *_mp4_transcode_argv(in_p, out_p, max_bytes, audio_p, copy_video),
         stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.DEVNULL,
     )
     try:
@@ -409,7 +422,11 @@ async def _mux_video_audio(video_bytes: bytes, audio_bytes: bytes, max_bytes: in
     out_p = os.path.join(tmp_dir, f"out_{rnd}.mp4")
     await asyncio.to_thread(_write_file_sync, video_p, video_bytes)
     await asyncio.to_thread(_write_file_sync, audio_p, audio_bytes)
-    return await _transcode_with_ffmpeg(video_p, out_p, max_bytes, audio_p=audio_p)
+    # Re-encoding H.264 overruns the 14 s / size caps and loses the audio; just remux it.
+    is_h264 = b"avc1" in video_bytes[:131072] or b"avc1" in video_bytes[-131072:]
+    return await _transcode_with_ffmpeg(
+        video_p, out_p, max_bytes, audio_p=audio_p, copy_video=is_h264
+    )
   except Exception:
     return None
   finally:
